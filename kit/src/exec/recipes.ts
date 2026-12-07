@@ -69,7 +69,7 @@ export interface Recipe {
  * chose. What these share is only that they change nothing; how far they reach is
  * `OPEN_WORLD` in `kit/src/mcp/server.ts`.
  *
- * The four `git` entries at the top are exactly the four calls `kit/src/compile/git.ts`
+ * The five `git` entries at the top are exactly the five calls `kit/src/compile/git.ts`
  * makes. It was the one place in the package that spawned a process directly, and it
  * moved behind this table rather than being exempted from it, because this repository
  * has exactly one exemption mechanism and it is scoped to `fixtures/`.
@@ -98,6 +98,29 @@ export const READ_RECIPES = {
 		// half is `COMMIT_MARKER` in `compile/git.ts`; the two are one decision.
 		argv: ['log', '--format=\u0001%cI', '--name-only', '--diff-merges=combined'],
 		why: 'One walk for every file date, instead of one process per file.',
+	},
+	'git.log-adds': {
+		bin: 'git',
+		// The second walk, for the date each file first appeared, and the same marker as the
+		// first. Every flag is a decision `readRepository` depends on, so none is left to the
+		// reader's git config: `--find-renames` because a page moved is the same page and
+		// `diff.renames` can be switched off; `--diff-filter=AR` because an add and a rename are
+		// the only entries the parse reads; `--diff-merges=off` so a file brought in by a merge
+		// is dated by the commit that wrote it on its branch, which is what `git log --follow`
+		// does; `--root` so the first commit's files are listed whatever `log.showRoot` says;
+		// and `--date-order` so no commit is listed before its children, which the rename
+		// tracking in the parse needs and git's default order does not promise.
+		argv: [
+			'log',
+			'--date-order',
+			'--format=\u0001%cI',
+			'--name-status',
+			'--find-renames',
+			'--diff-filter=AR',
+			'--diff-merges=off',
+			'--root',
+		],
+		why: 'One walk for the date every file was added, following renames, instead of one process per file.',
 	},
 	'git.ls-files-stage': {
 		bin: 'git',

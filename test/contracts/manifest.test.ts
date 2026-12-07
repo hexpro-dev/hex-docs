@@ -107,6 +107,35 @@ describe('a well-formed manifest', () => {
 		expect(broken('updatedAt', '2026-09-07T04:11:52Z')).toEqual([]);
 	});
 
+	test('a first publication date is optional, held to the timestamp spelling and to the last change', () => {
+		// Absent is the shape of every bundle published before the field existed, and the
+		// manifest above has none. Present, a site writes it into its structured data as it
+		// stands, so it is held to `updatedAt`'s spelling, and a date later than the last
+		// change is a page first published after it was last edited.
+		const withCreated = (createdAt: string): string[] => {
+			const base = manifest();
+			const record = base.pages.index?.locales.en;
+			if (record === undefined) throw new Error('the fixture lost its page');
+			return validateManifestShape({
+				...base,
+				pages: { index: { ...base.pages.index, locales: { en: { ...record, createdAt } } } },
+			} as BundleManifest);
+		};
+		expect(validateManifestShape(manifest())).toEqual([]);
+		expect(withCreated('2026-01-05T09:00:00Z')).toEqual([]);
+		expect(withCreated('2026-09-07T04:11:52Z')).toEqual([]);
+		for (const value of ['', '2026-01-05', '2026-01-05T09:00:00+10:00']) {
+			expect(withCreated(value).join(' '), value).toContain(
+				'pages["index"].locales.en.createdAt is',
+			);
+		}
+		expect(withCreated('2026-09-07T04:11:53Z')).toEqual([
+			'pages["index"].locales.en.createdAt (2026-09-07T04:11:53Z) is later than its updatedAt ' +
+				'(2026-09-07T04:11:52Z). A page cannot be first published after it was last changed, so ' +
+				'omit createdAt when git dates it that way.',
+		]);
+	});
+
 	test('a locale key with no record behind it is reported, not thrown on', () => {
 		// `pages[slug].locales` is a partial record and this function reads a manifest that
 		// came out of `JSON.parse`, so a key present with nothing behind it is a shape that

@@ -152,6 +152,23 @@ export interface PageLocaleRecord {
 	/** From `git log -1 --format=%cI` on this file, normalised to UTC. */
 	updatedAt: string;
 	/**
+	 * When this locale's file first appeared: the committer date of the commit that added it,
+	 * following renames back, normalised to UTC as `updatedAt` is. A consuming site states it
+	 * as the page's `datePublished`.
+	 *
+	 * Optional, and the absence is a contract rather than an oversight. Bundles compiled before
+	 * the field existed are commit-addressed and write-once, so they will never carry it, and a
+	 * site has to go on serving them exactly as it did. It is also omitted whenever git cannot
+	 * give a true answer: an uncommitted file has no first commit, and a shallow clone shows
+	 * every file as added in its oldest commit, which would date every page to the clone depth.
+	 * `updatedAt` falls back to the head commit's date in the first case; this does not,
+	 * because "first published at the commit being built" is a claim, and a wrong one.
+	 *
+	 * Never later than `updatedAt` when present, which `validateManifestShape` checks. The
+	 * build omits it instead of writing a pair that says a page was changed before it existed.
+	 */
+	createdAt?: string;
+	/**
 	 * The one translation fact that is stored rather than derived.
 	 *
 	 * `stale` on its own would be storable and is not stored: it is
@@ -539,6 +556,25 @@ export function validateManifestShape(manifest: BundleManifest): string[] {
 							`UTC timestamp. Freshness is a comparison of these, so an unparseable one compares ` +
 							`as neither newer nor older and the page reads current against everything.`,
 					);
+				}
+				// Optional, so a manifest from before the field existed passes untouched. When it
+				// is present it is held to `updatedAt`'s spelling, because a site writes it into
+				// structured data verbatim, and to the one ordering a reader can check: a page
+				// first published after it was last changed is a date nobody should be shown.
+				// Both spellings are UTC to the second, so comparing the strings compares the times.
+				if (record.createdAt !== undefined) {
+					if (!UTC_TIMESTAMP.test(record.createdAt)) {
+						problems.push(
+							`pages["${slug}"].locales.${key}.createdAt is "${record.createdAt}", which is not a ` +
+								`UTC timestamp. A site states it as the page's first publication date as written.`,
+						);
+					} else if (record.createdAt > record.updatedAt) {
+						problems.push(
+							`pages["${slug}"].locales.${key}.createdAt (${record.createdAt}) is later than its ` +
+								`updatedAt (${record.updatedAt}). A page cannot be first published after it was ` +
+								`last changed, so omit createdAt when git dates it that way.`,
+						);
+					}
 				}
 				// The refusal `pageLocaleRecordSchema` makes, repeated here because this function
 				// is what `docsServer` runs and it has no Zod. A reader folding

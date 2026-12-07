@@ -215,7 +215,7 @@ export type PageResult = {
 export const page = defineCommand({
 	name: 'page',
 	tool: 'docs_page',
-	runs: ['git.head', 'git.head-date', 'git.is-shallow', 'git.log-walk'],
+	runs: ['git.head', 'git.head-date', 'git.is-shallow', 'git.log-walk', 'git.log-adds'],
 	writes: 'nothing',
 	summary: 'Read one page in one language, as markdown or as the compiled AST.',
 	detail:

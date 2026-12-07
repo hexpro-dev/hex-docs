@@ -208,6 +208,7 @@ export const doctor = defineCommand({
 		'git.head-date',
 		'git.is-shallow',
 		'git.log-walk',
+		'git.log-adds',
 		'git.ls-files-stage',
 		'react-router.routes',
 	],

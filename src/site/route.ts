@@ -145,6 +145,14 @@ export interface DocsPageData {
 	 */
 	updatedAt: string;
 	/**
+	 * When the words on the page were first published: the manifest's `createdAt` for the same
+	 * locale `updatedAt` comes from, so on a fallback it is the source's. Absent for a bundle
+	 * compiled before the manifest recorded it, and for a page git could not date. A host puts
+	 * it in its structured data as `datePublished` when it is here, and states nothing when it
+	 * is not.
+	 */
+	createdAt?: string;
+	/**
 	 * The page's markdown twin at the reader's address, root-relative: `/ja/hex-nfc/docs/guide/index.md`.
 	 * It falls back per page exactly as the HTML page does. The shell's page menu fetches and
 	 * links it, and a host advertises it with `<link rel="alternate" type="text/markdown">`.
@@ -544,6 +552,7 @@ export async function docsRoute(input: DocsRouteInput): Promise<DocsRouteResult>
 
 	const parsed = requireSlug(input.slug, 'docsRoute');
 	const notice = translationNotice(payload, input.locale);
+	const servedRecord = record.locales[served] as PageLocaleRecord;
 	const pinned = input.pinned !== undefined && input.pinned !== latest.label;
 
 	const data: DocsPageData = {
@@ -570,7 +579,10 @@ export async function docsRoute(input: DocsRouteInput): Promise<DocsRouteResult>
 		// was never built is the silent failure the header comparison exists to make loud,
 		// one level up.
 		searchLocale: input.manifest.search[input.locale] !== undefined ? input.locale : source,
-		updatedAt: (record.locales[served] as PageLocaleRecord).updatedAt,
+		updatedAt: servedRecord.updatedAt,
+		// Omitted rather than undefined, the wire formats' convention for absence, so the page
+		// data of an older bundle is byte for byte what it was before the field existed.
+		...(servedRecord.createdAt === undefined ? {} : { createdAt: servedRecord.createdAt }),
 		rawHref: docsRawHref({ basePath: input.site.basePath, locale: input.locale, slug: input.slug }),
 		...(input.edit === undefined
 			? {}

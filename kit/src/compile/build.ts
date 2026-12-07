@@ -541,6 +541,17 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 			// alternate while the address itself answers `noindex`. Omitted when equal, which
 			// `pageLocaleRecordSchema` enforces, so there is one spelling of "no difference".
 			const effective = output.page.translation.state;
+			const updatedAt =
+				output.page.translation.translationUpdated ?? output.page.translation.sourceUpdated;
+			// The add of this locale's own file, following renames, and nothing when git has no
+			// true answer. Unlike `updatedAt` there is no fallback to the head commit's date: an
+			// uncommitted page has not been published, and a site would state that guess as its
+			// `datePublished`. A first date later than the last change only arises from committer
+			// clocks that disagree, and is omitted rather than written as a pair that contradicts
+			// itself, which `validateManifestShape` and the bundle schema both refuse.
+			const document = project.pages.get(slug)?.get(locale);
+			const createdAt =
+				document === undefined ? undefined : project.repository?.created.get(document.repoPath);
 			const localeRecord: PageLocaleRecord = {
 				digest: sha256Hex(json),
 				bytes: Buffer.byteLength(json),
@@ -551,8 +562,8 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 					? {}
 					: { navTitle: output.page.navTitle.normalize('NFC') }),
 				description: output.page.description.normalize('NFC'),
-				updatedAt:
-					output.page.translation.translationUpdated ?? output.page.translation.sourceUpdated,
+				updatedAt,
+				...(createdAt === undefined || createdAt > updatedAt ? {} : { createdAt }),
 				state: own,
 				...(effective === own ? {} : { effective }),
 				words: output.page.reading.words,

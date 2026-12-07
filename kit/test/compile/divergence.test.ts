@@ -67,7 +67,7 @@ const site = (repo: string, path: string): string => join(repo, 'docs', 'site', 
  * Without one `dateOf` returns undefined and every state falls back to `current`, which
  * would make a staleness assertion below pass for the wrong reason.
  */
-function commit(repo: string, message: string): void {
+function commit(repo: string, message: string, at = '2026-06-01T00:00:00Z'): void {
 	execFileSync('git', ['add', '-A'], { cwd: repo, stdio: 'ignore' });
 	execFileSync('git', ['commit', '-m', message, '--no-verify'], {
 		cwd: repo,
@@ -78,8 +78,8 @@ function commit(repo: string, message: string): void {
 			GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
 			GIT_COMMITTER_NAME: 'Fixture',
 			GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
-			GIT_AUTHOR_DATE: '2026-06-01T00:00:00Z',
-			GIT_COMMITTER_DATE: '2026-06-01T00:00:00Z',
+			GIT_AUTHOR_DATE: at,
+			GIT_COMMITTER_DATE: at,
 		},
 	});
 }
@@ -664,6 +664,70 @@ describe('a record the bundle would refuse on read', () => {
 
 		const record = result.manifest.pages['reference/uncommitted']?.locales.en;
 		expect(record?.updatedAt).toBe(result.manifest.commitTimestamp);
+		// And no first publication date. The head's date stands in for the last change because
+		// the schema requires one; standing in for the first publication it would be a claim
+		// that a page nobody has committed was published with this commit.
+		expect(record === undefined || 'createdAt' in record).toBe(false);
+	});
+});
+
+describe('the first publication date', () => {
+	const PAGE =
+		'---\ntitle: Notes\ndescription: A page written for this test and nothing else.\n---\n\n## Section\n\nText.\n';
+
+	test('follows a page moved to a new file back to the commit that wrote it', () => {
+		// The build half of the walk's rename tests: the date reaches the manifest under the
+		// page's new slug, and the last change is the move.
+		const repo = corpus();
+		writeFileSync(site(repo, 'content/en/reference/notes.md'), PAGE);
+		commit(repo, 'add a page', '2026-06-01T00:00:00Z');
+		execFileSync(
+			'git',
+			[
+				'mv',
+				'docs/site/content/en/reference/notes.md',
+				'docs/site/content/en/reference/history.md',
+			],
+			{
+				cwd: repo,
+				stdio: 'ignore',
+			},
+		);
+		commit(repo, 'move it', '2026-06-20T00:00:00Z');
+
+		const result = build(repo);
+		expect(result.manifestProblems).toEqual([]);
+		const record = result.manifest.pages['reference/history']?.locales.en;
+		expect([record?.createdAt, record?.updatedAt]).toEqual([
+			'2026-06-01T00:00:00Z',
+			'2026-06-20T00:00:00Z',
+		]);
+		// The corpus's own pages keep theirs: imported in January, one revised in March.
+		const guide = result.manifest.pages['guide/first-tag']?.locales;
+		expect([guide?.en?.createdAt, guide?.en?.updatedAt, guide?.ja?.createdAt]).toEqual([
+			'2026-01-05T09:00:00Z',
+			'2026-03-15T08:15:00Z',
+			'2026-02-10T11:30:00Z',
+		]);
+	});
+
+	test('a first date later than the last change is left out rather than written', () => {
+		// Only committer clocks that disagree can produce it: here the page is added by a commit
+		// dated July and changed by its child dated June. Written, the pair would tell a search
+		// engine the page was published after it was last modified, and the manifest's own check
+		// would refuse the build's output. Left out, the site states a last change and no first
+		// publication, which is true.
+		const repo = corpus();
+		writeFileSync(site(repo, 'content/en/reference/notes.md'), PAGE);
+		commit(repo, 'add a page', '2026-07-01T00:00:00Z');
+		writeFileSync(site(repo, 'content/en/reference/notes.md'), `${PAGE}\nMore text.\n`);
+		commit(repo, 'change it, on a clock a fortnight behind', '2026-06-15T00:00:00Z');
+
+		const result = build(repo);
+		expect(result.manifestProblems).toEqual([]);
+		const record = result.manifest.pages['reference/notes']?.locales.en;
+		expect(record?.updatedAt).toBe('2026-06-15T00:00:00Z');
+		expect(record === undefined || 'createdAt' in record).toBe(false);
 	});
 });
 
