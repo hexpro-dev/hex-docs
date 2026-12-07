@@ -406,8 +406,15 @@ const PROSE = `/*
 	margin-block: 0 2rem;
 }
 
+/*
+ * The metadata's own row gap is closed up, because a phone wraps it: with a byline the
+ * items no longer fit one 390px line in any language, and the 1rem that separates items across
+ * the line read as two separate blocks down it. The column gap stays, as the space between
+ * items on one line.
+ */
 .hx-root .hx-page-bar .hx-meta {
 	flex-wrap: wrap;
+	row-gap: 0.25rem;
 	margin-block: 0;
 }
 
