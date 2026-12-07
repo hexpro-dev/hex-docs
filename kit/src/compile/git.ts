@@ -13,6 +13,11 @@
  * not see it because the fixture history was linear. Both are fixed; the comment at the
  * option says which case each way of walking gets wrong.
  *
+ * **A second walk for the first date.** When a file first appeared is a different question
+ * from when it last changed, and the first walk cannot answer it: it names a renamed file
+ * only by its new name, so a page moved between directories would be dated to the move.
+ * The second walk lists adds and renames only, and its parse follows each rename back.
+ *
  * **A shallow clone is refused rather than reported.** `actions/checkout` defaults to
  * `fetch-depth: 1`, and in a shallow clone every file carries the same commit date, so
  * English is never newer than anything and the whole corpus reads `current`. That is
@@ -31,7 +36,7 @@ export function toUtcTimestamp(iso: string): string {
 }
 
 /**
- * The four reads this module makes, by recipe id rather than by argv.
+ * The five reads this module makes, by recipe id rather than by argv.
  *
  * These were `execFileSync('git', args)` calls with fixed argv arrays, which was safe
  * and was the only place in the package that started a process outside the exec table.
@@ -84,21 +89,28 @@ export interface RepositoryState {
 	shallow: boolean;
 	/** Repo-relative path to the committer date of the last commit that touched it. */
 	dates: Map<string, string>;
+	/**
+	 * Repo-relative path to the committer date of the commit that added it, following
+	 * renames back. Empty in a shallow clone, where the oldest commit present lists every
+	 * file as added and the answer would be the clone depth rather than the history.
+	 */
+	created: Map<string, string>;
 }
 
 /**
- * The record separator the log walk's `--format` opens each commit with.
+ * The record separator both log walks' `--format` opens each commit with.
  *
- * It has to be the same character `READ_RECIPES['git.log-walk']` puts in the format
- * string. The argv is there and the parse is here, and they are two halves of one
- * decision, so each says so.
+ * It has to be the same character `READ_RECIPES['git.log-walk']` and
+ * `READ_RECIPES['git.log-adds']` put in their format strings. The argv is there and the
+ * parse is here, and they are two halves of one decision, so each says so.
  */
 const COMMIT_MARKER = '\u0001';
 
 /**
- * Reads the head, the shallow flag and a committer date per path.
+ * Reads the head, the shallow flag, and two committer dates per path: the last change and
+ * the add.
  *
- * Paths git has never seen are absent from the map rather than defaulting to the head's
+ * Paths git has never seen are absent from both maps rather than defaulting to the head's
  * date. An uncommitted file has no history, and giving it one would make a page written
  * this morning look as fresh as the source it has not been compared against yet.
  */
@@ -147,5 +159,80 @@ export function readRepository(from: string): RepositoryState | undefined {
 		if (!dates.has(path)) dates.set(path, current);
 	}
 
-	return { root, head, headTimestamp, shallow, dates };
+	return {
+		root,
+		head,
+		headTimestamp,
+		shallow,
+		dates,
+		created: shallow ? new Map() : firstAdds(git(root, 'git.log-adds')),
+	};
+}
+
+/**
+ * The date each path was added, from the adds-and-renames walk, following renames back.
+ *
+ * For one path, the answer is the most recent commit that added the file under the name it
+ * had then, which is what `git log --follow --diff-filter=A -1 -- <path>` prints, for every
+ * path at once and with one deliberate difference.
+ *
+ * **The most recent add, not the oldest.** When `guide/scan.md` is moved to `guide/read.md`
+ * and a new page is later written at `guide/scan.md`, following the new page back reaches
+ * through the old one's history to the first `scan.md`, so its oldest add is the day the
+ * other page was written. The most recent add is the new page's own. A file deleted and
+ * restored is dated by the restore for the same reason: the walk cannot tell a restored page
+ * from a new one with an old name.
+ *
+ * **Renames, not copies.** `--follow` turns on copy detection for the path it follows, so a
+ * translation started as a copy of its English page is followed into the English page and
+ * dated by its add, months before the translation existed. Measured: a French file committed
+ * as a byte copy of the English one comes back with the English date. This walk detects
+ * renames only, so a copy is a new file and carries its own add, which is the date that
+ * language's page was first published.
+ *
+ * The walk is newest first and lists no parent before its children, so a path's history is
+ * read from the present backwards. `following` maps a name a file had in the past to the path
+ * it has now, and holds only files whose add has not been reached yet:
+ *
+ * - `A name`: the add of whichever file currently goes by `name` in the history, or of
+ *   `name` itself the first time it appears. A name already dated is an earlier file that
+ *   had it, and is skipped.
+ * - `R old new`: the file at `new` was called `old` before this commit, so its add is looked
+ *   for under `old` in older commits. A rename into a name already dated is that earlier
+ *   file's move and is skipped as well.
+ *
+ * Every entry in one commit names a path as it is after that commit, and a rename's old name
+ * is a path before it. So the old names a commit's renames introduce are held back until the
+ * commit is read, or an add in the same commit could be taken for the add of a file it only
+ * shares a name with.
+ *
+ * The map can hold paths that no longer exist, a file added and later deleted, exactly as
+ * `dates` can. A caller asks only about files in the tree.
+ */
+export function firstAdds(log: string): Map<string, string> {
+	const created = new Map<string, string>();
+	const following = new Map<string, string>();
+	let pending: [string, string][] = [];
+	let current: string | undefined;
+	const settle = (): void => {
+		for (const [name, owner] of pending) following.set(name, owner);
+		pending = [];
+	};
+	for (const line of log.split('\n')) {
+		if (line.startsWith(COMMIT_MARKER)) {
+			settle();
+			current = toUtcTimestamp(line.slice(1).trim());
+			continue;
+		}
+		if (line.trim() === '' || current === undefined) continue;
+		const [status = '', from = '', to] = line.split('\t');
+		const named = status === 'A' ? from : status.startsWith('R') ? to : undefined;
+		if (named === undefined) continue;
+		const owner = following.get(named) ?? (created.has(named) ? undefined : named);
+		following.delete(named);
+		if (owner === undefined) continue;
+		if (status === 'A') created.set(owner, current);
+		else pending.push([from, owner]);
+	}
+	return created;
 }

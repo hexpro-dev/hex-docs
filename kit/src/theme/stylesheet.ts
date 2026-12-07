@@ -374,9 +374,10 @@ const PROSE = `/*
 }
 
 /*
- * The edit link keeps the metadata's colour and is told apart from the reading time beside
- * it by its underline. Both are stated: a preflight sets them to \`inherit\`, and with no
- * host at all an unstated link is the browser's own blue, 2.05:1 on the ground.
+ * The edit link and the byline's name keep the metadata's colour and are told apart from the
+ * plain text beside them by their underline. Both are stated: a preflight sets them to
+ * \`inherit\`, and with no host at all an unstated link is the browser's own blue, 2.05:1 on the
+ * ground.
  */
 .hx-root .hx-meta a {
 	color: inherit;
@@ -389,7 +390,9 @@ const PROSE = `/*
 }
 
 /*
- * The bar under the title: the reading time, the date and the edit link, then the page menu.
+ * The bar under the title: the byline when the host gives one, the reading time, the date and
+ * the edit link, then the page menu. Each is a flex item of its own, so a phone wraps the bar
+ * between them and never inside "By Hex Pro" while a whole item still fits on a line.
  * The menu's own auto margin keeps it at the inline end when a phone wraps the bar, and it
  * resolves in the bar's direction because the menu carries no \`dir\`: its labels do. A
  * \`dir\` on the menu itself would put it at the other end of an Arabic page serving an
@@ -403,8 +406,15 @@ const PROSE = `/*
 	margin-block: 0 2rem;
 }
 
+/*
+ * The metadata's own row gap is closed up, because a phone wraps it: with a byline the
+ * items no longer fit one 390px line in any language, and the 1rem that separates items across
+ * the line read as two separate blocks down it. The column gap stays, as the space between
+ * items on one line.
+ */
 .hx-root .hx-page-bar .hx-meta {
 	flex-wrap: wrap;
+	row-gap: 0.25rem;
 	margin-block: 0;
 }
 

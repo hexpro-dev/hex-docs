@@ -138,6 +138,9 @@ export const pageLocaleRecordSchema = z
 		navTitle: z.string().min(1).optional(),
 		description: z.string().min(1),
 		updatedAt: utcTimestampSchema,
+		// Optional because every bundle published before it existed lacks it and is
+		// write-once, so a toolchain that required it could never read those again.
+		createdAt: utcTimestampSchema.optional(),
 		state: z.enum(TRANSLATION_STATES),
 		effective: z.enum(TRANSLATION_STATES).optional(),
 		words: countSchema,
@@ -156,6 +159,16 @@ export const pageLocaleRecordSchema = z
 		message:
 			'effective is only written when it differs from state. Omit it when the page and everything it transcludes are in the same state.',
 		path: ['effective'],
+	})
+	// The ordering `validateManifestShape` also checks, for the commands that read a manifest
+	// through this schema rather than through that function. A site states the pair as
+	// `datePublished` and `dateModified`, and a page first published after it was last changed
+	// is a pair nobody should be shown. Both are UTC to the second, so the strings compare as
+	// the times do. Invisible to `drift.ts` for the reason the refinement above is.
+	.refine((record) => record.createdAt === undefined || record.createdAt <= record.updatedAt, {
+		message:
+			'createdAt is later than updatedAt. A page cannot be first published after it was last changed; omit createdAt when git dates it that way.',
+		path: ['createdAt'],
 	});
 
 export const pageRecordSchema = z.strictObject({

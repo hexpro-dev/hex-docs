@@ -29,6 +29,7 @@
 					"navTitle": "Architecture",
 					"description": "The package layout, and which module talks to CoreNFC.",
 					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 648,
 					"headings": [
@@ -65,6 +66,7 @@
 					"navTitle": "First scan",
 					"description": "Read an NFC tag with Fixture App for the first time and save what it holds.",
 					"updatedAt": "2026-03-15T08:15:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 723,
 					"headings": [
@@ -95,6 +97,7 @@
 					"navTitle": "\u7b2c\u4e00\u6b21\u626b\u63cf",
 					"description": "\u7b2c\u4e00\u6b21\u7528Fixture App\u8bfb\u53d6NFC\u6807\u7b7e\uff0c\u5e76\u4fdd\u5b58\u6807\u7b7e\u91cc\u7684\u5185\u5bb9\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
 					"words": 1122,
 					"headings": [
@@ -125,6 +128,7 @@
 					"navTitle": "\u0623\u0648\u0644 \u0639\u0645\u0644\u064a\u0629 \u0645\u0633\u062d",
 					"description": "\u0627\u0642\u0631\u0623 \u0628\u0637\u0627\u0642\u0629 NFC \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Fixture App \u0644\u0623\u0648\u0644 \u0645\u0631\u0629 \u0648\u0627\u062d\u0641\u0638 \u0645\u0627 \u062a\u062d\u0645\u0644\u0647.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
 					"words": 584,
 					"headings": [
@@ -155,6 +159,7 @@
 					"navTitle": "Primer escaneo",
 					"description": "Lee una etiqueta NFC con Fixture App por primera vez y guarda lo que contiene.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
 					"words": 789,
 					"headings": [
@@ -185,6 +190,7 @@
 					"navTitle": "\u6700\u521d\u306e\u30b9\u30ad\u30e3\u30f3",
 					"description": "Fixture App \u3067\u521d\u3081\u3066 NFC \u30bf\u30b0\u3092\u8aad\u307f\u53d6\u308a\u3001\u305d\u306e\u5185\u5bb9\u3092\u4fdd\u5b58\u3057\u307e\u3059\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
 					"words": 1624,
 					"headings": [
@@ -215,6 +221,7 @@
 					"navTitle": "Premier scan",
 					"description": "Lisez un badge NFC avec Fixture App pour la premi\u00e8re fois et enregistrez ce qu'il contient.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
 					"words": 809,
 					"headings": [
@@ -245,6 +252,7 @@
 					"navTitle": "Primeira leitura",
 					"description": "Leia uma etiqueta NFC com o Fixture App pela primeira vez e salve o que ela cont\u00e9m.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
 					"words": 774,
 					"headings": [
@@ -281,6 +289,7 @@
 					"navTitle": "Guide",
 					"description": "How to scan, write and organise NFC tags with Fixture App, from the first scan to a tag that survives a wash cycle.",
 					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 416,
 					"headings": [
@@ -307,6 +316,7 @@
 					"navTitle": "\u6307\u5357",
 					"description": "\u5982\u4f55\u7528Fixture App\u626b\u63cf\u3001\u5199\u5165\u548c\u6574\u7406NFC\u6807\u7b7e\uff0c\u4ece\u7b2c\u4e00\u6b21\u626b\u63cf\u5230\u4e00\u679a\u80fd\u625b\u4f4f\u4e00\u8f6e\u6d17\u8863\u7684\u6807\u7b7e\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 652,
 					"headings": [
@@ -333,6 +343,7 @@
 					"navTitle": "\u0627\u0644\u062f\u0644\u064a\u0644",
 					"description": "\u0643\u064a\u0641\u064a\u0629 \u0645\u0633\u062d \u0628\u0637\u0627\u0642\u0627\u062a NFC \u0648\u0627\u0644\u0643\u062a\u0627\u0628\u0629 \u0639\u0644\u064a\u0647\u0627 \u0648\u062a\u0646\u0638\u064a\u0645\u0647\u0627 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Fixture App\u060c \u0645\u0646 \u0623\u0648\u0644 \u0639\u0645\u0644\u064a\u0629 \u0645\u0633\u062d \u0625\u0644\u0649 \u0628\u0637\u0627\u0642\u0629 \u062a\u0635\u0645\u062f \u0623\u0645\u0627\u0645 \u062f\u0648\u0631\u0629 \u063a\u0633\u064a\u0644.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 324,
 					"headings": [
@@ -359,6 +370,7 @@
 					"navTitle": "Gu\u00eda",
 					"description": "C\u00f3mo escanear, escribir y organizar etiquetas NFC con Fixture App, desde el primer escaneo hasta una etiqueta que aguanta un lavado.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 478,
 					"headings": [
@@ -385,6 +397,7 @@
 					"navTitle": "\u30ac\u30a4\u30c9",
 					"description": "\u6700\u521d\u306e\u30b9\u30ad\u30e3\u30f3\u304b\u3089\u6d17\u6fef\u306b\u3082\u8010\u3048\u308b\u30bf\u30b0\u307e\u3067\u3001Fixture App \u3067 NFC \u30bf\u30b0\u3092\u30b9\u30ad\u30e3\u30f3\u3057\u3001\u66f8\u304d\u8fbc\u307f\u3001\u6574\u7406\u3059\u308b\u65b9\u6cd5\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 979,
 					"headings": [
@@ -411,6 +424,7 @@
 					"navTitle": "Guide",
 					"description": "Comment scanner, \u00e9crire et organiser des badges NFC avec Fixture App, du premier scan \u00e0 un badge qui survit \u00e0 un passage en machine.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 471,
 					"headings": [
@@ -437,6 +451,7 @@
 					"navTitle": "Guia",
 					"description": "Como ler, gravar e organizar etiquetas NFC com o Fixture App, da primeira leitura at\u00e9 uma etiqueta que sobrevive a uma lavagem.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 449,
 					"headings": [
@@ -469,6 +484,7 @@
 					"navTitle": "Troubleshooting",
 					"description": "Common reasons a scan fails, and what to do about each one.",
 					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 767,
 					"headings": [
@@ -511,6 +527,7 @@
 					"navTitle": "\u0627\u0633\u062a\u0643\u0634\u0627\u0641 \u0627\u0644\u0623\u062e\u0637\u0627\u0621",
 					"description": "\u0627\u0644\u0623\u0633\u0628\u0627\u0628 \u0627\u0644\u0634\u0627\u0626\u0639\u0629 \u0644\u0641\u0634\u0644 \u0639\u0645\u0644\u064a\u0629 \u0627\u0644\u0645\u0633\u062d\u060c \u0648\u0645\u0627 \u064a\u0646\u0628\u063a\u064a \u0641\u0639\u0644\u0647 \u0641\u064a \u0643\u0644 \u062d\u0627\u0644\u0629.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 578,
 					"headings": [
@@ -553,6 +570,7 @@
 					"navTitle": "\u30c8\u30e9\u30d6\u30eb\u30b7\u30e5\u30fc\u30c6\u30a3\u30f3\u30b0",
 					"description": "\u30b9\u30ad\u30e3\u30f3\u304c\u5931\u6557\u3059\u308b\u3088\u304f\u3042\u308b\u539f\u56e0\u3068\u3001\u305d\u308c\u305e\u308c\u3078\u306e\u5bfe\u51e6\u65b9\u6cd5\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 1724,
 					"headings": [
@@ -601,6 +619,7 @@
 					"navTitle": "Overview",
 					"description": "Read and rewrite the NDEF records on an NFC tag from an iPhone, with nothing leaving the device.",
 					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 410,
 					"headings": [
@@ -627,6 +646,7 @@
 					"navTitle": "\u6982\u89c8",
 					"description": "\u5728iPhone\u4e0a\u8bfb\u53d6\u5e76\u91cd\u5199NFC\u6807\u7b7e\u4e0a\u7684NDEF\u8bb0\u5f55\uff0c\u6240\u6709\u6570\u636e\u90fd\u4e0d\u4f1a\u79bb\u5f00\u8bbe\u5907\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"effective": "stale",
 					"words": 686,
@@ -654,6 +674,7 @@
 					"navTitle": "\u0646\u0638\u0631\u0629 \u0639\u0627\u0645\u0629",
 					"description": "\u0627\u0642\u0631\u0623 \u0633\u062c\u0644\u0627\u062a NDEF \u0639\u0644\u0649 \u0628\u0637\u0627\u0642\u0629 NFC \u0648\u0623\u0639\u062f \u0643\u062a\u0627\u0628\u062a\u0647\u0627 \u0645\u0646 iPhone\u060c \u062f\u0648\u0646 \u0623\u0646 \u064a\u063a\u0627\u062f\u0631 \u0627\u0644\u062c\u0647\u0627\u0632 \u0623\u064a \u0634\u064a\u0621.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"effective": "stale",
 					"words": 361,
@@ -681,6 +702,7 @@
 					"navTitle": "Vista general",
 					"description": "Lee y reescribe los registros NDEF de una etiqueta NFC desde un iPhone, sin que nada salga del dispositivo.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"effective": "stale",
 					"words": 468,
@@ -708,6 +730,7 @@
 					"navTitle": "\u6982\u8981",
 					"description": "iPhone \u304b\u3089 NFC \u30bf\u30b0\u306e NDEF \u30ec\u30b3\u30fc\u30c9\u3092\u8aad\u307f\u66f8\u304d\u3057\u307e\u3059\u3002\u30c7\u30fc\u30bf\u304c\u7aef\u672b\u306e\u5916\u306b\u51fa\u308b\u3053\u3068\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"effective": "stale",
 					"words": 996,
@@ -735,6 +758,7 @@
 					"navTitle": "Vue d'ensemble",
 					"description": "Lisez et r\u00e9\u00e9crivez les enregistrements NDEF d'un badge NFC depuis un iPhone, sans qu'aucune donn\u00e9e ne quitte l'appareil.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"effective": "stale",
 					"words": 482,
@@ -762,6 +786,7 @@
 					"navTitle": "Vis\u00e3o geral",
 					"description": "Leia e regrave os registros NDEF de uma etiqueta NFC a partir de um iPhone, sem que nada saia do dispositivo.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"effective": "stale",
 					"words": 462,
@@ -795,6 +820,7 @@
 					"navTitle": "Tag session API",
 					"description": "The TagSession type, its delegate callbacks, error cases and the JSON payload Fixture App writes to a tag.",
 					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 782,
 					"headings": [
@@ -843,6 +869,7 @@
 					"navTitle": "Chip support",
 					"description": "Which NFC chips Fixture App can read and write on iOS, and the caveats that apply to each one.",
 					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 578,
 					"headings": [
@@ -865,6 +892,7 @@
 					"navTitle": "\u82af\u7247\u652f\u6301",
 					"description": "Fixture App\u5728iOS\u4e0a\u80fd\u8bfb\u3001\u80fd\u5199\u54ea\u4e9bNFC\u82af\u7247\uff0c\u4ee5\u53ca\u6bcf\u4e00\u6b3e\u5404\u81ea\u7684\u6ce8\u610f\u4e8b\u9879\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 880,
 					"headings": [
@@ -887,6 +915,7 @@
 					"navTitle": "\u062f\u0639\u0645 \u0627\u0644\u0634\u0631\u0627\u0626\u062d",
 					"description": "\u0623\u064a \u0634\u0631\u0627\u0626\u062d NFC \u064a\u0633\u062a\u0637\u064a\u0639 Fixture App \u0642\u0631\u0627\u0621\u062a\u0647\u0627 \u0648\u0627\u0644\u0643\u062a\u0627\u0628\u0629 \u0639\u0644\u064a\u0647\u0627 \u0639\u0644\u0649 iOS\u060c \u0648\u0627\u0644\u062a\u062d\u0641\u0638\u0627\u062a \u0627\u0644\u0645\u0646\u0637\u0628\u0642\u0629 \u0639\u0644\u0649 \u0643\u0644 \u0648\u0627\u062d\u062f\u0629.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 499,
 					"headings": [
@@ -909,6 +938,7 @@
 					"navTitle": "Chip support",
 					"description": "Which NFC chips Fixture App can read and write on iOS, and the caveats that apply to each one.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "scaffolded",
 					"words": 594,
 					"headings": [
@@ -931,6 +961,7 @@
 					"navTitle": "\u30c1\u30c3\u30d7\u5bfe\u5fdc",
 					"description": "Fixture App \u304c iOS \u3067\u8aad\u307f\u66f8\u304d\u3067\u304d\u308b NFC \u30c1\u30c3\u30d7\u3068\u3001\u305d\u308c\u305e\u308c\u306b\u5f53\u3066\u306f\u307e\u308b\u6ce8\u610f\u70b9\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 1317,
 					"headings": [
@@ -959,6 +990,7 @@
 					"navTitle": "Reference",
 					"description": "Lookup pages for tag hardware support and the Tag session API in Fixture App.",
 					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
 					"words": 187,
 					"headings": [
@@ -981,6 +1013,7 @@
 					"navTitle": "\u53c2\u8003",
 					"description": "Fixture App\u4e2d\u6807\u7b7e\u786c\u4ef6\u652f\u6301\u548c\u6807\u7b7e\u4f1a\u8bddAPI\u7684\u901f\u67e5\u9875\u9762\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 306,
 					"headings": [
@@ -1003,6 +1036,7 @@
 					"navTitle": "\u0627\u0644\u0645\u0631\u062c\u0639",
 					"description": "\u0635\u0641\u062d\u0627\u062a \u0628\u062d\u062b \u0633\u0631\u064a\u0639 \u0639\u0646 \u062f\u0639\u0645 \u0639\u062a\u0627\u062f \u0627\u0644\u0628\u0637\u0627\u0642\u0627\u062a \u0648\u0639\u0646 \u0648\u0627\u062c\u0647\u0629 \u062c\u0644\u0633\u0629 \u0627\u0644\u0628\u0637\u0627\u0642\u0629 \u0641\u064a Fixture App.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 157,
 					"headings": [
@@ -1025,6 +1059,7 @@
 					"navTitle": "Referencia",
 					"description": "P\u00e1ginas de consulta sobre la compatibilidad del hardware de etiquetas y la API de sesi\u00f3n de etiqueta de Fixture App.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 216,
 					"headings": [
@@ -1047,6 +1082,7 @@
 					"navTitle": "\u30ea\u30d5\u30a1\u30ec\u30f3\u30b9",
 					"description": "Fixture App \u306e\u30bf\u30b0\u30cf\u30fc\u30c9\u30a6\u30a7\u30a2\u5bfe\u5fdc\u72b6\u6cc1\u3068\u30bf\u30b0\u30bb\u30c3\u30b7\u30e7\u30f3 API \u306e\u53c2\u7167\u30da\u30fc\u30b8\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 441,
 					"headings": [
@@ -1069,6 +1105,7 @@
 					"navTitle": "R\u00e9f\u00e9rence",
 					"description": "Pages de consultation sur la compatibilit\u00e9 mat\u00e9rielle des badges et sur l'API de session de badge dans Fixture App.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 228,
 					"headings": [
@@ -1091,6 +1128,7 @@
 					"navTitle": "Refer\u00eancia",
 					"description": "P\u00e1ginas de consulta sobre a compatibilidade de hardware das etiquetas e a API de sess\u00e3o de etiqueta do Fixture App.",
 					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "current",
 					"words": 215,
 					"headings": [

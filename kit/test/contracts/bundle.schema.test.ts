@@ -196,6 +196,30 @@ describe('the manifest', () => {
 		]);
 	});
 
+	test('a first publication date is optional, and never later than the last change', () => {
+		// Optional is the contract: every bundle published before the field existed lacks it and
+		// is write-once, so the manifest above, which has none, is the shape those bundles have
+		// and has to stay valid for as long as a site serves one.
+		const record = MANIFEST.pages.index.locales.en;
+		const withRecord = (entry: object) => ({
+			...MANIFEST,
+			pages: { index: { ...MANIFEST.pages.index, locales: { en: entry } } },
+		});
+		expect(bundleManifestSchema.safeParse(withRecord(record)).success).toBe(true);
+		for (const createdAt of ['2026-01-05T09:00:00Z', STAMP]) {
+			expect(bundleManifestSchema.safeParse(withRecord({ ...record, createdAt })).success).toBe(
+				true,
+			);
+		}
+		const later = bundleManifestSchema.safeParse(
+			withRecord({ ...record, createdAt: '2026-09-07T04:11:53Z' }),
+		);
+		expect(later.success).toBe(false);
+		expect(later.success ? [] : later.error.issues.map((issue) => issue.path.join('.'))).toEqual([
+			'pages.index.locales.en.createdAt',
+		]);
+	});
+
 	test('an English-only bundle needs no padding for the other six languages', () => {
 		expect(bundleManifestSchema.safeParse(MANIFEST).success).toBe(true);
 	});

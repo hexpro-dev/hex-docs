@@ -10,7 +10,7 @@ import type { BundleManifest } from '../../src/contracts/manifest.js';
 import type { CompiledPage } from '../../src/contracts/page.js';
 import type { DocsSiteConfig } from '../../src/contracts/site.js';
 import type { DocsLinkComponent } from '../../src/render/context.js';
-import { DocsPage } from '../../src/render/page.js';
+import { DocsPage, type DocsPageProps } from '../../src/render/page.js';
 import { IDS } from '../../src/site/ids.js';
 import type { DocsPageData } from '../../src/site/route.js';
 import { STATUS_LABELS } from '../../src/ui/status.js';
@@ -711,6 +711,85 @@ describe('the notices', () => {
 			'<a href="/fixture-app/docs/developer/architecture" data-consumer-link="">',
 		);
 		expect(fallback).toMatch(/<a href="\/fixture-app\/docs\/developer\/architecture">/);
+	});
+});
+
+describe('the byline', () => {
+	const HEX_PRO = { name: 'Hex Pro', href: 'https://hex.pro' };
+
+	const withByline = async (
+		locale: Locale,
+		slug: string,
+		byline: DocsPageProps['byline'],
+	): Promise<string> => {
+		const data = await pageData({ manifest: MANIFEST, site: SITE, locale, slug, load });
+		return renderToStaticMarkup(<DocsPage {...data} byline={byline} />);
+	};
+
+	/**
+	 * The bar's opening tag and the byline that follows it, or the empty string. The name's
+	 * own span is matched whole, so the text after it, which Chinese has, is part of the match.
+	 */
+	const bar = (html: string): string =>
+		/<p class="hx-meta"[^>]*><span class="hx-byline">[^<]*<span><bdi>[\s\S]*?<\/bdi><\/span>[^<]*<\/span>/.exec(
+			html,
+		)?.[0] ?? '';
+
+	const words = (html: string): string => html.replace(/<[^>]*>/g, '');
+
+	test('is absent unless the host gives one, so a site that passes nothing renders what it did', async () => {
+		// kcalc passes nothing, and the markup of every page there must not move.
+		const plain = await withByline('en', 'guide/first-tag', undefined);
+		expect(plain).toBe((await shell('en', 'guide/first-tag')).html);
+		expect(plain).not.toContain('hx-byline');
+		// An empty name would print "By" and nothing after it.
+		expect(await withByline('en', 'guide/first-tag', { name: '  ' })).toBe(plain);
+	});
+
+	test("names the host first in the bar, in the reader's words, linked as the author", async () => {
+		// Pinned per language, because each is a choice about how that language credits an
+		// organisation rather than a translation of "By". Chinese and Japanese use the forms a
+		// manual or an official document gives its maker ("prepared by", "created:") rather than
+		// the personal 作者 or 執筆, and Arabic uses من إعداد, which credits a body that prepared
+		// the text, rather than بقلم, "by the pen of", which only a person has.
+		const expected: Record<Locale, string> = {
+			en: 'By Hex Pro',
+			zh: '由 Hex Pro 编写',
+			ar: 'من إعداد Hex Pro',
+			es: 'Por Hex Pro',
+			ja: '作成：Hex Pro',
+			fr: 'Par Hex Pro',
+			'pt-BR': 'Por Hex Pro',
+		};
+		for (const locale of LOCALES) {
+			const html = bar(await withByline(locale, 'guide/first-tag', HEX_PRO));
+			expect(words(html), locale).toBe(expected[locale]);
+			expect(html, locale).toContain(
+				'<bdi><a href="https://hex.pro" rel="author">Hex Pro</a></bdi>',
+			);
+		}
+	});
+
+	test('without an address the name is text, still isolated', async () => {
+		const html = bar(await withByline('en', 'guide/first-tag', { name: 'Hex Pro' }));
+		expect(html).toContain('<bdi>Hex Pro</bdi>');
+		expect(html).not.toContain('<a');
+	});
+
+	test("an Arabic bar keeps the reader's direction, and the Latin name its own", async () => {
+		// The sentence is the interface's and runs right to left from the root, with no mark of
+		// its own on a page in Arabic; the name sits in a \`bdi\`, which takes its direction from
+		// its first letter. On an Arabic address serving the English page the bar is marked
+		// Arabic as the reading time already is, and the byline is inside that mark.
+		const own = await withByline('ar', 'index', HEX_PRO);
+		expect(own).toMatch(/<div id="hx-root" class="hx-root"[^>]* dir="rtl">/);
+		expect(bar(own)).toBe(
+			'<p class="hx-meta"><span class="hx-byline">من إعداد <span><bdi><a href="https://hex.pro" rel="author">Hex Pro</a></bdi></span></span>',
+		);
+		const fallen = await withByline('ar', 'developer/architecture', HEX_PRO);
+		expect(bar(fallen)).toMatch(
+			/^<p class="hx-meta" lang="ar" dir="rtl"><span class="hx-byline">من إعداد /,
+		);
 	});
 });
 

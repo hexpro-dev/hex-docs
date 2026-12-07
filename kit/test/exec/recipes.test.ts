@@ -18,7 +18,7 @@
  * fails before it execs anything and answers `status: null`. That argument is load-bearing:
  * an edit passing `process.cwd()` there would start running `gh` and `aws` from inside the
  * suite. A correct call to a zero-hole recipe is the remaining shape that would spawn, and
- * the test pinning those four says so where they are named.
+ * the test pinning them says so where they are named.
  */
 
 import { readFileSync } from 'node:fs';
@@ -53,6 +53,7 @@ const READ_IDS = [
 	'git.head',
 	'git.head-date',
 	'git.is-shallow',
+	'git.log-adds',
 	'git.log-walk',
 	'git.ls-files-stage',
 	'git.merge-base-is-ancestor',
@@ -87,6 +88,19 @@ const ARGV: Readonly<Record<string, readonly string[]>> = {
 	// The U+0001 opening each commit's date line, written as an escape because the
 	// character is invisible in a diff and this argv is the one a reviewer reads literally.
 	'git.log-walk': ['log', '--format=\u0001%cI', '--name-only', '--diff-merges=combined'],
+	// The same marker. `--diff-filter=AR` dropped would still parse and would only cost time;
+	// `--find-renames` dropped dates a moved page to its move, and `--date-order` dropped lets
+	// a parent be listed before its child, which the rename tracking cannot recover from.
+	'git.log-adds': [
+		'log',
+		'--date-order',
+		'--format=\u0001%cI',
+		'--name-status',
+		'--find-renames',
+		'--diff-filter=AR',
+		'--diff-merges=off',
+		'--root',
+	],
 	'git.ls-files-stage': ['ls-files', '-s', '--', '<hole>'],
 	'git.merge-base-is-ancestor': ['merge-base', '--is-ancestor', '<hole>', '<hole>'],
 	'gh.api': ['api', '<hole>'],
@@ -437,7 +451,7 @@ describe('hole counts', () => {
 		expect(actual).toEqual(EXPECTED);
 	});
 
-	test('the five zero-hole recipes are exactly the ones with nothing to fill', () => {
+	test('the six zero-hole recipes are exactly the ones with nothing to fill', () => {
 		// Named because they are the shape this file cannot drive with a correct arity: a
 		// correct call to one of them reaches `spawnSync`. Their too-many arm is exercised
 		// below; their too-few arm does not exist.
@@ -446,6 +460,7 @@ describe('hole counts', () => {
 			'git.head',
 			'git.head-date',
 			'git.is-shallow',
+			'git.log-adds',
 			'git.log-walk',
 			'react-router.routes',
 		]);

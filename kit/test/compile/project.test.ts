@@ -29,7 +29,12 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import type { FindingLocation } from '../../../src/contracts/diagnostics.js';
 import { FORBIDDEN_SOURCE_NAMES } from '../../../src/contracts/project.js';
-import { findRepositoryRoot, readRepository, toUtcTimestamp } from '../../src/compile/git.js';
+import {
+	findRepositoryRoot,
+	firstAdds,
+	readRepository,
+	toUtcTimestamp,
+} from '../../src/compile/git.js';
 import {
 	loadProject,
 	ProjectError,
@@ -759,9 +764,78 @@ function committerDateFromGit(root: string, path: string): string {
 	return new Date(printed).toISOString().replace('.000Z', 'Z');
 }
 
+/**
+ * The add date git itself gives one path, following renames: the most recent commit that
+ * added the file under the name it had then, or `undefined` when there is none.
+ *
+ * A second implementation for the reason `committerDateFromGit` is one, and the question
+ * `firstAdds` answers for every path at once.
+ */
+function firstAddFromGit(root: string, path: string): string | undefined {
+	const printed = execFileSync(
+		'git',
+		['log', '--follow', '--diff-filter=A', '-1', '--format=%cI', '--', path],
+		{ cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+	).trim();
+	return printed === '' ? undefined : new Date(printed).toISOString().replace('.000Z', 'Z');
+}
+
 function run(root: string, args: string[]): void {
 	execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
 }
+
+/**
+ * A fresh repository and a way to commit everything in it at a stated date.
+ *
+ * Committer and author dates are both set, because the walks read the committer's and a
+ * test that set only one would be dated by the clock it ran at.
+ */
+function history(): {
+	root: string;
+	put: (path: string, text: string) => void;
+	git: (args: string[]) => void;
+	commit: (at: string, message: string) => void;
+} {
+	const root = scratch();
+	const git = (args: string[], at?: string): void => {
+		execFileSync('git', args, {
+			cwd: root,
+			stdio: 'ignore',
+			env: {
+				...process.env,
+				GIT_AUTHOR_NAME: 'Fixture',
+				GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+				GIT_COMMITTER_NAME: 'Fixture',
+				GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+				...(at === undefined ? {} : { GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at }),
+			},
+		});
+	};
+	git(['init', '-q', '--initial-branch=main', '.']);
+	return {
+		root,
+		put: (path, text) => {
+			mkdirSync(dirname(join(root, path)), { recursive: true });
+			writeFileSync(join(root, path), text);
+		},
+		git: (args) => git(args),
+		commit: (at, message) => {
+			git(['add', '-A']);
+			git(['commit', '-q', '--no-verify', '-m', message], at);
+		},
+	};
+}
+
+/**
+ * A page's text, every line of it carrying the tag.
+ *
+ * Every line, because two pages that shared most of their lines would be a copy to git, and
+ * `git log --follow`, the reference these tests compare with, follows copies as well as
+ * renames. Pages written this way are nothing alike, so the reference and the walk are asked
+ * the same question; the one case where they are meant to differ is a test of its own.
+ */
+const body = (tag: string): string =>
+	`${Array.from({ length: 12 }, (_, index) => `${tag}, line ${index + 1}`).join('\n')}\n`;
 
 /**
  * The corpus with its declared history replayed over it.
@@ -916,6 +990,29 @@ describe('the history, read in one walk', () => {
 		expect(new Set(state.dates.values()).size).toBe(FIXTURE_HISTORY.length);
 	});
 
+	test('each first date is the first commit the corpus declares for that path', () => {
+		// The add date's half of the test above, derived from `FIXTURE_HISTORY` for the same
+		// reason. The corpus has no rename in it, so a walk that ignored renames would pass
+		// this too; the rename cases are their own repositories below, compared with
+		// `git log --follow`, where the two ways of reading the history can actually differ.
+		const wrong: string[] = [];
+		for (const path of files) {
+			const declared = FIXTURE_HISTORY.find((commit) => commit.touches(path));
+			if (state.created.get(path) !== declared?.at) {
+				wrong.push(`${path}: ${String(state.created.get(path))} against ${String(declared?.at)}`);
+			}
+		}
+		expect(wrong).toEqual([]);
+		expect([...state.created.keys()].sort()).toEqual([...files].sort());
+		// The revised English page was added by the import and changed six weeks later, which
+		// is the one pair in the corpus where the two dates differ.
+		const revised = 'docs/site/content/en/guide/first-tag.md';
+		expect([state.created.get(revised), state.dates.get(revised)]).toEqual([
+			'2026-01-05T09:00:00Z',
+			'2026-03-15T08:15:00Z',
+		]);
+	});
+
 	test('the English page revised last is newer than its translations, which is the fixture', () => {
 		// The one relation everything downstream of staleness rests on. A corpus committed
 		// in one go has this the other way round and reads `current` everywhere.
@@ -946,6 +1043,185 @@ describe('the history, read in one walk', () => {
 	});
 });
 
+describe('the add date, read in one walk', () => {
+	test('follows a rename back, and a new file at the old name is dated by its own add', () => {
+		// The case that decides between the most recent add and the oldest. `x.md` is moved to
+		// `y.md` and a different page is later written at `x.md`. `git log --follow` on the new
+		// `x.md` reaches back through the old one, so its oldest add is the day the moved page
+		// was written; the most recent add is the new page's own. `y.md` is then deleted and
+		// restored, which the walk cannot tell from a new page and dates by the restore.
+		const repo = history();
+		repo.put('x.md', body('first'));
+		repo.commit('2026-01-01T00:00:00Z', 'add x');
+		repo.put('x.md', `${body('first')}one more line\n`);
+		repo.commit('2026-01-05T00:00:00Z', 'edit x');
+		repo.git(['mv', 'x.md', 'y.md']);
+		repo.commit('2026-02-01T00:00:00Z', 'move x to y');
+		repo.put('x.md', body('a different page entirely'));
+		repo.put('z.md', body('z'));
+		repo.commit('2026-03-01T00:00:00Z', 'a new x, and z');
+		mkdirSync(join(repo.root, 'nested'));
+		repo.git(['mv', 'z.md', 'nested/z.md']);
+		repo.commit('2026-03-10T00:00:00Z', 'move z into a directory');
+		repo.git(['mv', 'nested/z.md', 'nested/zed.md']);
+		repo.commit('2026-03-20T00:00:00Z', 'and rename it');
+
+		const state = readRepository(repo.root);
+		if (state === undefined) throw new Error('not a repository');
+		const paths = ['x.md', 'y.md', 'nested/zed.md'];
+		const disagreed = paths.filter(
+			(path) => state.created.get(path) !== firstAddFromGit(repo.root, path),
+		);
+		expect(disagreed).toEqual([]);
+		expect(paths.map((path) => state.created.get(path))).toEqual([
+			'2026-03-01T00:00:00Z',
+			'2026-01-01T00:00:00Z',
+			'2026-03-01T00:00:00Z',
+		]);
+		// And the last change is still the last change, for the moved files the move itself.
+		expect(paths.map((path) => state.dates.get(path))).toEqual([
+			'2026-03-01T00:00:00Z',
+			'2026-02-01T00:00:00Z',
+			'2026-03-20T00:00:00Z',
+		]);
+	}, 60_000);
+
+	test('a file brought in by a merge is dated by the commit that wrote it on its branch', () => {
+		// Two shapes. `side.md` is added on a branch and renamed there before the merge, so
+		// the add is two commits behind the merge on a parent that is not the first. `main.md`
+		// is added on main after the branch was cut, and its date sits between the branch's
+		// two commits, so a walk that read the history in plain date order across both lines
+		// and a walk that followed only the first parent would each get one of them wrong.
+		const repo = history();
+		repo.put('base.md', body('base'));
+		repo.commit('2026-01-01T00:00:00Z', 'base');
+		repo.git(['checkout', '-q', '-b', 'side']);
+		repo.put('draft.md', body('side'));
+		repo.commit('2026-01-10T00:00:00Z', 'add a draft on the branch');
+		repo.git(['checkout', '-q', 'main']);
+		repo.put('main.md', body('main'));
+		repo.commit('2026-01-15T00:00:00Z', 'add a page on main');
+		repo.git(['checkout', '-q', 'side']);
+		repo.git(['mv', 'draft.md', 'side.md']);
+		repo.commit('2026-01-20T00:00:00Z', 'name the draft');
+		repo.git(['checkout', '-q', 'main']);
+		repo.git(['merge', '-q', '--no-ff', '--no-edit', 'side']);
+
+		const state = readRepository(repo.root);
+		if (state === undefined) throw new Error('not a repository');
+		const paths = ['base.md', 'main.md', 'side.md'];
+		expect(
+			paths.filter((path) => state.created.get(path) !== firstAddFromGit(repo.root, path)),
+		).toEqual([]);
+		expect(paths.map((path) => state.created.get(path))).toEqual([
+			'2026-01-01T00:00:00Z',
+			'2026-01-15T00:00:00Z',
+			'2026-01-10T00:00:00Z',
+		]);
+	}, 60_000);
+
+	test('a file whose only commit is the head is dated by the head, and an uncommitted one not at all', () => {
+		// The first build of a new page, and a page written but not yet committed. The second
+		// is the case `updatedAt` fills with the head's date; the add date has no fallback,
+		// because "first published at the commit being built" would be a claim about a page
+		// that has not been published.
+		const repo = history();
+		repo.put('old.md', body('old'));
+		repo.commit('2026-01-01T00:00:00Z', 'an older page');
+		repo.put('new.md', body('new'));
+		repo.commit('2026-05-01T00:00:00Z', 'the page being built');
+		repo.put('unsaved.md', body('unsaved'));
+
+		const state = readRepository(repo.root);
+		if (state === undefined) throw new Error('not a repository');
+		expect(state.created.get('new.md')).toBe(state.headTimestamp);
+		expect(state.created.get('new.md')).toBe('2026-05-01T00:00:00Z');
+		expect(state.created.has('unsaved.md')).toBe(false);
+		expect(state.dates.has('unsaved.md')).toBe(false);
+	}, 60_000);
+
+	test('a translation committed as a copy of its English page is dated by its own add', () => {
+		// The one place the walk and `git log --follow` are meant to differ. `--follow` turns on
+		// copy detection for the path it follows, so the French file below, a byte copy of the
+		// English one when it was committed, is followed into the English page and dated by
+		// that page's add. The French page was first published on the day it was committed,
+		// and a scaffold that starts from a copy of the source is exactly how translations
+		// begin in this repository's own corpus.
+		const repo = history();
+		repo.put('docs/site/content/en/guide.md', body('the English guide'));
+		repo.commit('2026-01-01T00:00:00Z', 'the English page');
+		repo.put('docs/site/content/fr/guide.md', body('the English guide'));
+		repo.commit('2026-02-01T00:00:00Z', 'start the French page from a copy');
+		repo.put('docs/site/content/fr/guide.md', body('le guide'));
+		repo.commit('2026-02-10T00:00:00Z', 'translate it');
+
+		const state = readRepository(repo.root);
+		if (state === undefined) throw new Error('not a repository');
+		const french = 'docs/site/content/fr/guide.md';
+		expect(state.created.get(french)).toBe('2026-02-01T00:00:00Z');
+		expect(state.created.get('docs/site/content/en/guide.md')).toBe('2026-01-01T00:00:00Z');
+		// What `--follow` says, so a git that stopped following copies shows up here as the
+		// reason this test and the comment on `firstAdds` both need revisiting.
+		expect(firstAddFromGit(repo.root, french)).toBe('2026-01-01T00:00:00Z');
+	}, 60_000);
+
+	test('the parse, line by line', () => {
+		// Pure, so each rule in its comment can be stated as an input and an answer without a
+		// repository. The log is newest first, as git writes it.
+		const log = [
+			'\u00012026-04-01T10:00:00+10:00',
+			'',
+			'A\tguide/restored.md',
+			'\u00012026-03-01T00:00:00Z',
+			'',
+			'A\tguide/old.md',
+			'\u00012026-02-15T00:00:00Z',
+			'',
+			'R100\tguide/old.md\tguide/new.md',
+			'\u00012026-02-01T00:00:00Z',
+			'',
+			'R087\tguide/older.md\tguide/old.md',
+			'R095\tguide/gone.md\tguide/restored.md',
+			'\u00012026-01-01T00:00:00Z',
+			'',
+			'A\tguide/older.md',
+			'A\tguide/gone.md',
+			// A status the parse does not read is skipped.
+			'M\tguide/older.md',
+		].join('\n');
+		expect(Object.fromEntries(firstAdds(log))).toEqual({
+			// A restored page, by the restore, with the offset normalised. The rename into its
+			// name in February belongs to the earlier file that had the name and is skipped.
+			'guide/restored.md': '2026-04-01T00:00:00Z',
+			// A new page at a name a moved page left: its own add, not the moved page's.
+			'guide/old.md': '2026-03-01T00:00:00Z',
+			// Two renames back, the second with a changed similarity score.
+			'guide/new.md': '2026-01-01T00:00:00Z',
+			// A path that no longer exists, which a caller never asks about.
+			'guide/gone.md': '2026-01-01T00:00:00Z',
+		});
+		// A rename's old name waits for the commit to end. Here a page is moved away and a new
+		// one takes the name in the same commit, which `--find-renames` alone does not print
+		// but a break-detecting walk would. The add is the new page's, never the moved one's.
+		expect(
+			Object.fromEntries(
+				firstAdds(
+					[
+						'\u00012026-02-01T00:00:00Z',
+						'R100\ta.md\tb.md',
+						'A\ta.md',
+						'\u00012026-01-01T00:00:00Z',
+						'A\ta.md',
+					].join('\n'),
+				),
+			),
+		).toEqual({ 'a.md': '2026-02-01T00:00:00Z', 'b.md': '2026-01-01T00:00:00Z' });
+		// A file line before any marker dates nothing.
+		expect(firstAdds('A\tstray.md\n').size).toBe(0);
+		expect(firstAdds('').size).toBe(0);
+	});
+});
+
 describe('the states in which there is no usable history', () => {
 	test('a shallow clone is reported, and carries one date for the whole tree', () => {
 		// The reason the flag exists. `actions/checkout` defaults to `fetch-depth: 1`, and
@@ -962,6 +1238,9 @@ describe('the states in which there is no usable history', () => {
 		expect(shallow.dates.size).toBe(appFiles().length);
 		expect(new Set(shallow.dates.values()).size).toBe(1);
 		expect([...new Set(shallow.dates.values())]).toEqual([shallow.headTimestamp]);
+		// No add dates at all. The grafted commit lists every file as added, so the walk would
+		// date each page to the clone depth: one wrong date per page, each looking plausible.
+		expect(shallow.created.size).toBe(0);
 	});
 
 	test('a repository with no commits is reported as no repository', () => {

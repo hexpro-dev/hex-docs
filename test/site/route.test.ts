@@ -100,6 +100,46 @@ describe('the happy path', () => {
 		expect(result.data.searchLocale).toBe('ja');
 	});
 
+	test('carries the first publication date of the locale it serves, beside the last change', async () => {
+		// The English guide page was imported in January and revised in March, which is the
+		// corpus's one page whose two dates differ. Japanese has its own file, so its own
+		// dates; French has no developer page, so the English page's dates come with the
+		// English words, as `updatedAt` does.
+		const dates = async (locale: Locale, slug: string) => {
+			const result = await route({ locale, slug });
+			if (!result.ok) throw new Error(`${locale}/${slug} did not route`);
+			return [result.data.createdAt, result.data.updatedAt];
+		};
+		expect(await dates('en', 'guide/first-tag')).toEqual([
+			'2026-01-05T09:00:00Z',
+			'2026-03-15T08:15:00Z',
+		]);
+		expect(await dates('ja', 'guide/first-tag')).toEqual([
+			'2026-02-10T11:30:00Z',
+			'2026-02-10T11:30:00Z',
+		]);
+		expect(await dates('fr', 'developer/architecture')).toEqual([
+			'2026-01-05T09:00:00Z',
+			'2026-01-05T09:00:00Z',
+		]);
+	});
+
+	test('a bundle published before the manifest recorded first dates gives none, and no key', async () => {
+		// Hex NFC 1.0.2 is such a bundle, and it is write-once. The page data is plain JSON a
+		// host spreads into its structured data, so the key is left out rather than set to
+		// undefined, and the host states nothing it was not given.
+		const older = structuredClone(MANIFEST);
+		for (const record of Object.values(older.pages)) {
+			for (const entry of Object.values(record.locales)) delete entry?.createdAt;
+		}
+		expect(validateManifestShape(older)).toEqual([]);
+		const result = await route({ manifest: older });
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect('createdAt' in result.data).toBe(false);
+		expect(result.data.updatedAt).toBe('2026-03-15T08:15:00Z');
+	});
+
 	test('falls back to the source index when the bundle has none for that language', async () => {
 		// Silent failure otherwise: a search box over an index that was never built returns
 		// nothing, with no error, in one language.

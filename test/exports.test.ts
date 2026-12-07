@@ -44,6 +44,7 @@ import type {
 	// src/contracts/host.ts and src/site/serve.ts: what a consuming site passes the server
 	DocsAgentConfig,
 	DocsAppFacts,
+	DocsByline,
 	DocsCatalogueApp,
 	DocsHostFacts,
 	DocsLicence,
@@ -393,7 +394,8 @@ describe('the public surface', () => {
 		const emit: EmitFn = () => undefined;
 		const link: DocsLinkComponent = (props) => props.children;
 		const chrome: DocsChrome = {};
-		const props: Pick<DocsPageProps, 'themeClass'> = {};
+		const byline: DocsByline = { name: 'Hex Pro', href: 'https://hex.pro' };
+		const props: Pick<DocsPageProps, 'themeClass' | 'byline'> = { byline };
 		const data: Pick<DocsPageData, 'locale'> = { locale };
 		const licence: DocsLicence = { name: 'CC BY 4.0', url: 'https://example.com/licence' };
 		const facts: DocsAppFacts = {
@@ -427,6 +429,6 @@ describe('the public surface', () => {
 			Object.keys(chrome).length,
 			Object.keys(props).length,
 			data.locale,
-		]).toEqual([2, 'ltr', 'en', 'en', 'en', 'doc', true, 'function', 'function', 0, 0, 'en']);
+		]).toEqual([2, 'ltr', 'en', 'en', 'en', 'doc', true, 'function', 'function', 0, 1, 'en']);
 	});
 });
