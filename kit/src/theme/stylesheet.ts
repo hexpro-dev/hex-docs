@@ -594,6 +594,12 @@ const PROSE = `/*
  * reorders an identifier like NDEFMessage.records against the Arabic around it and the
  * reader sees a mangled symbol name.
  *
+ * Isolation alone is half the fix. An isolate takes its base direction from \`direction\`,
+ * which a span in an Arabic paragraph inherits as rtl, so the neutral characters at either
+ * end of the code resolve right to left: \`select(requestFlags:)\` painted its closing
+ * \`:)\` before the first letter. Code is the one run on a page that is never translated,
+ * so its direction is always ltr, and saying so changes nothing on a left-to-right page.
+ *
  * The line breaker an identifier needs is on \`.hx-root\`, where every text holder inherits
  * it, and the paragraph beside that rule says why it is not here.
  */
@@ -603,6 +609,7 @@ const PROSE = `/*
 	background: ${t('raised')};
 	padding: 0.15em 0.35em;
 	border-radius: 4px;
+	direction: ltr;
 	unicode-bidi: isolate;
 }
 
