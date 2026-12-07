@@ -158,7 +158,12 @@ path at the edge, which is the real limit.
 `llms.txt` that lists every mount can use `docsMachineUrls(origin, site)` for each one's addresses.
 
 `loaded.data.updatedAt` is the page's `dateModified`, and each sitemap row's `lastmods[lang]` is the
-`<lastmod>` for that language's `<url>`.
+`<lastmod>` for that language's `<url>`. `loaded.data.createdAt` is its `datePublished` when it is
+there; a bundle compiled before the manifest recorded it has none, and then the page states none.
+
+**`routes/docs.tsx` component**: to name the organisation the documentation is by under each page's
+title, pass `byline={{ name, href }}` to `DocsPage`, from the same constants the site's structured
+data names its publisher with. Without it the bar is unchanged.
 
 ## 5. Fill in the pages
 

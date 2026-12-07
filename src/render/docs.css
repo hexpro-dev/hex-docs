@@ -233,9 +233,10 @@
 }
 
 /*
- * The edit link keeps the metadata's colour and is told apart from the reading time beside
- * it by its underline. Both are stated: a preflight sets them to `inherit`, and with no
- * host at all an unstated link is the browser's own blue, 2.05:1 on the ground.
+ * The edit link and the byline's name keep the metadata's colour and are told apart from the
+ * plain text beside them by their underline. Both are stated: a preflight sets them to
+ * `inherit`, and with no host at all an unstated link is the browser's own blue, 2.05:1 on the
+ * ground.
  */
 .hx-root .hx-meta a {
 	color: inherit;
@@ -248,7 +249,9 @@
 }
 
 /*
- * The bar under the title: the reading time, the date and the edit link, then the page menu.
+ * The bar under the title: the byline when the host gives one, the reading time, the date and
+ * the edit link, then the page menu. Each is a flex item of its own, so a phone wraps the bar
+ * between them and never inside "By Hex Pro" while a whole item still fits on a line.
  * The menu's own auto margin keeps it at the inline end when a phone wraps the bar, and it
  * resolves in the bar's direction because the menu carries no `dir`: its labels do. A
  * `dir` on the menu itself would put it at the other end of an Arabic page serving an

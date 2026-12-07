@@ -37,6 +37,23 @@ export interface DocsLicence {
 	url: string;
 }
 
+/**
+ * Who the documentation is by, as the bar under the title names it: "By Hex Pro".
+ *
+ * A fact about the site rather than about any page, so the host passes it to the renderer
+ * (`DocsPage`'s `byline`) and no page can state one. Front matter refuses `author` because
+ * who wrote which words is git's record, and a per-page byline would be a second copy of it
+ * that nothing checks. What the host names is the publisher a reader can hold to account, the
+ * organisation, which is also who a site's structured data names as the author. The name is
+ * shown as given in every language, inside the reader's own wording for "by".
+ */
+export interface DocsByline {
+	/** `Hex Pro`. */
+	name: string;
+	/** `https://hex.pro`. When given, the name links there, marked `rel="author"`. */
+	href?: string;
+}
+
 export interface DocsPublisher {
 	/** The trading name a reader knows: `Hex Pro`. */
 	name: string;

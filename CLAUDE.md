@@ -2420,6 +2420,49 @@ The popover `margin: 0` cannot be observed: with both insets `auto`, a margin of
 to zero in a fixed box, bare or hosted. It stays, as the preflight rule says, and has no break
 entry, because a break nothing can see is a test that cannot fail.
 
+## The byline and the first publication date
+
+A page's bar can name who the documentation is by, and each page record carries the date its
+file first appeared, which hex-web states as `datePublished`. What follows is what would
+otherwise be rediscovered.
+
+### Neither is a version bump
+
+Nothing in a page payload changed, so `AST_VERSION` does not move: its own rule is a change an
+existing renderer could not display, and no renderer reads the new field. The manifest gains
+`PageLocaleRecord.createdAt`, optional and omitted when absent, which is the wire formats'
+convention. `MANIFEST_VERSION` is a strict literal in both readers, so bumping it would refuse
+every manifest already published, Hex NFC 1.0.2's included, which no site can afford.
+
+**The order of the bumps is not free.** `pageLocaleRecordSchema` is a strict object, so a kit
+from before the field refuses a manifest that carries it, at `prefetch` and at `sync`. A
+consumer's submodule has to reach this commit before an app repository publishes with this kit.
+And a commit published by an older kit recompiles to a different manifest now, so the write-once
+refusal fires on a republish, as it did for the raw markdown: publish a new commit instead.
+
+### The add date is a second walk, and deliberately not `git log --follow`
+
+`git.log-adds` lists adds and renames, newest first in date order, and `firstAdds` follows each
+rename back. Measured before choosing it: `git log --follow` turns on copy detection for the path
+it follows, so a French page committed as a copy of the English one is followed into the English
+page and dated months before the translation existed. The walk finds renames only. It also takes
+the most recent add rather than the oldest, because a new page written at the name a moved page
+left would otherwise be dated by the moved page's history. A shallow clone gets no dates at all,
+an uncommitted file none, and a first date later than the last change, which only disagreeing
+committer clocks produce, is omitted rather than written: both readers refuse that pair. Unlike
+`updatedAt` there is no fallback to the head's date, because that would state a publication date
+for a page nobody has committed.
+
+### The byline is the host's, not the page's
+
+Front matter refuses `author` because authorship is git's record, so the byline is `DocsByline`,
+a `DocsPage` prop the host passes, and absent it renders nothing. It names an organisation, so
+each language uses the form that credits one rather than a writer: 由 {name} 编写 and 作成：{name}
+are how a manual or an official document names its maker, and من إعداد {name} credits a body that
+prepared the text where بقلم is a person's pen. The name sits in a `bdi`, which isolates it and
+takes its direction from its first letter, so a Latin name reads correctly inside the Arabic
+sentence, and a name ending in punctuation keeps it at its own end.
+
 ## Code style
 
 Tabs. TypeScript strict, `verbatimModuleSyntax`, ES2022 / ESNext / bundler. Prettier with

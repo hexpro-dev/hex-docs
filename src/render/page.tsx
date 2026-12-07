@@ -41,6 +41,7 @@ import {
 	type RefObject,
 } from 'react';
 
+import type { DocsByline } from '../contracts/host.js';
 import type { Locale } from '../contracts/locales.js';
 import { directionOf } from '../contracts/locales.js';
 import type { PageHeading } from '../contracts/page.js';
@@ -109,6 +110,13 @@ export interface DocsPageProps extends DocsPageData {
 	 * formatter its site agrees with passes it here.
 	 */
 	formatDate?: (iso: string, locale: Locale) => string;
+	/**
+	 * Who the documentation is by, named first in the bar under the title in the reader's
+	 * wording for "by": "By Hex Pro", "Par Hex Pro", "من إعداد Hex Pro". The host's to give,
+	 * because a page cannot declare its author (`DocsByline` says why). Absent, or with an
+	 * empty name, the bar is exactly what it was without it.
+	 */
+	byline?: DocsByline;
 }
 
 const localDate = (iso: string, locale: Locale): string => formatDocsDate(locale, iso);
@@ -302,6 +310,31 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 					 */}
 					<div className="hx-page-bar">
 						<p className="hx-meta" {...chrome}>
+							{props.byline === undefined || props.byline.name.trim() === '' ? null : (
+								<span className="hx-byline">
+									{withNode(
+										props.locale,
+										'byline',
+										'name',
+										// The name is the host's and its direction is its own. `bdi` isolates it and
+										// takes its direction from its first strong character, so a Latin name in an
+										// Arabic bar reads left to right inside the sentence, and a name ending in a
+										// full stop or a bracket keeps it at its own end instead of having the bidi
+										// algorithm paint it before the first letter. No `lang`: a trading name is
+										// the same name in every language, which is what the licence name beside it
+										// assumes too.
+										<bdi>
+											{props.byline.href === undefined ? (
+												props.byline.name
+											) : (
+												<a href={props.byline.href} rel="author">
+													{props.byline.name}
+												</a>
+											)}
+										</bdi>,
+									)}
+								</span>
+							)}
 							<span>{uiPlural(props.locale, 'readingTime', page.reading.minutes)}</span>
 							<span className="hx-updated">
 								{withNode(
