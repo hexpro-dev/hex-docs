@@ -1,0 +1,365 @@
+{
+	"ast": 2,
+	"project": "fixture-app",
+	"slug": "guide/tag-shapes",
+	"locale": "es",
+	"title": "D\u00f3nde va la bobina en cada tipo de etiqueta",
+	"description": "C\u00f3mo colocan la antena una pegatina y un llavero, y qu\u00e9 parte de cada uno acercar al tel\u00e9fono.",
+	"navTitle": "Formas de etiqueta",
+	"audience": "user",
+	"pageKind": "howto",
+	"tags": [
+		"scanning"
+	],
+	"toc": false,
+	"headings": [
+		{
+			"id": "pegatinas",
+			"depth": 2,
+			"text": "Pegatinas"
+		},
+		{
+			"id": "llaveros",
+			"depth": 2,
+			"text": "Llaveros"
+		}
+	],
+	"body": [
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Toda etiqueta es un chip y una bobina de hilo, y la bobina es la parte con la que habla el tel\u00e9fono. La forma de la etiqueta decide d\u00f3nde va su bobina, y por eso decide tambi\u00e9n qu\u00e9 parte acercar al tel\u00e9fono."
+				}
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-start",
+			"image": {
+				"type": "image",
+				"src": "assets/b9922ff72601d007f508e4b11a31c7cd3215b8115dfd0ab2da6a584f98bbacb7.png",
+				"alt": "La hoja de escaneo con su indicador sin contacto encendido, esperando una etiqueta",
+				"width": 160,
+				"height": 200
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "La hoja de escaneo, esperando una etiqueta."
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Abre la hoja de escaneo antes de coger la etiqueta. La hoja enciende la radio, y el indicador de su esquina sigue encendido mientras el tel\u00e9fono escucha. Acerca la etiqueta desde arriba, plana contra la parte trasera del tel\u00e9fono, y ten en cuenta estos puntos:"
+				}
+			]
+		},
+		{
+			"type": "list",
+			"style": "bullet",
+			"tight": true,
+			"children": [
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "Una etiqueta se lee a trav\u00e9s de una funda de hasta unos 3 mm de grosor, pero no a trav\u00e9s de una placa de metal ni del im\u00e1n de una funda tipo cartera."
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "Si una etiqueta no ha respondido en dos segundos, hay que moverla, no apretarla m\u00e1s."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "pegatinas",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Pegatinas"
+				}
+			],
+			"aliases": [
+				"stickers"
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-end",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "La parte trasera de un tel\u00e9fono con la banda de la antena a lo largo del borde superior y una etiqueta apoyada en ella",
+				"width": 672,
+				"height": 288
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Una pegatina NTAG213 es la etiqueta m\u00e1s delgada que existe. Su bobina va impresa en aluminio alrededor del borde del papel, con el chip en un extremo, as\u00ed que casi toda la cara sirve de blanco. Alinea la pegatina con la banda de la parte superior del tel\u00e9fono y la lectura es casi inmediata."
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "llaveros",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Llaveros"
+				}
+			],
+			"aliases": [
+				"key-fobs"
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "cutout-end",
+			"image": {
+				"type": "image",
+				"src": "assets/9f5c98be2909b38ca35440b282eb42c11d2b88ad5232da64acf89fd8a3c7038e.png",
+				"alt": "Un llavero de pl\u00e1stico azul con una anilla de acero que pasa por el agujero de arriba",
+				"width": 512,
+				"height": 640
+			},
+			"outline": {
+				"from": 2,
+				"bands": [
+					[
+						416,
+						584
+					],
+					[
+						375,
+						625
+					],
+					[
+						349,
+						651
+					],
+					[
+						332,
+						668
+					],
+					[
+						318,
+						682
+					],
+					[
+						310,
+						690
+					],
+					[
+						306,
+						694
+					],
+					[
+						304,
+						696
+					],
+					[
+						304,
+						696
+					],
+					[
+						306,
+						694
+					],
+					[
+						310,
+						690
+					],
+					[
+						291,
+						709
+					],
+					[
+						275,
+						725
+					],
+					[
+						263,
+						737
+					],
+					[
+						253,
+						747
+					],
+					[
+						250,
+						750
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						250,
+						750
+					],
+					[
+						257,
+						743
+					],
+					[
+						277,
+						723
+					],
+					[
+						310,
+						690
+					]
+				]
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Un llavero lleva el mismo tipo de chip que una pegatina, sellado dentro de una carcasa de pl\u00e1stico con una bobina mucho m\u00e1s peque\u00f1a. Una bobina m\u00e1s peque\u00f1a recoge menos campo del tel\u00e9fono, as\u00ed que el llavero tiene que acercarse m\u00e1s que una pegatina, a menudo a menos de un cent\u00edmetro. Apoya la cara plana del llavero contra el tel\u00e9fono, no el canto, y aparta la anilla: una anilla de acero sobre la bobina absorbe parte del campo del que se alimenta el chip. Si el tel\u00e9fono sigue sin responder, da la vuelta al llavero y prueba la otra cara, porque algunos llaveros colocan la bobina m\u00e1s cerca de un lado de la carcasa."
+				}
+			]
+		}
+	],
+	"translation": {
+		"state": "current",
+		"sourceUpdated": "2026-01-05T09:00:00Z",
+		"translationUpdated": "2026-02-10T11:30:00Z"
+	},
+	"reading": {
+		"words": 312,
+		"minutes": 2
+	},
+	"snippets": [],
+	"sourceFile": "content/es/guide/tag-shapes.md"
+}

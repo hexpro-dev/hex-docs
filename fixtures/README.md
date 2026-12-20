@@ -57,6 +57,17 @@ the revising commit is empty and `git log -1` never moves. The materialiser writ
 placeholder, and then checks the finished tree byte for byte against the corpus on disk,
 so the placeholder cannot leak into what the compiler reads.
 
+## The cutout is drawn from geometry
+
+`app/docs/site/assets/key-fob.png` is the one image a figure beside the text traces an
+outline from, so its pixels are what the golden outline and the paint probe's cutout are
+evidence about. It is not exported from an editor: `key-fob.ts` draws it, a blue fob with a
+steel ring on a transparent ground, 512 by 640, flat colours with no antialiasing, and writes
+it with real CRCs so a browser and `ffprobe` open it. Remake it with
+`npx tsx fixtures/key-fob.ts` from the repository root after changing the geometry, then
+regenerate the goldens. `kit/test/compile/assets.test.ts` fails if the committed file is not
+byte for byte what the generator writes.
+
 ## Planted characters, and why nothing is exempt
 
 The corpus has to contain an em dash, a rightwards arrow and two banned emoji. They are

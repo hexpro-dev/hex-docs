@@ -96,6 +96,8 @@ export function rawDestinations(result: BuildResult): RawDestinationSweep {
 					return { ok: true, src: 'assets/x.png', width: 1, height: 1 };
 				},
 				resolveInclude: () => ({ ok: true, blocks: [] }),
+				// Raw markdown holds no container, so nothing here is traced.
+				traceOutline: (src) => ({ ok: false, reason: 'is not traced here', asset: src }),
 			},
 		});
 	}

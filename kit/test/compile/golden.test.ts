@@ -37,8 +37,9 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
-import { materialiseCorpus } from '../../../fixtures/index.js';
+import { SITE_ROOT, materialiseCorpus } from '../../../fixtures/index.js';
 import { LOCALES, type Locale } from '../../../src/contracts/locales.js';
+import { traceOutline } from '../../src/compile/assets.js';
 import { buildBundle, type BuildResult } from '../../src/compile/build.js';
 import { canonicalJson, gunzipMember } from '../../src/compile/serialise.js';
 
@@ -138,6 +139,24 @@ describe('the compiled corpus', () => {
 		expect(result.manifest.commitTimestamp).toBe('2026-04-02T10:45:00Z');
 	});
 
+	test("the cutout's outline in every language is a fresh trace of the image it draws", () => {
+		// The outline is in the page, so a golden that drifted from the bytes would hold text
+		// to a shape the picture does not have. Traced again here from the corpus file.
+		const traced = traceOutline(readFileSync(join(SITE_ROOT, 'assets', 'key-fob.png')));
+		expect(traced.ok).toBe(true);
+		const byLocale = result.pages.get('guide/tag-shapes');
+		expect([...(byLocale?.keys() ?? [])].sort()).toEqual([...LOCALES].sort());
+		for (const [locale, output] of byLocale ?? []) {
+			const cutouts = output.page.body.filter(
+				(block) => block.type === 'figure' && block.kind === 'cutout-end',
+			);
+			expect(cutouts, locale).toHaveLength(1);
+			expect((cutouts[0] as { outline?: unknown }).outline, locale).toEqual(
+				traced.ok ? traced.outline : undefined,
+			);
+		}
+	});
+
 	test('every compiled page has a golden file, and every golden file has a page', () => {
 		const produced: string[] = [];
 		for (const [slug, byLocale] of result.pages) {
@@ -151,7 +170,7 @@ describe('the compiled corpus', () => {
 			}
 		}
 
-		expect(produced.length).toBe(39);
+		expect(produced.length).toBe(46);
 		if (!UPDATE) expect(goldenFiles('pages')).toEqual(produced);
 	});
 
@@ -255,7 +274,11 @@ describe('the compiled corpus', () => {
 		expect([...met].sort()).toEqual([
 			':more',
 			'alert',
+			'cutout-end',
+			'diagram',
 			'figure',
+			'figure-end',
+			'figure-start',
 			'headingId',
 			'include',
 			'note',

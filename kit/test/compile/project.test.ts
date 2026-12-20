@@ -192,7 +192,7 @@ describe('the fixture corpus, against what corpus.ts declares', () => {
 				Object.keys(entry.locales).sort(),
 			);
 		}
-		expect(FIXTURE_PAGES.length + FIXTURE_SNIPPETS.length).toBe(11);
+		expect(FIXTURE_PAGES.length + FIXTURE_SNIPPETS.length).toBe(12);
 	});
 
 	test('the walk examined one file per declaration and reported nothing', () => {
@@ -200,7 +200,7 @@ describe('the fixture corpus, against what corpus.ts declares', () => {
 		// is the content the compiler actually has. A run that examined nothing is the
 		// failure this number exists to make visible.
 		expect(loaded.examined).toBe(declaredFiles);
-		expect(loaded.examined).toBe(53);
+		expect(loaded.examined).toBe(62);
 		expect(loaded.findings).toEqual([]);
 	});
 
@@ -868,9 +868,10 @@ describe('the history, read in one walk', () => {
 
 	test('the one walk gives the same date git log -1 gives, for every path in the tree', () => {
 		// This equivalence is the whole justification for the single walk, and the cost of
-		// running it is the argument as well. Measured here: 57 `git log -1` calls take
-		// about eleven seconds, three calls for the whole walk take about four hundred
-		// milliseconds, and both produce the same 57 dates. A fourteen hundred file
+		// running it is the argument as well. Measured here when the corpus held 57 paths:
+		// 57 `git log -1` calls take about eleven seconds, three calls for the whole walk
+		// take about four hundred milliseconds, and both produce the same 57 dates. It holds
+		// 66 now: the diagram asset, the cutout and its page in seven languages. A fourteen hundred file
 		// project would spawn fourteen hundred processes on a runner. The raised timeout
 		// is that measurement rather than a flaky test.
 		const disagreed: string[] = [];
@@ -883,11 +884,11 @@ describe('the history, read in one walk', () => {
 		}
 		expect(disagreed).toEqual([]);
 		expect(compared).toBe(files.length);
-		expect(compared).toBe(57);
+		expect(compared).toBe(66);
 	}, 60_000);
 
 	test('the equivalence holds across a merge, which linear history cannot show', () => {
-		// The test above compares 57 paths against `git log -1` over a history of four
+		// The test above compares 66 paths against `git log -1` over a history of four
 		// strictly linear commits, so it can never exercise the one commit shape the walk
 		// gets wrong. `git log --name-only` prints no file names for a merge, so a file
 		// whose most recent change was the merge's own conflict resolution was attributed
@@ -1034,7 +1035,7 @@ describe('the history, read in one walk', () => {
 			(document) => loaded.repository?.dates.get(document.repoPath) === undefined,
 		);
 		expect(undated.map((document) => document.repoPath)).toEqual([]);
-		expect(documents.length).toBe(51);
+		expect(documents.length).toBe(58);
 		expect(documents[0]?.repoPath.startsWith('docs/site/')).toBe(true);
 		for (const asset of loaded.assets.values()) {
 			expect(loaded.repository?.dates.get(asset.repoPath)).toBeDefined();

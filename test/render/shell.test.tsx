@@ -820,6 +820,50 @@ describe('the version banner', () => {
 	});
 });
 
+describe('the prose column on a page with a figure beside the text', () => {
+	test('is marked, empty, so the stylesheet can make it the container figures float in', async () => {
+		for (const locale of ['en', 'ar'] as const) {
+			const { html } = await shell(locale, 'guide/tag-shapes');
+			expect(count(html, /<div class="hx-prose" data-positioned="">/g), locale).toBe(1);
+			expect(html).toContain('data-figure="figure-start"');
+			expect(html).toMatch(/data-figure="cutout-end" style="shape-outside:polygon\(/);
+		}
+	});
+
+	test('every other page renders the column exactly as it did', async () => {
+		for (const slug of ['guide/first-tag', 'reference/chip-support', 'index']) {
+			const { html } = await shell('en', slug);
+			expect(html, slug).toContain('<div class="hx-prose">');
+			expect(html, slug).not.toContain('data-positioned');
+		}
+	});
+
+	test('only the top level counts, which is the only place the parser lets one stand', async () => {
+		// A positioned kind inside a callout is something no compiled page carries, because the
+		// parser refuses it there. Handed one anyway, the column is not marked and the figure
+		// draws as an ordinary centred figure, never as a float with no text beside it.
+		const page = load('en', 'guide/tag-shapes') as CompiledPage;
+		const figure = page.body.find(
+			(block) => block.type === 'figure',
+		) as CompiledPage['body'][number];
+		const nested: CompiledPage = {
+			...page,
+			body: [{ type: 'callout', kind: 'note', children: [figure] }],
+		};
+		const data = await pageData({
+			manifest: MANIFEST,
+			site: SITE,
+			locale: 'en',
+			slug: 'guide/tag-shapes',
+			load: (locale, slug) =>
+				locale === 'en' && slug === 'guide/tag-shapes' ? nested : load(locale, slug),
+		});
+		const html = renderToStaticMarkup(<DocsPage {...data} />);
+		expect(html).toContain('<div class="hx-prose">');
+		expect(html).not.toContain('data-positioned');
+	});
+});
+
 describe('the sidebar and the pager', () => {
 	test('the current page is marked, once', async () => {
 		const { html } = await shell('en', 'guide/first-tag');

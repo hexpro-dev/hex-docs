@@ -1,0 +1,365 @@
+{
+	"ast": 2,
+	"project": "fixture-app",
+	"slug": "guide/tag-shapes",
+	"locale": "fr",
+	"title": "O\u00f9 se trouve la bobine dans chaque type de badge",
+	"description": "Comment un autocollant et un porte-cl\u00e9s placent leur antenne, et quelle partie de chacun approcher du t\u00e9l\u00e9phone.",
+	"navTitle": "Formes de badge",
+	"audience": "user",
+	"pageKind": "howto",
+	"tags": [
+		"scanning"
+	],
+	"toc": false,
+	"headings": [
+		{
+			"id": "autocollants",
+			"depth": 2,
+			"text": "Autocollants"
+		},
+		{
+			"id": "porte-cl\u00e9s",
+			"depth": 2,
+			"text": "Porte-cl\u00e9s"
+		}
+	],
+	"body": [
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Tout badge se compose d'une puce et d'une bobine de fil, et c'est \u00e0 la bobine que le t\u00e9l\u00e9phone s'adresse. La forme du badge d\u00e9cide de la place de sa bobine, et donc de la partie du badge \u00e0 pr\u00e9senter au t\u00e9l\u00e9phone."
+				}
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-start",
+			"image": {
+				"type": "image",
+				"src": "assets/b9922ff72601d007f508e4b11a31c7cd3215b8115dfd0ab2da6a584f98bbacb7.png",
+				"alt": "La feuille Scan, son indicateur sans contact allum\u00e9, en attente d'un badge",
+				"width": 160,
+				"height": 200
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "La feuille Scan, en attente d'un badge."
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Ouvrez la feuille Scan avant de prendre le badge en main. La feuille allume la radio, et l'indicateur dans son coin reste allum\u00e9 tant que le t\u00e9l\u00e9phone \u00e9coute. Approchez le badge par le haut, \u00e0 plat contre le dos du t\u00e9l\u00e9phone, en gardant ces points en t\u00eate :"
+				}
+			]
+		},
+		{
+			"type": "list",
+			"style": "bullet",
+			"tight": true,
+			"children": [
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "Un badge se lit \u00e0 travers une coque jusqu'\u00e0 environ 3 mm d'\u00e9paisseur, mais pas \u00e0 travers une plaque de m\u00e9tal ni l'aimant d'un \u00e9tui portefeuille."
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "Un badge qui n'a pas r\u00e9pondu au bout de deux secondes doit \u00eatre d\u00e9plac\u00e9, pas appuy\u00e9 plus fort."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "autocollants",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Autocollants"
+				}
+			],
+			"aliases": [
+				"stickers"
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-end",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "Le dos d'un t\u00e9l\u00e9phone, avec la bande de l'antenne le long du bord sup\u00e9rieur et un badge pos\u00e9 contre elle",
+				"width": 672,
+				"height": 288
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Un autocollant NTAG213 est le badge le plus fin qui soit. Sa bobine est imprim\u00e9e en aluminium sur le pourtour du papier, la puce \u00e0 une extr\u00e9mit\u00e9, si bien que presque toute la face sert de cible. Alignez l'autocollant sur la bande en haut du t\u00e9l\u00e9phone et la lecture est quasi imm\u00e9diate."
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "porte-cl\u00e9s",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Porte-cl\u00e9s"
+				}
+			],
+			"aliases": [
+				"key-fobs"
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "cutout-end",
+			"image": {
+				"type": "image",
+				"src": "assets/9f5c98be2909b38ca35440b282eb42c11d2b88ad5232da64acf89fd8a3c7038e.png",
+				"alt": "Un porte-cl\u00e9s en plastique bleu travers\u00e9 par un anneau d'acier pass\u00e9 dans le trou du haut",
+				"width": 512,
+				"height": 640
+			},
+			"outline": {
+				"from": 2,
+				"bands": [
+					[
+						416,
+						584
+					],
+					[
+						375,
+						625
+					],
+					[
+						349,
+						651
+					],
+					[
+						332,
+						668
+					],
+					[
+						318,
+						682
+					],
+					[
+						310,
+						690
+					],
+					[
+						306,
+						694
+					],
+					[
+						304,
+						696
+					],
+					[
+						304,
+						696
+					],
+					[
+						306,
+						694
+					],
+					[
+						310,
+						690
+					],
+					[
+						291,
+						709
+					],
+					[
+						275,
+						725
+					],
+					[
+						263,
+						737
+					],
+					[
+						253,
+						747
+					],
+					[
+						250,
+						750
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						250,
+						750
+					],
+					[
+						257,
+						743
+					],
+					[
+						277,
+						723
+					],
+					[
+						310,
+						690
+					]
+				]
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Un porte-cl\u00e9s renferme le m\u00eame type de puce qu'un autocollant, scell\u00e9e dans une coque en plastique avec une bobine bien plus petite. Une bobine plus petite capte moins le champ du t\u00e9l\u00e9phone, si bien qu'un porte-cl\u00e9s doit venir plus pr\u00e8s qu'un autocollant, souvent \u00e0 moins d'un centim\u00e8tre. Posez la face plate du porte-cl\u00e9s contre le t\u00e9l\u00e9phone, pas sa tranche, et \u00e9cartez l'anneau : un anneau d'acier pos\u00e9 sur la bobine absorbe une partie du champ qui alimente la puce. Si le t\u00e9l\u00e9phone ne r\u00e9pond toujours pas, retournez le porte-cl\u00e9s et essayez l'autre face, car certains porte-cl\u00e9s placent leur bobine plus pr\u00e8s d'un c\u00f4t\u00e9 de la coque."
+				}
+			]
+		}
+	],
+	"translation": {
+		"state": "current",
+		"sourceUpdated": "2026-01-05T09:00:00Z",
+		"translationUpdated": "2026-02-10T11:30:00Z"
+	},
+	"reading": {
+		"words": 325,
+		"minutes": 2
+	},
+	"snippets": [],
+	"sourceFile": "content/fr/guide/tag-shapes.md"
+}

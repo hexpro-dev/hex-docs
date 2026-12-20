@@ -34,6 +34,12 @@ export const LINT_RULE_IDS = [
 	// row. A warning that suggests `:more[...]`, never an error: a long cell is a
 	// layout problem, and the page is still correct.
 	'table-cell-width',
+	// A figure beside the text with no text after it to sit beside, and one whose text is
+	// estimated to stop well above its foot. The first is an error, because the empty column
+	// it leaves is there in every language at every width the figure floats; the second a
+	// warning, because it is an estimate for one column width and one set of fonts.
+	'figure-wrap-text',
+	'figure-wrap-length',
 	'page-size',
 	// Source spelling this AST major cannot represent: the reserved `$$` math
 	// delimiter, a directive name that is not in `CONTAINER_DIRECTIVE_NAMES` or
@@ -92,6 +98,9 @@ export const LINT_RULE_IDS = [
 	'asset-colour-space',
 	'asset-size',
 	'asset-svg-unsafe',
+	// A cutout's image that no outline can be read from: not a PNG, interlaced, opaque,
+	// empty or too large. Compiled as a figure beside the text that wraps its rectangle.
+	'figure-cutout-image',
 ] as const;
 
 export type LintRuleId = (typeof LINT_RULE_IDS)[number];
@@ -342,6 +351,8 @@ export const RULE_CATEGORIES = {
 	'code-fence-language': 'structure',
 	'table-header-required': 'structure',
 	'table-cell-width': 'structure',
+	'figure-wrap-text': 'structure',
+	'figure-wrap-length': 'structure',
 	'page-size': 'structure',
 	'unsupported-syntax': 'structure',
 
@@ -385,6 +396,7 @@ export const RULE_CATEGORIES = {
 	'asset-colour-space': 'assets',
 	'asset-size': 'assets',
 	'asset-svg-unsafe': 'assets',
+	'figure-cutout-image': 'assets',
 } as const satisfies Record<LintRuleId, FindingCategory>;
 
 /** House-style rules, for the estate scripts that import the pack directly. */

@@ -15,6 +15,10 @@ Une première lecture prend une dizaine de secondes, badge en main.
 L'essentiel de ce temps sert à trouver l'endroit où se loge l'antenne,
 plus haut au dos du téléphone qu'on ne l'imagine.
 
+:::diagram[L'emplacement de l'antenne au dos du téléphone]
+![Le dos d'un téléphone, avec la bande de l'antenne le long du bord supérieur et un badge posé contre elle](../../../assets/antenna-band.svg)
+:::
+
 ## Avant de commencer
 
 Fixture App utilise le lecteur NFC du téléphone : il n'y a rien à

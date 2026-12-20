@@ -89,6 +89,8 @@
 		"code-fence-language",
 		"table-header-required",
 		"table-cell-width",
+		"figure-wrap-text",
+		"figure-wrap-length",
 		"page-size",
 		"unsupported-syntax",
 		"front-matter-invalid",
@@ -124,7 +126,8 @@
 		"alt-text-required",
 		"asset-colour-space",
 		"asset-size",
-		"asset-svg-unsafe"
+		"asset-svg-unsafe",
+		"figure-cutout-image"
 	],
 	"checkIds": [
 		"wiring-submodule",

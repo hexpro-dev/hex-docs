@@ -11,6 +11,7 @@ import {
 } from '../../src/contracts/ast.js';
 import { NO_EMIT } from '../../src/render/context.js';
 import { PlainLink, isChildOnly, renderBlocks, renderInline } from '../../src/render/nodes.js';
+import { outlinePolygon } from '../../src/render/outline.js';
 
 const context = {
 	locale: 'en' as const,
@@ -218,5 +219,60 @@ describe('a structurally degenerate payload', () => {
 		]);
 		expect(done).toContain('aria-label="Done"');
 		expect(done).not.toContain('<input');
+	});
+});
+
+describe('a figure and its kind', () => {
+	const image = {
+		type: 'image' as const,
+		src: `assets/${'a'.repeat(64)}.svg`,
+		alt: 'How far the field reaches',
+		width: 1344,
+		height: 640,
+	};
+
+	test('a diagram says so in the attribute the stylesheet draws it wider by', () => {
+		const html = blocks([
+			{ type: 'figure', kind: 'diagram', image, caption: [{ type: 'text', value: 'Range' }] },
+		]);
+		expect(html).toMatch(/^<figure class="hx-figure" data-figure="diagram"><img /);
+		// The image keeps its intrinsic size, which is what holds its aspect ratio while the
+		// figure scales it down to the measure.
+		expect(html).toContain('width="1344" height="640"');
+		expect(html).toContain('<figcaption>Range</figcaption>');
+	});
+
+	test('each kind beside the text says so, and only a cutout carries a shape', () => {
+		for (const kind of ['figure-start', 'figure-end'] as const) {
+			const html = blocks([
+				{ type: 'figure', kind, image, caption: [{ type: 'text', value: 'Range' }] },
+			]);
+			expect(html).toMatch(new RegExp(`^<figure class="hx-figure" data-figure="${kind}"><img `));
+			expect(html).not.toContain('style=');
+		}
+		const outline = { from: 2, bands: [[250, 750] as [number, number]] };
+		const cutout = blocks([{ type: 'figure', kind: 'cutout-end', image, outline }]);
+		expect(cutout).toBe(
+			`<figure class="hx-figure" data-figure="cutout-end" style="shape-outside:${outlinePolygon(outline)}"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/${'a'.repeat(64)}.svg" alt="How far the field reaches" width="1344" height="640" loading="lazy" decoding="async"/></figure>`,
+		);
+	});
+
+	test('a figure and a diagram render exactly the markup they did before any kind was beside the text', () => {
+		const src = `/_docs/fixture-app/1.1.0/assets/${'a'.repeat(64)}.svg`;
+		const img = `<img class="hx-image" src="${src}" alt="How far the field reaches" width="1344" height="640" loading="lazy" decoding="async"/>`;
+		expect(blocks([{ type: 'figure', image, caption: [{ type: 'text', value: 'Range' }] }])).toBe(
+			`<figure class="hx-figure">${img}<figcaption>Range</figcaption></figure>`,
+		);
+		expect(blocks([{ type: 'figure', kind: 'diagram', image }])).toBe(
+			`<figure class="hx-figure" data-figure="diagram">${img}</figure>`,
+		);
+	});
+
+	test('a figure with no kind carries no attribute at all, so it renders as it always did', () => {
+		// An empty attribute would be a byte in every figure already published. React leaves
+		// an undefined one out, and this is what says the renderer still hands it undefined.
+		const html = blocks([{ type: 'figure', image }]);
+		expect(html).toMatch(/^<figure class="hx-figure"><img /);
+		expect(html).not.toContain('data-figure');
 	});
 });

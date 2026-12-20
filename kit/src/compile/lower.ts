@@ -486,6 +486,8 @@ const REREAD: ParseServices = {
 	resolveImage: () => ({ ok: false, message: '', remediation: null }),
 	resolveInclude: () => ({ ok: false, message: '', remediation: null }),
 	highlight: () => ({ lines: [], highlighted: false }),
+	// Lowered text holds no container, so nothing here is ever traced.
+	traceOutline: (src) => ({ ok: false, reason: 'is not traced here', asset: src }),
 };
 
 /**

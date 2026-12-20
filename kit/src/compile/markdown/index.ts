@@ -74,6 +74,7 @@ export function parseDocument(source: string, options: ParseOptions): ParsedDocu
 		destinations,
 		directives,
 		includeDepth: options.includeDepth ?? 0,
+		within: undefined,
 	});
 
 	for (const segment of prose) {

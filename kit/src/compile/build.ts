@@ -46,7 +46,7 @@ import { blockText } from '../../../src/ast/text.js';
 import { countWords } from '../../../src/search/tokenise.js';
 import { isNavGroup, type NavGroupItem, type NavItem } from '../../../src/contracts/nav.js';
 
-import { probeAsset } from './assets.js';
+import { probeAsset, traceOutline } from './assets.js';
 import { readFrontMatter } from './frontmatter.js';
 import { compilePage, rawSnippetBody, type CompiledPageOutput } from './page.js';
 import {
@@ -74,6 +74,8 @@ import {
 	raw,
 	type DisableComment,
 	type NodeOrigins,
+	type OutlineResult,
+	type OutlineTrace,
 	type ParseServices,
 	type ParsedDocument,
 	type ProseSegment,
@@ -258,6 +260,8 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 		assets: assetTargets,
 	};
 
+	const tracer = outlineTracer(assetBytes, targets);
+
 	// ---- states -------------------------------------------------------------
 	const dateOf = (document: SourceDocument): string | undefined =>
 		project.repository?.dates.get(document.repoPath);
@@ -324,6 +328,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 					origins,
 					config,
 					onInclude: () => undefined,
+					traceOutline: tracer,
 				}),
 			});
 			snippetParses.push({ locale, document, parsed });
@@ -377,6 +382,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 				targets,
 				origins,
 				config,
+				traceOutline: tracer,
 				onInclude: (id) => {
 					const state = snippetStates.get(id)?.get(locale);
 					if (state !== undefined) includedStates.push(state);
@@ -849,6 +855,41 @@ function nullServices(): ParseServices {
 		resolveInclude: () => ({ ok: true, blocks: [] }),
 		resolveImage: () => ({ ok: false, message: '', remediation: null }),
 		highlight: () => ({ lines: [], highlighted: false }),
+		// No image resolves here, so no cutout reaches the point of being traced.
+		traceOutline: (src) => ({ ok: false, reason: 'is not traced here', asset: src }),
+	};
+}
+
+/**
+ * Reads cutout outlines from the bytes the bundle publishes, once per digest however many
+ * pages and locales draw the same picture.
+ *
+ * Keyed by the bundle key, which is the digest, and answered with the path an author would
+ * open: the first, in code point order, of the paths that hold those bytes. Two paths with
+ * one picture are one asset to the bundle, so either names it.
+ */
+function outlineTracer(
+	assetBytes: ReadonlyMap<string, Buffer>,
+	targets: LinkTargets,
+): (src: string) => OutlineResult {
+	const traced = new Map<string, OutlineTrace>();
+	const paths = new Map<string, string>();
+	for (const [path, target] of [...targets.assets].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+		if (!paths.has(target.src)) paths.set(target.src, path);
+	}
+	return (src) => {
+		const asset = paths.get(src) ?? src;
+		let result = traced.get(src);
+		if (result === undefined) {
+			const digest = /^assets\/([0-9a-f]{64})\./.exec(src)?.[1];
+			const bytes = digest === undefined ? undefined : assetBytes.get(digest);
+			result =
+				bytes === undefined
+					? { ok: false, reason: 'is not an asset this bundle carries' }
+					: traceOutline(bytes);
+			traced.set(src, result);
+		}
+		return result.ok ? result : { ok: false, reason: result.reason, asset };
 	};
 }
 
@@ -860,6 +901,7 @@ interface PageServiceOptions {
 	origins: NodeOrigins;
 	config: LoadedProject['config'];
 	onInclude: (id: string) => void;
+	traceOutline: (src: string) => OutlineResult;
 }
 
 function pageServices(options: PageServiceOptions): ParseServices {
@@ -867,6 +909,7 @@ function pageServices(options: PageServiceOptions): ParseServices {
 		resolveLink: createLinkResolver(options.file, options.targets),
 		resolveImage: createImageResolver(options.file, options.targets),
 		highlight,
+		traceOutline: options.traceOutline,
 		resolveInclude: (id) => {
 			const document = options.project.snippets.get(id)?.get(options.locale);
 			if (document === undefined) {

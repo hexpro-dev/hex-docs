@@ -142,6 +142,71 @@ metadata are refused. Export as plain SVG and remove the editor namespaces befor
 Write real alt text. An image with an empty alt attribute is announced as nothing, which
 is right for decoration and wrong for a screenshot the paragraph refers to.
 
+### Screenshots and diagrams
+
+An image alone in its paragraph is a figure, and `:::figure[Caption]` around one gives it a
+caption. Every figure is drawn no wider than 20rem, so every screenshot shows the app at one
+scale. A diagram, chart or drawing made for the page is not a screen and has no scale to
+keep: at 20rem its labels shrink to under half the size they were drawn at. Mark it as a
+diagram and it is drawn up to the reading measure, 42rem, and across the whole column on a
+phone, centred, with the same border and caption:
+
+```markdown
+:::diagram[How far a phone's field reaches]
+![A phone above a tag, with the field fading out about four centimetres from the antenna](../../../assets/field-range.svg)
+:::
+```
+
+- Use it only for an image drawn for the column. A screenshot stays a figure even when it is
+  a wide crop: the shape of the file never decides the width.
+- Draw it 672 CSS pixels across or wider: an SVG with `width="672"`, or a raster 1344 pixels
+  across for a sharp 2x display. A narrower image is drawn at its own size and never stretched.
+- The caption is optional (`:::diagram` on its own line), and it is translated like any other.
+  Each language links its own copy of a worded image.
+- These misspellings are each an `unsupported-syntax` error on the line to fix, with the
+  corrected line where there is one: two colons (`::diagram`, `::Diagram[...]`, and a `::`
+  close), full-width colons (`：：：diagram[...]` and its close), a name a letter or two out
+  (`:::diagramm` is offered `:::diagram`), a capital (`:::Diagram[...]`), a space
+  (`:::diagram [...]`), a bare label (`:::diagram Caption`) and attributes
+  (`:::figure[...]{.wide}`). A diagram inside a figure, or a figure inside a diagram, is
+  refused too, including one a snippet brings in through `::include`.
+
+### Figures beside the text
+
+`:::figure-start[Caption]` and `:::figure-end[Caption]` put a figure at one side of the
+column, at most 16rem wide, and the paragraphs and lists after it wrap around its rectangle.
+`:::cutout-end` does the same at the end side for a picture on a transparent background, and
+the ends of the lines follow its outline. Start and end follow the page's direction, so
+`figure-end` is on the right in English and on the left in Arabic.
+
+```markdown
+:::figure-end[An NTAG213 sticker, shown about actual size.]
+![A round white NFC sticker with its coiled antenna visible through the paper](../../../assets/ntag213-sticker.png)
+:::
+
+The coil around the edge is the antenna. Hold the middle of the sticker
+over the phone's reader and keep it still until the phone responds.
+```
+
+- Put the marker directly above the paragraph the figure belongs beside. A heading, table,
+  fence, callout or another figure starts below it, and `figure-wrap-text` refuses a marker
+  with no text after it.
+- Give it text to stand beside: about ten lines, roughly 400 characters of English, for a
+  16rem figure as tall as it is wide. `figure-wrap-length` warns, per language, when the text
+  stops more than four lines above the figure's foot.
+- Draw the image for 16rem: a raster 512 or 768 pixels wide, or an SVG with `width="256"`. A
+  cutout is a PNG with a transparent background, cropped close to the object, that reads on
+  the dark page and on white paper; `figure-cutout-image` refuses a JPEG, a PNG with no
+  transparent pixel and an interlaced PNG. A cutout takes no caption.
+- On a phone, in a window between about 960 and 1250 pixels wide, and in print, the figure is
+  drawn centred in the column instead. Never write "on the right" or "on the left" about it.
+- Only at the top level of a page. Inside a callout, a list, a step, a quotation or a
+  snippet, use `figure` or `diagram`.
+- `left` and `right` are refused, and the finding names the side for the page's direction:
+  `:::figure-right` is offered `figure-end` on an English page and `figure-start` on an Arabic
+  one. `:::cutout-start` is refused with no suggestion, because a cutout sits at the end side
+  only; use `figure-start` there.
+
 ## 4. Check before claiming it is done
 
 ```hexdocs-cli
@@ -183,6 +248,11 @@ While translating:
   pages immediately or delete them.
 - Arabic is right to left, and the source order of a bidirectional run matters. Do not
   strip U+200F.
+- Keep every figure line as the source has it: the same container name, in the same place.
+  `figure-end` is drawn on the left of an Arabic page by itself, so never swap `start` and
+  `end` in a translation. Each language is checked on its own for text beside a figure
+  (`figure-wrap-length`): a translation that runs shorter than the source may need a figure
+  moved above a longer passage, which is a change to make in every language.
 - `zh` on the web is `zh-Hans` in an app's string catalogue. Normalise at the boundary; do
   not invent an eighth locale.
 

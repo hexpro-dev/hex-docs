@@ -17,7 +17,8 @@
 			"items": [
 				{ "doc": "guide/index" },
 				{ "doc": "guide/first-tag" },
-				{ "doc": "guide/troubleshooting" }
+				{ "doc": "guide/troubleshooting" },
+				{ "doc": "guide/tag-shapes" }
 			]
 		},
 		{

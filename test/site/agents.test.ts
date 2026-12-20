@@ -661,7 +661,7 @@ describe('list_apps', () => {
 			llmsFull: 'https://docs.example/fixture-app/docs/llms-full.txt',
 			version: '1.1.0',
 			updatedAt: '2026-04-02T10:45:00Z',
-			pages: 8,
+			pages: 9,
 			languages: [...bundle.manifest.locales],
 		});
 		expect(apps[1]?.['llmsUrl']).toBe('https://docs.example/fixture-app/docs/llms.txt');
@@ -669,7 +669,7 @@ describe('list_apps', () => {
 		expect(result.content[0]?.text).toContain('## Alarm (app: alarm)');
 		expect(result.content[0]?.text).toContain('- Documentation: none on this site yet');
 		expect(result.content[0]?.text).toContain(
-			'- Documentation: https://docs.example/fixture-app/docs, version 1.1.0, 8 pages, updated 2026-04-02.',
+			'- Documentation: https://docs.example/fixture-app/docs, version 1.1.0, 9 pages, updated 2026-04-02.',
 		);
 
 		// A catalogue that does not mention the documented project still gets it.

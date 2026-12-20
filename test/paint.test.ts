@@ -20,7 +20,9 @@ import { PlainLink, renderBlocks } from '../src/render/nodes.js';
 // so nothing in it is held to the compiler. Turn that flag off and this import is an
 // implicit `any` and the row assertions below stop being checked against anything.
 import {
+	CUTOUT,
 	FRAGMENTS,
+	POSITIONED_MIN_COLUMN_PX,
 	PROBES,
 	declarationProblems,
 	declarationsOf,
@@ -33,6 +35,7 @@ import {
 import type { CheckResult } from '../scripts/lib/report.mjs';
 import { REPO_ROOT, goldenManifest, goldenPages } from './support/golden.js';
 import { pageData, renderPage } from './support/render.js';
+import { POSITIONED_MIN_COLUMN } from '../kit/src/theme/stylesheet.js';
 
 const BROWSER = findBrowser() as string | undefined;
 
@@ -87,9 +90,9 @@ describe('the probe markup is the markup the renderer emits', () => {
 	const blocks = (nodes: Block[]): string =>
 		renderToStaticMarkup(createElement(Fragment, null, renderBlocks(nodes, context)));
 	const text = (value: string) => ({ type: 'text' as const, value });
-	const image = (alt: string, width: number, height: number) => ({
+	const image = (alt: string, width: number, height: number, src = 'assets/0000.png') => ({
 		type: 'image' as const,
-		src: 'assets/0000.png',
+		src,
 		alt,
 		width,
 		height,
@@ -150,6 +153,104 @@ describe('the probe markup is the markup the renderer emits', () => {
 				},
 			]),
 		).toBe(FRAGMENTS.figure);
+	});
+
+	test('a diagram drawn past the measure, and one narrower than it', () => {
+		expect(
+			blocks([
+				{
+					type: 'figure',
+					kind: 'diagram',
+					image: image('The field around a phone, drawn to scale', 1344, 640, 'assets/0001.svg'),
+					caption: [text('How far the field reaches')],
+				},
+			]),
+		).toBe(FRAGMENTS.diagram);
+		expect(
+			blocks([
+				{
+					type: 'figure',
+					kind: 'diagram',
+					image: image('A tag antenna and its chip', 480, 240, 'assets/0002.svg'),
+					caption: [text('A tag, opened')],
+				},
+			]),
+		).toBe(FRAGMENTS.narrowDiagram);
+	});
+
+	test('figures beside the text, and the list beside a start figure', () => {
+		expect(
+			blocks([
+				{
+					type: 'figure',
+					kind: 'figure-start',
+					image: image('The Scan sheet, waiting for a tag', 256, 320, 'assets/0003.png'),
+					caption: [text('The Scan sheet, waiting')],
+				},
+			]),
+		).toBe(FRAGMENTS.figureStart);
+		expect(
+			blocks([
+				{
+					type: 'figure',
+					kind: 'figure-end',
+					image: image('A round sticker tag', 512, 384, 'assets/0004.png'),
+				},
+			]),
+		).toBe(FRAGMENTS.figureEnd);
+		const item = (value: string) => ({
+			type: 'listItem' as const,
+			children: [{ type: 'paragraph' as const, children: [text(value)] }],
+		});
+		expect(
+			blocks([
+				{
+					type: 'list',
+					style: 'bullet',
+					tight: true,
+					children: [
+						item('A tag reads through a case up to about 3 mm thick.'),
+						item(
+							'A tag that has not answered within two seconds needs moving rather than pressing harder.',
+						),
+					],
+				},
+			]),
+		).toBe(FRAGMENTS.besideList);
+	});
+
+	test("the cutout is the corpus's own, with the outline its page compiles to", () => {
+		// The probe measures text against the outline the compiler really writes for the key
+		// fob, so the constant has to be that outline, and the fragment has to be what the
+		// renderer makes of it.
+		const page = goldenPages().find(
+			(entry) => entry.locale === 'en' && entry.slug === 'guide/tag-shapes',
+		)?.page;
+		const cutout = page?.body.find(
+			(block) => block.type === 'figure' && block.kind === 'cutout-end',
+		) as Extract<Block, { type: 'figure' }> | undefined;
+		expect(cutout?.outline).toEqual(CUTOUT);
+		expect({ width: cutout?.image.width, height: cutout?.image.height }).toEqual({
+			width: 512,
+			height: 640,
+		});
+		expect(
+			blocks([
+				{
+					type: 'figure',
+					kind: 'cutout-end',
+					image: image(
+						'A blue plastic key fob with a steel ring through the hole at its top',
+						512,
+						640,
+						'assets/0005.png',
+					),
+					outline: CUTOUT as { from: number; bands: [number, number][] },
+				},
+			]),
+		).toBe(FRAGMENTS.cutout);
+		// And the width figures start floating at is the generator's, in pixels at 16px a rem.
+		expect(`${POSITIONED_MIN_COLUMN_PX / 16}rem`).toBe(POSITIONED_MIN_COLUMN);
 	});
 
 	test('an identifier too wide for a phone, in a sentence and in a table cell', () => {
@@ -477,8 +578,8 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 		expect(rows[0]?.state).toBe('PASS');
 		// A literal, so a deleted probe is a failure here rather than a smaller number on the
 		// ladder, which does not fail.
-		expect(rows[0]?.examined).toBe(40);
-		expect(PROBES.length).toBe(40);
+		expect(rows[0]?.examined).toBe(52);
+		expect(PROBES.length).toBe(52);
 		expect(rows[0]?.unit).toBe('probes');
 	}, 60_000);
 
@@ -557,6 +658,193 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 					'.hx-root .hx-image {\n',
 				),
 			expect: ['An image in a paragraph'],
+		},
+		{
+			name: 'a diagram left at the figure size',
+			edit: (css) =>
+				once(
+					css,
+					"\n.hx-root .hx-figure[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));\n}\n",
+					'\n',
+				),
+			expect: ['The diagram-desktop probe', 'The diagram-rtl probe', 'The diagram-phone probe'],
+		},
+		{
+			name: 'a diagram held to its column and not to the measure',
+			// Inside the shell the article is the measure, so only the diagram rendered outside it
+			// can tell the two apart.
+			edit: (css) =>
+				once(
+					css,
+					"[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));",
+					"[data-figure='diagram'] {\n\tmax-inline-size: 100%;",
+				),
+			expect: ['The diagram-desktop probe'],
+		},
+		{
+			name: 'a diagram stretched to fill its column',
+			// The narrower diagram is the one that shows it. On a phone both already fill the
+			// column, so the phone probe has nothing to see.
+			edit: (css) =>
+				once(
+					css,
+					"[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));\n}",
+					"[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));\n\tinline-size: 100%;\n}",
+				),
+			expect: ['The diagram-desktop probe', 'The diagram-rtl probe'],
+		},
+		{
+			name: 'a figure pushed to one side by a physical margin',
+			// Centring was never measured before a figure could be narrower than its column on a
+			// desktop with room either side, which is what a diagram under the measure is.
+			edit: (css) =>
+				once(
+					css,
+					'.hx-root .hx-figure {\n\tmargin-inline: auto;',
+					'.hx-root .hx-figure {\n\tmargin-left: auto;\n\tmargin-right: 0;',
+				),
+			// And a figure beside the text in a column too narrow to float it, where it is the
+			// ordinary centred figure. On paper the print rule states its own logical margins,
+			// so the print probe does not see this one.
+			expect: ['The diagram-desktop probe', 'The diagram-rtl probe', 'The float-switch probe'],
+		},
+		{
+			name: 'a figure beside the text that never floats to the end',
+			// Every probe that needs a figure at the end side to float sees it go: it drops into
+			// the column as a block, so it sits nowhere near the end, nothing clears it and no line
+			// beside the cutout follows its outline.
+			edit: (css) =>
+				once(
+					css,
+					"[data-figure='cutout-end']) {\n\t\tfloat: inline-end;\n",
+					"[data-figure='cutout-end']) {\n",
+				),
+			expect: [
+				'The float-side-ltr probe',
+				'The float-side-rtl probe',
+				'The float-fallback-dir probe',
+				'The float-switch probe',
+				'The float-clear probe',
+				'The float-contained probe',
+				'The cutout-lines probe',
+			],
+		},
+		{
+			name: 'an end figure floated to the physical right',
+			// Right is the end of an English line and the start of an Arabic one, so the keyword
+			// is right in six languages and wrong in the seventh, and only the Arabic probe sees it.
+			edit: (css) =>
+				once(
+					css,
+					"[data-figure='cutout-end']) {\n\t\tfloat: inline-end;",
+					"[data-figure='cutout-end']) {\n\t\tfloat: right;",
+				),
+			expect: ['The float-side-rtl probe'],
+		},
+		{
+			name: "a side chosen by the root's direction rather than the article's",
+			// The physical float with its mirror keyed to the docs root, which is right for an
+			// Arabic page and wrong for the English fallback an Arabic shell serves: there the
+			// article runs left to right and its end is on the right.
+			edit: (css) =>
+				`${once(
+					css,
+					"[data-figure='cutout-end']) {\n\t\tfloat: inline-end;",
+					"[data-figure='cutout-end']) {\n\t\tfloat: right;",
+				)}\n@container hx-prose (min-width: 40rem) {\n\t.hx-root[dir='rtl'] .hx-prose > .hx-figure[data-figure='figure-end'] {\n\t\tfloat: left;\n\t}\n}\n`,
+			expect: ['The float-fallback-dir probe'],
+		},
+		{
+			name: 'figures floating in a column too narrow for text beside them',
+			edit: (css) =>
+				once(
+					css,
+					'@container hx-prose (min-width: 40rem) {',
+					'@container hx-prose (min-width: 30rem) {',
+				),
+			expect: ['The float-switch probe'],
+		},
+		{
+			name: 'a heading and a table beside a figure rather than below it',
+			edit: (css) =>
+				once(
+					css,
+					'.hx-root .hx-prose[data-positioned] > :not(p, .hx-list) {\n\tclear: both;\n}\n',
+					'',
+				),
+			expect: ['The float-clear probe'],
+		},
+		{
+			name: 'a list beside a start figure with its markers under the picture',
+			edit: (css) =>
+				once(
+					css,
+					"\t.hx-root .hx-prose > .hx-figure[data-figure='figure-start'] ~ .hx-list {\n\t\tdisplay: flow-root;\n\t\tmargin-block-end: 0;\n\t}\n",
+					'',
+				),
+			expect: ['The float-list probe'],
+		},
+		{
+			name: 'a float hanging out of the end of the prose',
+			// Two guards keep it in, and this takes both away. The column is a size container, and
+			// a size container establishes an independent formatting context (not layout
+			// containment), so it holds its floats however the clearing pseudo-element reads;
+			// deleting that alone changes nothing a browser draws. Moved to the article, the
+			// container still floats every figure on a page, and the column is an ordinary block
+			// again, which only the pseudo-element was left to clear. The bare columns the switch
+			// probe measures have no article, so it sees the move too.
+			edit: (css) =>
+				once(
+					once(
+						css,
+						".hx-root .hx-prose[data-positioned]::after {\n\tcontent: '';\n\tdisplay: block;\n\tclear: both;\n}\n",
+						'',
+					),
+					'.hx-root .hx-prose[data-positioned] {\n\tcontainer: hx-prose / inline-size;\n}',
+					'.hx-root .hx-article:has(> .hx-prose[data-positioned]) {\n\tcontainer: hx-prose / inline-size;\n}',
+				),
+			expect: ['The float-switch probe', 'The float-contained probe'],
+		},
+		{
+			name: 'a cutout with no margin round its outline',
+			edit: (css) => once(css, '\t\tshape-margin: 1rem;\n', ''),
+			expect: ['The cutout-lines probe'],
+		},
+		{
+			name: 'a cutout whose shape is dropped, as a strict style-src drops it',
+			// The inline style is the only place the shape is, and a policy without
+			// 'unsafe-inline' discards it. An important declaration in the stylesheet beats the
+			// attribute the same way, which is what lets a stylesheet edit stand for the policy.
+			edit: (css) =>
+				`${css}\n.hx-root .hx-prose > .hx-figure[data-figure='cutout-end'] {\n\tshape-outside: none !important;\n}\n`,
+			expect: ['The cutout-lines probe'],
+		},
+		{
+			name: 'figures beside the text left floating on paper',
+			edit: (css) => {
+				const start = css.indexOf(
+					"@media print {\n\t.hx-root .hx-prose > .hx-figure:is([data-figure='figure-start']",
+				);
+				expect(start).toBeGreaterThan(0);
+				return css.slice(0, start) + css.slice(css.indexOf('\n}\n', start) + 3);
+			},
+			expect: ['The positioned-print probe'],
+		},
+		{
+			name: 'a figure beside the text drawn at the figure size',
+			edit: (css) =>
+				once(
+					css,
+					"[data-figure='cutout-end']) {\n\tmax-inline-size: min(100%, var(--hx-float-size, 16rem));\n}\n",
+					"[data-figure='cutout-end']) {\n}\n",
+				),
+			expect: [
+				'The float-side-ltr probe',
+				'The float-side-rtl probe',
+				'The float-fallback-dir probe',
+				'The float-switch probe',
+				'The cutout-lines probe',
+			],
 		},
 		{
 			name: 'a shell with no inset of its own',
@@ -1401,6 +1689,19 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 				'The partial status mark in the sides-fallback probe computes background-image none',
 				'The partial status mark in the sides-ltr probe computes background-image none',
 			],
+		},
+		{
+			name: 'a caption set to the left, which is the end of an Arabic line',
+			// A caption is left to its start, and in Arabic the start is the right. The physical
+			// keyword looks identical in six languages, and the seventh shows it only where a
+			// caption is shorter than its figure, which both diagrams' captions are.
+			edit: (css) =>
+				once(
+					css,
+					'.hx-root .hx-figure figcaption {\n\tcolor:',
+					'.hx-root .hx-figure figcaption {\n\ttext-align: left;\n\tcolor:',
+				),
+			expect: ["The diagram-rtl probe found the diagram's caption below the image true"],
 		},
 	];
 

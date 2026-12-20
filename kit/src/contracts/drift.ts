@@ -69,6 +69,7 @@ import type {
 	CodeToken,
 	Emphasis,
 	Figure,
+	FigureOutline,
 	Heading,
 	ImageNode,
 	Inline,
@@ -192,6 +193,7 @@ type _callout = Expect<AssertExact<Of<typeof ast.calloutSchema>, Callout>>;
 type _tableCell = Expect<AssertExact<Of<typeof ast.tableCellSchema>, TableCell>>;
 type _table = Expect<AssertExact<Of<typeof ast.tableSchema>, Table>>;
 type _figure = Expect<AssertExact<Of<typeof ast.figureSchema>, Figure>>;
+type _figureOutline = Expect<AssertExact<Of<typeof ast.figureOutlineSchema>, FigureOutline>>;
 type _thematicBreak = Expect<AssertExact<Of<typeof ast.thematicBreakSchema>, ThematicBreak>>;
 type _step = Expect<AssertExact<Of<typeof ast.stepSchema>, Step>>;
 type _steps = Expect<AssertExact<Of<typeof ast.stepsSchema>, Steps>>;

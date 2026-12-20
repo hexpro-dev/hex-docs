@@ -11,12 +11,24 @@
  * is whole.
  */
 
-import type { Block, ImageNode, Inline } from '../../../../src/contracts/ast.js';
+import {
+	WRAPPING_BLOCK_TYPES,
+	isPositionedFigureKind,
+	type Block,
+	type BlockType,
+	type Figure,
+	type ImageNode,
+	type Inline,
+	type PositionedFigureKind,
+	type WrappingBlockType,
+} from '../../../../src/contracts/ast.js';
 import { inlineText } from '../../../../src/ast/text.js';
 import type { Locale } from '../../../../src/contracts/locales.js';
 import type { CompiledPage } from '../../../../src/contracts/page.js';
 import type { DocsProjectConfig } from '../../../../src/contracts/project.js';
+import { THEME_TOKENS } from '../../../../src/contracts/theme.js';
 
+import { SCRIPT_TYPE, type Script } from '../../theme/stylesheet.js';
 import { isWide } from '../markdown/fold.js';
 import { locate, positionAt, raw, type ParsedDocument, type RawFinding } from '../types.js';
 
@@ -96,15 +108,15 @@ function columnsOf(text: string): number {
 }
 
 /**
- * What a reader sees of a cell before unfolding anything, in display columns, and that
- * text, for the excerpt.
+ * What a reader sees of a run of inline text before unfolding anything, in display columns,
+ * and that text, for an excerpt.
  *
  * A `more` counts as the two columns of its question mark and nothing else: folding the
- * long part of a note is the remedy this rule suggests, so counting the folded text would
- * report the fix as the problem. A status and an image count as two, the size they are
- * drawn at.
+ * long part of a note is the remedy `table-cell-width` suggests, so counting the folded text
+ * would report the fix as the problem, and beside a figure the folded text is not there to
+ * fill the column either. A status and an image count as two, the size they are drawn at.
  */
-function visibleCell(nodes: readonly Inline[]): { columns: number; text: string } {
+function visibleColumns(nodes: readonly Inline[]): { columns: number; text: string } {
 	let columns = 0;
 	let text = '';
 	const walk = (children: readonly Inline[]): void => {
@@ -131,13 +143,205 @@ function visibleCell(nodes: readonly Inline[]): { columns: number; text: string 
 					break;
 				default: {
 					const unknown: never = node;
-					throw new Error(`visibleCell: no width for ${JSON.stringify(unknown)}.`);
+					throw new Error(`visibleColumns: no width for ${JSON.stringify(unknown)}.`);
 				}
 			}
 		}
 	};
 	walk(nodes);
 	return { columns, text };
+}
+
+/** What a block that is not text is called, in a finding about the empty column beside a figure. */
+const BLOCK_NOUNS: Record<Exclude<BlockType, WrappingBlockType>, string> = {
+	heading: 'heading',
+	code: 'code fence',
+	blockquote: 'quotation',
+	callout: 'callout',
+	table: 'table',
+	figure: 'figure',
+	thematicBreak: 'thematic break',
+	steps: 'procedure',
+};
+
+const WRAPPING: ReadonlySet<BlockType> = new Set<BlockType>(WRAPPING_BLOCK_TYPES);
+
+type WrappingBlock = Extract<Block, { type: WrappingBlockType }>;
+
+function isWrapping(block: Block): block is WrappingBlock {
+	return WRAPPING.has(block.type);
+}
+
+/** A token's `rem` fallback in CSS pixels at the default root size, which is what the estimate is for. */
+function remPixels(name: string): number {
+	const fallback = THEME_TOKENS.find((token) => token.name === name)?.fallback ?? '';
+	const rem = /^(\d+(?:\.\d+)?)rem$/.exec(fallback);
+	if (rem === null) throw new Error(`The ${name} token's fallback, "${fallback}", is not in rem.`);
+	return Number(rem[1]) * 16;
+}
+
+/** The reading measure and the widest a figure beside the text is drawn, in CSS pixels. */
+const MEASURE_PX = remPixels('measure');
+const FLOAT_PX = remPixels('float-size');
+/**
+ * The space between a square figure and its text, 1.5rem. A cutout's text comes nearer, 1rem
+ * out from its outline, and is estimated as a square one: the outline only ever gives its
+ * text more room, so the square estimate is the one that warns first.
+ */
+const GAP_PX = 24;
+/** A list's indent, the `padding-inline-start` its markers sit in. */
+const LIST_INDENT_PX = 24;
+/** The space between two blocks, and between two list items, which a paragraph's end margin makes. */
+const BLOCK_GAP_PX = 16;
+/** How far down the figure starts, so its top lines up with the first line's capitals. */
+const FLOAT_TOP_PX = 6;
+/** A caption's distance from its image, and its size relative to the body. */
+const CAPTION_GAP_PX = 8;
+const CAPTION_SCALE = 0.875;
+/** How many body lines of empty column beside a figure are allowed before the warning. */
+const WRAP_VOID_LINES = 4;
+
+/**
+ * Display columns per pixel of text column, by script, measured beside a 16rem figure at the
+ * 42rem measure on hex-web's production fonts in Chrome: in a 392px column, English set 40
+ * characters a line, Spanish and French 41, Brazilian Portuguese 39, Arabic 47, and Japanese
+ * and Chinese 25 and 26, each two columns wide. Measured rather than derived from a font
+ * size, because the three scripts are set in three different families.
+ */
+const COLUMNS_PER_PX: Record<Script, number> = { latin: 0.102, arabic: 0.12, cjk: 0.13 };
+
+function scriptOf(locale: Locale): Script {
+	for (const [script, type] of Object.entries(SCRIPT_TYPE) as [
+		Script,
+		{ locales: readonly Locale[] },
+	][]) {
+		if (type.locales.includes(locale)) return script;
+	}
+	return 'latin';
+}
+
+/** A script's body line, in CSS pixels: its line height times its font size. */
+function linePixels(script: Script): number {
+	const type = SCRIPT_TYPE[script];
+	return Number(type.lineHeight) * Number(type.fontSize.replace(/rem$/, '')) * 16;
+}
+
+/** The display columns of the prose in each paragraph of a list item, nested lists included. */
+function itemColumns(blocks: readonly Block[]): number {
+	let columns = 0;
+	for (const block of blocks) {
+		if (block.type === 'paragraph') columns += visibleColumns(block.children).columns;
+		else if (block.type === 'list') {
+			for (const item of block.children) columns += itemColumns(item.children);
+		}
+	}
+	return columns;
+}
+
+/**
+ * How tall a figure beside the text stands, and how far down the column the text beside it
+ * reaches, in CSS pixels, for the full 42rem column in the page's own language. What it
+ * stopped at is the first block that is not text, or the end of the page.
+ *
+ * An estimate: lines are counted as display columns over a measured number of columns a
+ * line, which is right on average and wrong for a line that breaks early before a long word.
+ * The figure is drawn at its own width up to the float size, never stretched.
+ */
+function wrapEstimate(
+	figure: Figure,
+	after: readonly Block[],
+	script: Script,
+): { figure: number; text: number; line: number; stop: Exclude<Block, WrappingBlock> | undefined } {
+	const perPx = COLUMNS_PER_PX[script];
+	const line = linePixels(script);
+	const width = Math.min(figure.image.width, FLOAT_PX);
+	const height = (width * figure.image.height) / figure.image.width;
+	let caption = 0;
+	if (figure.caption !== undefined) {
+		const perCaptionLine = Math.max(1, Math.floor((width * perPx) / CAPTION_SCALE));
+		const lines = Math.ceil(visibleColumns(figure.caption).columns / perCaptionLine);
+		caption = CAPTION_GAP_PX + lines * line * CAPTION_SCALE;
+	}
+	const tall = FLOAT_TOP_PX + height + caption;
+
+	const side = MEASURE_PX - width - GAP_PX;
+	const perLine = Math.max(1, Math.floor(side * perPx));
+	const perItemLine = Math.max(1, Math.floor((side - LIST_INDENT_PX) * perPx));
+	let text = 0;
+	let blocks = 0;
+	for (const block of after) {
+		if (!isWrapping(block)) return { figure: tall, text, line, stop: block };
+		if (text >= tall) break;
+		if (blocks > 0) text += BLOCK_GAP_PX;
+		blocks += 1;
+		if (block.type === 'paragraph') {
+			text += Math.ceil(visibleColumns(block.children).columns / perLine) * line;
+		} else if (block.type === 'list') {
+			block.children.forEach((item, index) => {
+				if (index > 0) text += BLOCK_GAP_PX;
+				text += Math.ceil(itemColumns(item.children) / perItemLine) * line;
+			});
+		}
+	}
+	return { figure: tall, text, line, stop: undefined };
+}
+
+/**
+ * `figure-wrap-text` and `figure-wrap-length`, over the top level of a page, which is the
+ * only place the parser lets a figure beside the text stand.
+ *
+ * The first is the certain half: a figure followed by anything but a paragraph or a list
+ * has nothing beside it at all. The second is the estimate, and is not asked of a figure the
+ * first has already reported, because "nothing beside it" already says everything "not
+ * enough beside it" would.
+ */
+function wrapFindings(context: PageRuleContext): RawFinding[] {
+	const { page, parsed, file, locale } = context;
+	const findings: RawFinding[] = [];
+	const script = scriptOf(locale);
+	page.body.forEach((block, index) => {
+		if (block.type !== 'figure' || !isPositionedFigureKind(block.kind)) return;
+		const kind: PositionedFigureKind = block.kind;
+		const next = page.body[index + 1];
+		if (next === undefined || !isWrapping(next)) {
+			findings.push(
+				raw(
+					'figure-wrap-text',
+					locate(parsed.origins, block, file),
+					locale,
+					next === undefined
+						? `This ${kind} has nothing beside it: it is the last block on the page.`
+						: `This ${kind} has nothing beside it: the next block is a ${BLOCK_NOUNS[next.type]}, which starts below it.`,
+					{
+						remediation:
+							'Put the marker directly above the paragraph it should sit beside, or open it as ":::figure[...]" to draw it in the column. Only paragraphs and lists wrap beside a figure at one side.',
+					},
+				),
+			);
+			return;
+		}
+		const estimate = wrapEstimate(block, page.body.slice(index + 1), script);
+		if (estimate.figure - estimate.text <= WRAP_VOID_LINES * estimate.line) return;
+		const tall = Math.round(estimate.figure / estimate.line);
+		const fills = Math.round(estimate.text / estimate.line);
+		const before =
+			estimate.stop === undefined
+				? 'the page ends'
+				: `the ${BLOCK_NOUNS[estimate.stop.type]} that starts below it`;
+		findings.push(
+			raw(
+				'figure-wrap-length',
+				locate(parsed.origins, block, file),
+				locale,
+				`This ${kind} stands about ${tall} lines tall, and the text beside it fills about ${fills} before ${before}.`,
+				{
+					remediation:
+						'Move the marker above a longer passage, crop the image, shorten its caption, or open it as ":::figure[...]". Each language is estimated on its own, so a translation that runs shorter than its source can need its own fix.',
+				},
+			),
+		);
+	});
+	return findings;
 }
 
 export function pageFindings(context: PageRuleContext): RawFinding[] {
@@ -258,6 +462,8 @@ export function pageFindings(context: PageRuleContext): RawFinding[] {
 		}
 	}
 
+	findings.push(...wrapFindings(context));
+
 	walkBlocks(page.body, 1, (block, depth) => {
 		if (depth > budgets.nestingDepthMax) {
 			findings.push(
@@ -323,7 +529,7 @@ export function pageFindings(context: PageRuleContext): RawFinding[] {
 		if (block.type === 'table') {
 			const limit = block.header.length <= 2 ? TABLE_CELL_COLUMNS_MAX_PAIR : TABLE_CELL_COLUMNS_MAX;
 			for (const cell of [...block.header, ...block.rows.flat()]) {
-				const visible = visibleCell(cell.children);
+				const visible = visibleColumns(cell.children);
 				if (visible.columns <= limit) continue;
 				findings.push(
 					raw(

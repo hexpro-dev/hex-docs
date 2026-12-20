@@ -16,6 +16,10 @@ en la mano. Casi todo ese tiempo se va en encontrar el punto del
 teléfono donde está la antena, que queda más arriba en la parte trasera
 de lo que la gente espera.
 
+:::diagram[Dónde está la antena en la parte trasera del teléfono]
+![La parte trasera de un teléfono con la franja de la antena en el borde superior y una etiqueta apoyada contra ella](../../../assets/antenna-band.svg)
+:::
+
 ## Antes de empezar
 
 Fixture App usa el lector NFC del teléfono, así que no hay nada que

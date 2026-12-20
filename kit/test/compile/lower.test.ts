@@ -46,6 +46,7 @@ function services(): ParseServices {
 						],
 					}
 				: { ok: false, message: `There is no snippet "${id}".`, remediation: null },
+		traceOutline: () => ({ ok: true, outline: { from: 2, bands: [[100, 900]] } }),
 	};
 }
 
@@ -248,6 +249,47 @@ describe('a caption', () => {
 			lines(image, '', '**Waiting for a tag**'),
 		);
 		expect(rawOf(lines(':::figure', '![The scan sheet](scan.png)', ':::'))).toBe(image);
+	});
+
+	test("of a diagram is the same as a figure, because the width is the page's and not the text's", () => {
+		// Markdown has no way to say how wide an image is drawn, and the raw form is read by
+		// agents and by anything that speaks CommonMark, so a diagram is written out exactly as
+		// a figure with the same caption is, and nothing about the width survives.
+		const image = `![A field diagram](${RAW_ASSET_LINK}${IMAGE})`;
+		expect(
+			rawOf(lines(':::diagram[How far the field reaches]', '![A field diagram](scan.png)', ':::')),
+		).toBe(lines(image, '', '**How far the field reaches**'));
+		expect(rawOf(lines(':::diagram', '![A field diagram](scan.png)', ':::'))).toBe(image);
+	});
+
+	test('of a figure beside the text is the same as a figure, and a cutout is its image alone', () => {
+		// Which side a figure sits at, and the outline text follows, are the page's layout. The
+		// raw form keeps the image and the caption and nothing about where they were drawn.
+		const image = `![A sticker](${RAW_ASSET_LINK}${IMAGE})`;
+		for (const kind of ['figure-start', 'figure-end']) {
+			const output = compile(
+				lines(
+					`:::${kind}[A sticker, actual size]`,
+					'![A sticker](scan.png)',
+					':::',
+					'',
+					'Beside it.',
+				),
+			);
+			expect(output.page.body[0]).toMatchObject({ type: 'figure', kind });
+			expect(output.raw.split('\n').slice(2).join('\n').trimEnd()).toBe(
+				lines(image, '', '**A sticker, actual size**', '', 'Beside it.'),
+			);
+		}
+		const fob = `![A key fob](${RAW_ASSET_LINK}${IMAGE})`;
+		const cutout = compile(
+			lines(':::cutout-end', '![A key fob](scan.png)', ':::', '', 'Beside it.'),
+		);
+		expect(cutout.page.body[0]).toMatchObject({ type: 'figure', kind: 'cutout-end' });
+		expect(cutout.raw.split('\n').slice(2).join('\n').trimEnd()).toBe(lines(fob, '', 'Beside it.'));
+		// A caption a cutout refused is not written out either: the raw form says what the page
+		// shows, and the page shows no caption.
+		expect(rawOf(lines(':::cutout-end[A key fob]', '![A key fob](scan.png)', ':::'))).toBe(fob);
 	});
 
 	test('is a paragraph of its own even with no blank line above the container', () => {

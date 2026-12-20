@@ -22,6 +22,7 @@ import type { DocsProjectConfig } from '../../../src/contracts/project.js';
 import { readAppFile, SITE_ROOT } from '../../../fixtures/index.js';
 import { compilePage } from '../../src/compile/page.js';
 import { highlight } from '../../src/compile/highlight/index.js';
+import { traceOutline } from '../../src/compile/assets.js';
 import { pageFindings } from '../../src/compile/lint/page.js';
 import { RULE_DEFINITIONS } from '../../src/compile/lint/registry.js';
 import type { ParseServices, RawFinding } from '../../src/compile/types.js';
@@ -57,6 +58,9 @@ const IN_MARKDOWN: readonly LintRuleId[] = [
 	'code-fence-language',
 	'table-header-required',
 	'table-cell-width',
+	'figure-wrap-text',
+	'figure-wrap-length',
+	'figure-cutout-image',
 	'unsupported-syntax',
 	'alt-text-required',
 	'no-bolded-bullet-leadins',
@@ -130,6 +134,14 @@ const DESCRIBED: Readonly<Partial<Record<LintRuleId, string>>> = {
 const CONFIG = JSON.parse(readFileSync(join(SITE_ROOT, 'docs.json'), 'utf8')) as DocsProjectConfig;
 
 /**
+ * The corpus's screenshot, as the build resolves it: its real size, which the estimate in
+ * `figure-wrap-length` reads, and its real bytes, an RGB PNG with no transparency, which is
+ * what `figure-cutout-image` refuses.
+ */
+const SCREENSHOT = readFileSync(join(SITE_ROOT, 'assets', 'scan-screen.png'));
+const SCREENSHOT_SRC = `assets/${'c'.repeat(64)}.png`;
+
+/**
  * Services that resolve what the corpus resolves and refuse everything else.
  *
  * `link-resolves` needs a resolver that says no, and `alt-text-required` needs one that
@@ -146,11 +158,19 @@ function services(): ParseServices {
 						message: `"${href}" resolves to a slug no page in this project has.`,
 						remediation: null,
 					},
-		resolveImage: () => ({ ok: true, src: `assets/${'a'.repeat(64)}.png`, width: 10, height: 10 }),
+		resolveImage: (src) =>
+			src.endsWith('/scan-screen.png')
+				? { ok: true, src: SCREENSHOT_SRC, width: 160, height: 200 }
+				: { ok: true, src: `assets/${'a'.repeat(64)}.png`, width: 10, height: 10 },
 		resolveInclude: (id) =>
 			id === 'safety-note'
 				? { ok: true, blocks: [] }
 				: { ok: false, message: `There is no snippet "${id}".`, remediation: null },
+		traceOutline: (src) => {
+			if (src !== SCREENSHOT_SRC) return { ok: false, reason: 'is not traced here', asset: src };
+			const traced = traceOutline(SCREENSHOT);
+			return traced.ok ? traced : { ...traced, asset: 'assets/scan-screen.png' };
+		},
 	};
 }
 

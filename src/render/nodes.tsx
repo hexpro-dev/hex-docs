@@ -49,6 +49,7 @@ import { calloutLabel, uiString } from '../ui/strings.js';
 import { CodeBlock } from './code.js';
 import type { DocsLinkComponent, RenderContext } from './context.js';
 import { More } from './more.js';
+import { outlinePolygon } from './outline.js';
 
 /**
  * The default `Link`: a plain anchor, so a consumer that passes nothing gets a working,
@@ -340,9 +341,31 @@ function renderCallout(node: Callout, context: RenderContext, key: number): Reac
 	);
 }
 
+/**
+ * A figure, and its kind as an attribute the stylesheet selects on, the way a callout's is.
+ *
+ * Absent rather than empty for an ordinary figure, so every figure published before the
+ * field existed renders to exactly the markup it always did: React leaves an `undefined`
+ * attribute out, and an empty string would have written `data-figure=""` into each one.
+ *
+ * A cutout's outline is written as an inline `shape-outside`, the one place this package
+ * puts a value computed from a page into a style. It cannot be a class, because every
+ * picture has its own shape, and the renderer already writes inline styles for table cell
+ * alignment, which both consumers' policies allow. Under a `style-src` that refuses inline
+ * styles the attribute is dropped and the cutout wraps its rectangle instead: square, and
+ * never text over the picture. `style` is `undefined` for every other figure, which React
+ * leaves out, so their markup does not change.
+ */
 function renderFigure(node: Figure, context: RenderContext, key: number): ReactNode {
 	return (
-		<figure key={key} className="hx-figure">
+		<figure
+			key={key}
+			className="hx-figure"
+			data-figure={node.kind}
+			style={
+				node.outline === undefined ? undefined : { shapeOutside: outlinePolygon(node.outline) }
+			}
+		>
 			{renderImage(node.image, context, 0)}
 			{node.caption === undefined ? null : (
 				<figcaption>{renderInline(node.caption, context)}</figcaption>

@@ -71,7 +71,7 @@ describe('what compiled, against what the corpus declares', () => {
 		for (const [slug, byLocale] of result.pages) {
 			for (const locale of byLocale.keys()) compiled.push(`${slug}@${locale}`);
 		}
-		expect(declared.length).toBe(39);
+		expect(declared.length).toBe(46);
 		expect(compiled.sort()).toEqual(declared.sort());
 	});
 

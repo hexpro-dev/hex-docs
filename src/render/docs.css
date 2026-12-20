@@ -558,6 +558,19 @@
 	max-inline-size: min(100%, var(--hx-figure-size, 20rem));
 }
 
+/*
+ * A diagram is drawn up to the measure instead, which is the whole column on a phone. It has
+ * no scale to share with a screenshot: it is drawn for the column and its labels are sized
+ * for it, so shown at the figure size a diagram drawn 672px across sets its text at under half
+ * the size it was drawn at. Everything else is the figure's: centred, its own size when
+ * narrower, never stretched, the same border and the same caption. Capped at the measure as
+ * well as the column, because inside the shell the article holds it there and outside it,
+ * where a site renders a body in a column of its own, nothing else does.
+ */
+.hx-root .hx-figure[data-figure='diagram'] {
+	max-inline-size: min(100%, var(--hx-measure, 42rem));
+}
+
 .hx-root .hx-figure .hx-image {
 	display: block;
 	border: 1px solid var(--hx-control, #78716c);
@@ -567,6 +580,137 @@
 	color: var(--hx-dim, #a89f93);
 	font-size: 0.875rem;
 	margin-block-start: 0.5rem;
+}
+
+/*
+ * A figure beside the text: `figure-start`, `figure-end` and `cutout-end`. Each is drawn at
+ * most the float size wide, never stretched, because the base figure rule's `fit-content`
+ * still holds, and the same cap applies when it is stacked as a centred figure on a phone, so
+ * a figure meant for one side never grows to the column's 20rem when it loses its side.
+ *
+ * Every rule here is on a direct child of the prose column. The parser lets a figure beside the
+ * text stand nowhere else, and a host that renders a body outside `.hx-prose` gets centred
+ * figures at the figure size, never a stray float.
+ */
+.hx-root .hx-prose > .hx-figure:is([data-figure='figure-start'], [data-figure='figure-end'], [data-figure='cutout-end']) {
+	max-inline-size: min(100%, var(--hx-float-size, 16rem));
+}
+
+/*
+ * A cutout is a picture on a transparent ground, and the text beside it follows its outline,
+ * so it has no frame: a border would draw the rectangle the wrap exists to get away from. The
+ * image is a block already, so the figure's border box is exactly the drawn picture, which is
+ * the box the outline's percentages are of.
+ */
+.hx-root .hx-prose > .hx-figure[data-figure='cutout-end'] > .hx-image {
+	border: 0;
+	border-radius: 0;
+}
+
+/*
+ * The prose column is a container only on a page that holds a figure beside the text, which
+ * the renderer marks with `data-positioned`. Every other page is therefore unchanged by
+ * construction, not by measurement. Its width comes from the article, never from its content,
+ * in both the three-column grid and the phone layout, so inline-size containment cannot
+ * shrink it, and the only counter style containment scopes is the procedure's, which is reset
+ * inside each procedure anyway.
+ *
+ * A size container also establishes an independent formatting context, so the column is a
+ * formatting context of its own. That is not layout containment, which container-type does not
+ * apply: measured in Chrome, a fixed or absolute child of the column is placed against the
+ * viewport, not the column. The formatting context contains the column's floats, which is what
+ * keeps a figure taller than the text after it out of the pager. It also stops the margins of
+ * the column's first and last child collapsing through it, measured in Chrome: a page that ends
+ * in a paragraph keeps that paragraph's 1rem inside the column, above the pager's own 3rem. Only
+ * a page with a figure beside the text is drawn that way.
+ */
+.hx-root .hx-prose[data-positioned] {
+	container: hx-prose / inline-size;
+}
+
+/*
+ * Only text sits beside a float. A heading, table, fence, callout, quotation, procedure,
+ * thematic break or another figure starts below it, so two figures never sit side by side and
+ * a heading never begins halfway down a picture. Derived from `WRAPPING_BLOCK_TYPES`, which
+ * `figure-wrap-text` reads too.
+ */
+.hx-root .hx-prose[data-positioned] > :not(p, .hx-list) {
+	clear: both;
+}
+
+/*
+ * A float that overhangs the end of the prose would hang into the pager. The container above
+ * already contains it, so this is the second of two guards: it clears the float inside the
+ * column whatever the column's formatting context, so moving the container off the column, to
+ * the article say, does not let the picture drop beside the pager. With nothing overhanging
+ * it gets no clearance and adds no height.
+ */
+.hx-root .hx-prose[data-positioned]::after {
+	content: '';
+	display: block;
+	clear: both;
+}
+
+/*
+ * Floated only where the column beside the figure still holds a readable line; below
+ * `POSITIONED_MIN_COLUMN` it stays a centred figure. Logical floats and margins, so the same
+ * source puts `figure-end` on the right of an English page and on the left of an Arabic one,
+ * and an English fallback inside an Arabic shell floats like English because the article's
+ * direction is the one that counts. The top sits 0.375rem down so the image lines up with the
+ * first line's capitals, the gap towards the text is 1.5rem, and the end margin of 2rem puts a
+ * block that clears it where a heading would sit anyway.
+ *
+ * A cutout's text comes nearer, 1rem out from the outline the renderer writes as an inline
+ * `shape-outside`. Under a `style-src` that refuses inline styles the shape is dropped and
+ * the cutout wraps its rectangle plus that margin: square, never text over the picture.
+ *
+ * A list after a start figure becomes its own formatting context, so its markers and indent
+ * start at the figure's edge rather than in the gap beside it, which is the side its markers
+ * are on. Its end margin is zeroed because the last item's paragraph margin no longer
+ * collapses through it, which leaves the space after the list as it was. Lists beside an end
+ * figure keep following a cutout's outline.
+ */
+@container hx-prose (min-width: 40rem) {
+	.hx-root .hx-prose > .hx-figure:is([data-figure='figure-start'], [data-figure='figure-end'], [data-figure='cutout-end']) {
+		float: inline-end;
+		margin-block: 0.375rem 2rem;
+		margin-inline: 1.5rem 0;
+	}
+
+	.hx-root .hx-prose > .hx-figure[data-figure='figure-start'] {
+		float: inline-start;
+		margin-inline: 0 1.5rem;
+	}
+
+	.hx-root .hx-prose > .hx-figure[data-figure='cutout-end'] {
+		margin-inline: 1rem 0;
+		shape-margin: 1rem;
+	}
+
+	.hx-root .hx-prose > .hx-figure[data-figure='figure-start'] ~ .hx-list {
+		display: flow-root;
+		margin-block-end: 0;
+	}
+}
+
+/*
+ * Paper has no column to float into reliably: floated, a figure that did not fit the sheet took
+ * the block that clears it to the next one. In print every figure beside the text is a centred
+ * figure that does not break, and the list rule is undone. After the container block, so it
+ * wins at the same specificity.
+ */
+@media print {
+	.hx-root .hx-prose > .hx-figure:is([data-figure='figure-start'], [data-figure='figure-end'], [data-figure='cutout-end']) {
+		float: none;
+		margin-block: 0 1rem;
+		margin-inline: auto;
+		break-inside: avoid;
+	}
+
+	.hx-root .hx-prose > .hx-figure[data-figure='figure-start'] ~ .hx-list {
+		display: block;
+		margin-block-end: 1rem;
+	}
 }
 
 /* A scrollable region needs a visible boundary as well as a tab stop and a name. */

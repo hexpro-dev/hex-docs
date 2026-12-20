@@ -444,7 +444,11 @@ describe('a link and an image in a snippet', () => {
 			.filter(([, byLocale]) => byLocale.get('en')?.page.snippets.includes('safety-note'))
 			.map(([slug]) => slug);
 		expect(including.length).toBeGreaterThan(1);
-		const asset = result.manifest.assets.find((entry) => entry.ext === 'png');
+		// The screenshot, which is the corpus's one PNG of its size. The cutout is a PNG too.
+		const asset = result.manifest.assets.find(
+			(entry) => entry.ext === 'png' && entry.width === 160 && entry.height === 200,
+		);
+		expect(asset).toBeDefined();
 		for (const slug of including) {
 			const raw = objectText(result, rawKey(SOURCE_LOCALE as Locale, slug));
 			expect(raw, slug).toContain('[the matrix](hexdocs:page/reference/chip-support.md#ntag-21x)');

@@ -95,7 +95,7 @@ const KIT_VERSION = '@hex-pro/docs-kit@0.0.1';
 const VERSIONS = [
 	{
 		label: '1.1.0',
-		commit: '54ce86a3b69d49475fdb30d20499cc2b48c14cb1',
+		commit: '2ac28ff09438d705535ba5ecc3175cbfa8f45ba6',
 		at: '2026-04-08T09:00:00Z',
 	},
 	{

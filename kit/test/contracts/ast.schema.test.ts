@@ -219,7 +219,59 @@ describe('the sanitised edges', () => {
 		expect(blockSchema.safeParse({ ...FIXTURES.heading, depth: 6 }).success).toBe(true);
 	});
 
+	test('a figure kind is one the stylesheet has a rule for, or absent', () => {
+		// The renderer writes the kind into an attribute the stylesheet selects on, so a kind it
+		// has no rule for would publish as a figure with a width nobody chose.
+		expect(blockSchema.safeParse(FIXTURES.figure).success).toBe(true);
+		for (const kind of ['diagram', 'figure-start', 'figure-end']) {
+			expect(blockSchema.safeParse({ ...FIXTURES.figure, kind }).success, kind).toBe(true);
+		}
+		for (const kind of [
+			'wide',
+			'Diagram',
+			'',
+			'screenshot',
+			null,
+			'figure-left',
+			'figure-right',
+			'cutout-start',
+			'float-end',
+		]) {
+			expect(blockSchema.safeParse({ ...FIXTURES.figure, kind }).success, String(kind)).toBe(false);
+		}
+	});
+
+	test('a cutout carries an outline and no caption, and nothing else carries an outline', () => {
+		const outline = { from: 3, bands: [[120, 880]] };
+		const { caption: _caption, ...bare } = FIXTURES.figure as { caption?: unknown };
+		const cutout = { ...bare, kind: 'cutout-end', outline };
+		expect(blockSchema.safeParse(cutout).success).toBe(true);
+		// Every band a tracer can write, at both edges of the image and of the band range.
+		expect(
+			blockSchema.safeParse({
+				...cutout,
+				outline: { from: 0, bands: Array.from({ length: 48 }, () => [0, 1000]) },
+			}).success,
+		).toBe(true);
+		expect(
+			blockSchema.safeParse({ ...cutout, outline: { from: 47, bands: [[999, 1000]] } }).success,
+		).toBe(true);
+		expect(blockSchema.safeParse({ ...cutout, outline: undefined }).success).toBe(false);
+		expect(
+			blockSchema.safeParse({ ...cutout, caption: [{ type: 'text', value: 'x' }] }).success,
+		).toBe(false);
+		for (const kind of [undefined, 'diagram', 'figure-start', 'figure-end']) {
+			expect(blockSchema.safeParse({ ...cutout, kind }).success, String(kind)).toBe(false);
+		}
+		// An unknown key on the outline is refused like one anywhere else in the tree.
+		expect(blockSchema.safeParse({ ...cutout, outline: { ...outline, side: 'end' } }).success).toBe(
+			false,
+		);
+	});
+
 	test('a deferred node type is refused rather than passed through', () => {
+		// `diagram` here is the deferred mermaid node, a type of its own. A diagram drawn from an
+		// image is a figure with a kind, above, and is not this.
 		for (const type of ['mathBlock', 'diagram', 'details', 'footnoteReference', 'html']) {
 			expect(blockSchema.safeParse({ type, children: [] }).success).toBe(false);
 		}

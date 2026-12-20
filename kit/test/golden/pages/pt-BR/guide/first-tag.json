@@ -46,6 +46,23 @@
 			]
 		},
 		{
+			"type": "figure",
+			"kind": "diagram",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "A traseira de um telefone com a faixa da antena na borda superior e uma etiqueta encostada nela",
+				"width": 672,
+				"height": 288
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "Onde fica a antena na traseira do telefone"
+				}
+			]
+		},
+		{
 			"type": "heading",
 			"depth": 2,
 			"id": "antes-de-come\u00e7ar",
@@ -558,7 +575,7 @@
 		"translationUpdated": "2026-02-10T11:30:00Z"
 	},
 	"reading": {
-		"words": 774,
+		"words": 782,
 		"minutes": 4
 	},
 	"snippets": [

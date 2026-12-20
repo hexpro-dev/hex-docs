@@ -292,6 +292,7 @@ describe('the sidebar', () => {
 		expect(guide.items.map((item) => (item.kind === 'group' ? item.id : item.slug))).toEqual([
 			'guide/first-tag',
 			'guide/troubleshooting',
+			'guide/tag-shapes',
 		]);
 	});
 
@@ -303,7 +304,10 @@ describe('the sidebar', () => {
 			{
 				section: 'index',
 				items: [
-					{ section: 'guide/index', items: ['guide/first-tag', 'guide/troubleshooting'] },
+					{
+						section: 'guide/index',
+						items: ['guide/first-tag', 'guide/troubleshooting', 'guide/tag-shapes'],
+					},
 					{ section: 'reference/index', items: ['reference/chip-support'] },
 				],
 			},
@@ -371,13 +375,15 @@ describe('the sidebar', () => {
 		expect(guide?.kind === 'section' ? shape(guide.items) : undefined).toEqual([
 			{ group: 'start', items: ['guide/first-tag'] },
 			{ group: 'help', items: ['guide/troubleshooting'] },
+			'guide/tag-shapes',
 		]);
 		// Every language is required of a group label, so the reader's is always there and
 		// the label needs no mark.
 		const labels = rows(japanese)
 			.filter((row) => row.slug.startsWith('guide/') && row.slug !== 'guide/index')
 			.map((row) => row.groups);
-		expect(labels).toEqual([['はじめに'], ['ヘルプ']]);
+		// The page beside the text is in no group, and is labelled by none.
+		expect(labels).toEqual([['はじめに'], ['ヘルプ'], []]);
 		const group = guide?.kind === 'section' ? guide.items[0] : undefined;
 		expect(group?.kind === 'group' ? group.labelLocale : undefined).toBe('ja');
 	});
@@ -404,6 +410,7 @@ describe('the sidebar', () => {
 				group: 'start',
 				items: [{ group: 'inner', items: ['guide/first-tag', 'guide/troubleshooting'] }],
 			},
+			'guide/tag-shapes',
 		]);
 	});
 

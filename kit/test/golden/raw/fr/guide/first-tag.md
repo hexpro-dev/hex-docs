@@ -4,6 +4,10 @@ Une premi\u00e8re lecture prend une dizaine de secondes, badge en main.
 L'essentiel de ce temps sert \u00e0 trouver l'endroit o\u00f9 se loge l'antenne,
 plus haut au dos du t\u00e9l\u00e9phone qu'on ne l'imagine.
 
+![Le dos d'un t\u00e9l\u00e9phone, avec la bande de l'antenne le long du bord sup\u00e9rieur et un badge pos\u00e9 contre elle](hexdocs:asset/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg)
+
+**L'emplacement de l'antenne au dos du t\u00e9l\u00e9phone**
+
 ## Avant de commencer
 
 Fixture App utilise le lecteur NFC du t\u00e9l\u00e9phone : il n'y a rien \u00e0

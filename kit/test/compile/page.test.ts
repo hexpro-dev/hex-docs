@@ -44,6 +44,7 @@ function services(): ParseServices {
 			ok: true,
 			blocks: [{ type: 'paragraph', children: [{ type: 'text', value: 'From the snippet.' }] }],
 		}),
+		traceOutline: (src) => ({ ok: false, reason: 'is not traced here', asset: src }),
 	};
 }
 
@@ -272,6 +273,7 @@ describe('where a link in <slug>.md goes', () => {
 			resolveLink: createLinkResolver(file, targets),
 			resolveImage: createImageResolver(file, targets),
 			resolveInclude: () => ({ ok: true, blocks: [] }),
+			traceOutline: (src) => ({ ok: false, reason: 'is not traced here', asset: src }),
 		};
 	}
 

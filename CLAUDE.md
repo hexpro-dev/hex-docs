@@ -408,8 +408,8 @@ contain.
 bracketed.** Three or more colons and a name opens a container, `[label]` carries its
 argument, a line of the same width closes it, nesting adds a colon to the outer marker,
 and `::name[argument]` is a leaf. The names are derived from `CALLOUT_KINDS` plus `steps`,
-`step`, `figure` and `table`, so a callout kind added to the union without being added to
-the parser fails the typecheck.
+`step`, `figure`, `FIGURE_KINDS` (which is `diagram`) and `table`, so a callout kind added to
+the union without being added to the parser fails the typecheck.
 
 The bracket is not cosmetic. The first draft took a bare argument, `:::note Background
 scanning`, while the comment claimed the grammar was borrowed rather than invented. To
@@ -419,7 +419,7 @@ spelling costs nothing and means the source renders on GitHub as visible literal
 rather than as nothing, which is the honest failure for a page a developer reads in the
 GitHub UI before it is ever published.
 
-`figure` and `table` take their caption as the bracketed label rather than as the
+`figure`, `diagram` and `table` take their caption as the bracketed label rather than as the
 container's last paragraph, because the paragraph form is ambiguous with the prose that
 follows a table and the ambiguity only shows up as a missing sentence on a published page.
 
@@ -2462,6 +2462,269 @@ are how a manual or an official document names its maker, and من إعداد {n
 prepared the text where بقلم is a person's pen. The name sits in a `bdi`, which isolates it and
 takes its direction from its first letter, so a Latin name reads correctly inside the Arabic
 sentence, and a name ending in punctuation keeps it at its own end.
+
+## Diagram figures (`:::diagram`)
+
+Every figure is drawn no wider than the `figure-size` token, 20rem, which keeps every
+screenshot at one scale. A diagram has no scale to share: it is drawn for the column, and at
+20rem one drawn 672px across shows its labels at under half the size they were drawn at.
+`:::diagram[Caption]` is `:::figure[Caption]` drawn up to the measure instead, the whole
+column on a phone. What follows is what would otherwise be rediscovered.
+
+### A name, because the grammar already had one way to say it
+
+The marker had to be explicit, because image shape cannot decide: hex-nfc's figures include
+landscape crops of phone screens as wide as any diagram, and they have to stay at the
+screenshot scale. Four other spellings were weighed and refused.
+
+- **Attributes, `:::figure[Caption]{.wide}`.** remark-directive's own syntax, and refused for
+  `:more` on the grounds that nothing an author could say there would be honoured. Here one
+  thing would be, but taking attributes means a second grammar (quoting, `.class`, `#id`,
+  `key=value`) to carry one bit, `CONTAINER_DIRECTIVE_PATTERN` changing for every container,
+  and a refusal per name for every attribute nobody reads.
+- **The image title, `![alt](x.svg "diagram")`.** `ImageNode.title` is already a field the
+  renderer writes as the tooltip, so the marker would be reader-visible text, and a misspelt
+  one would silently become a tooltip.
+- **A file name or type convention** (`*.diagram.svg`, or every SVG). Silent on a typo by
+  construction, and a PNG diagram and an SVG icon both exist.
+- **A label prefix, `:::figure[diagram: Caption]`.** A misspelt prefix is a caption.
+
+A name costs one entry in a list `CONTAINER_DIRECTIVE_NAMES` already derives from, shares
+every refusal `figure` has, and a misspelling of it meets the unknown-name refusal that
+already existed. It also names what the image is rather than how wide to draw it, which is
+the reason the width differs at all.
+
+### An optional field, so no version moves
+
+The AST gains `Figure.kind?: 'diagram'` (`FIGURE_KINDS`), absent for every other figure, and
+the renderer writes it as `data-figure="diagram"`, the `data-callout` precedent. React leaves
+an undefined attribute out, so every figure published before the field renders to the same
+bytes. `AST_VERSION` stays 2: an `ast-2` renderer from before the field ignores it and draws
+the diagram at the figure size, the right image with the right caption, smaller than meant.
+`prefetch` checks page payloads by digest, not by schema, so a consumer on an older kit
+serves a newer bundle. The one strict reader is `verifyBundle`, which `hexdocs bundle` and
+`hexdocs publish` run through `compiledPageSchema`: an older kit's `hexdocs bundle` refuses a
+page carrying the field, so a kit that verifies a bundle with a diagram in it has to be at
+least this commit. A raw
+markdown page cannot say how wide an image is drawn, so a diagram lowers exactly as a
+figure does.
+
+Proved against hex-nfc's real docs tree: compiled by `origin/main` and by this change, every
+bundle object (1149, the pages, raw markdown, search indexes and assets among them), all 371
+page bodies through `renderBlocks`, all 364 routable pages through `DocsPage`, and the lint
+envelope, which was empty on both sides, came out byte for byte the same.
+
+### Misspellings fail loudly, and the parse does not change
+
+The shapes an author actually types for a wide figure (`:::Diagram[...]`, `:::diagram [...]`,
+`:::diagram Caption`, `:::figure[...]{.wide}`) all fail `CONTAINER_DIRECTIVE_PATTERN` and
+were paragraphs, with the image inline beside the marker printed as text, and the only
+finding was the orphaned close below, naming the wrong line. `malformedContainer` in
+`blocks.ts` now reads every paragraph line that starts with colons (two or more, below) and
+an ASCII letter whose name, lower-cased or within two edits, is a container this grammar
+has, and names the first thing wrong with the corrected line in `suggestion`. Attributes on
+a `figure` are pointed at `:::diagram`. The line stays a paragraph, so the payload of any
+page is exactly what it was; only a finding is added. A name nothing is near (`:::Aside`) is
+left to the close's own finding, because nothing here could say what it meant.
+
+The first version read three colons only, and a review found the slip it missed most
+plainly: `::diagram`, which with no label is not a leaf directive either. With a blank
+line either side of the image it compiled to an ordinary figure at the screenshot width, and
+with `::` as its close no finding was produced at all. `CONTAINER_LIKE` now takes two colons
+or more, ASCII or full-width (`：：：diagram` is what a Chinese or Japanese input method
+types, and a translation can carry it), and a line of colons that `DIRECTIVE_CLOSE_PATTERN`
+does not read is named by `malformedClose` on its own line, which is the line to fix whether
+the opening was misspelt or was right and is now reported as never closed. A wrong colon is
+named together with a wrong name, because the corrected line is not always offered: two
+colons leave the width to choose, and three is right only for a container that never holds
+another (`figure`, `diagram`, `table`). A steps always holds steps, so `::steps` is told how
+to choose its width and given no `suggestion`, which has to be safe to apply verbatim. A
+two-colon line that `LEAF_DIRECTIVE_PATTERN` reads (a lower-case name and a bracketed label,
+nothing after it, as in `::diagram[Caption]`) is still the leaf branch's, which refuses every
+name but `include` there, once. The other two-colon spellings with a label
+(`::Diagram[Caption]`, `:: diagram[Caption]`, `::figure[Caption]{.wide}`) are not leaf
+directives, so `malformedContainer` reads them as it reads a three-colon slip. One colon on
+its own line (`:diagram`) is still printed as text: French sets a space before a colon, so a
+wrapped French line can start with one (`: voir la table 3`), and a line that starts with
+one colon is not read as a directive line.
+
+An unknown name now offers the container it is within two edits of (`Did you mean
+":::diagram"?`), and the remediation lists every name from `CONTAINER_DIRECTIVE_NAMES`
+rather than a hand-written sentence. The edit distance moved out of `commands/page.ts` into
+`compile/distance.ts` so both suggestions share it.
+
+A figure container inside another was refused by nothing: the outer one took the inner one's
+image and the inner caption vanished. With a kind that is the silent fallback the marker
+exists to rule out, a diagram wrapped in a figure drawn at the screenshot width, so it is
+an error now, and the finding names the snippet when the inner container came from one.
+A figure a container produced and one promoted from a bare image are otherwise the same
+node, so `promoteFigure` puts every figure it makes in a `WeakSet`, and any other figure
+child is the nested container. The first version looked for the `ContainerRecord` the inner
+container left instead, and missed every container a snippet brought in: a snippet is parsed
+by a `parseDocument` of its own and hands back only its blocks, so `:::figure` around
+`::include[x]`, with a `:::diagram` in the snippet, compiled with no finding to a figure at
+the screenshot width without the snippet's caption. The set lists what may be nested rather
+than what may not, so a figure made some third way is refused rather than let through.
+
+### The paint probes, and what the breaks showed
+
+`diagram-desktop`, `diagram-rtl` and `diagram-phone` load each image at the size its
+attributes declare before measuring, because a broken image is not what a reader sees and
+the ratio held is the image's own. Each page carries a diagram at twice the measure, one
+under it (480px) and a screenshot, and the desktop page a diagram outside the shell in a
+1200px column, which is the only place the measure cap differs from the column's own width.
+Five breaks fail exactly the probes that can see them: the rule deleted (all three), the cap
+left at 100% (desktop only), the figure stretched (desktop and Arabic), physical margins
+(desktop and Arabic) and a caption set to `text-align: left` (Arabic only). Centring and
+caption alignment had never been measured: at 20rem on a phone no figure had room either
+side, and at the measure a diagram is as wide as its column, so both margins read zero
+whatever they say. The narrower diagram is the one that can show them.
+
+### Left as they are
+
+A diagram narrower than the measure is drawn at its own size, as a figure is: an author who
+wants the full measure exports at 672 CSS pixels or more (1344 for a sharp raster at 2x). No
+rule warns on a narrow one, because the measure is a host token and the compiler cannot know
+it.
+
+## Figures beside the text (`:::figure-start`, `:::figure-end`, `:::cutout-end`)
+
+Three more figure kinds put an image at one side of the column, at most the `float-size`
+token wide (16rem), with the paragraphs and lists after it wrapping round it: `figure-start`
+and `figure-end` wrap the image's rectangle and keep a figure's border and caption,
+`cutout-end` wraps the outline of a picture on a transparent background and has neither.
+They exist so a page reads like a web page rather than a column of text. Behind text, in
+front of text and Word's "through" are left out on purpose. They are `FIGURE_KINDS` values,
+so they are container names, the renderer writes them as `data-figure`, and `AST_VERSION` and
+`MANIFEST_VERSION` stay where they were: an older renderer draws each as an ordinary centred
+figure.
+
+### Sides are start and end
+
+One source line puts `figure-end` on the right of an English page and on the left of an
+Arabic one, and a translation copies it unchanged. The floats and margins are logical, and the
+article's direction decides, so an English fallback inside an Arabic shell floats as English.
+`figure-left`, `figure-right`, `float-*`, `square-*`, `diagram-start`, `diagram-end`, `cutout`,
+`tight` and `tight-end` are refused by `misplacedFigureName` in `src/contracts/source.ts`
+before the edit-distance suggestion runs, because a physical side means a different logical
+one by the page's direction and a suggestion is applied verbatim by agents. The direction is
+the locale directory's. A cutout sits at the end side only: at the start every line would
+begin somewhere new. `cutout-start` is refused with no suggestion, and adding it later is one
+more name in `FIGURE_KINDS` and `FIGURE_PLACEMENT`.
+
+### The outline is traced at compile time, not fetched
+
+`traceOutline` in `kit/src/compile/assets.ts` decodes the PNG with `node:zlib` alone (every
+colour type, depth and filter, IDAT split anywhere) and records 48 horizontal bands, a pixel
+counting as drawn at half opacity or more, each band's first and last drawn column in
+thousandths rounded outwards. Empty bands above and below are trimmed into `from`; an empty
+band between two drawn ones takes their union, so the outline is one closed shape. The
+renderer's `outlinePolygon` turns that into an inline `shape-outside: polygon(...)
+border-box`, which scales with the drawn image in every engine.
+
+The alternative, `shape-outside: url(<the image>)`, was measured both ways in the prototypes:
+Chrome sizes a shape image to the drawn image on an `img` and to the file's natural size on
+anything else, so a 400px fob drawn at 256px on a `figure` had text running over it. It also
+needs the image same-origin or CORS, and re-wraps the text when the image arrives. The polygon
+needs none of that and lands in the golden JSON, where a test can read it.
+
+`ParseServices.traceOutline` takes the bundle key, and only the build's implementation has
+bytes (memoised per digest). Its refusal carries the asset's path because the parser holds
+only the key. A file no outline can be read from (not a PNG, interlaced, no alpha and no
+`tRNS`, no pixel below half opacity, none at or above it, over 2048 pixels a side, or data
+that does not match the header) is `figure-cutout-image` and compiles as a `figure-end`. The
+cap refuses a full iPhone screenshot, 1320 by 2868; a cutout is drawn at 256 CSS pixels, so
+768 is the most a reader gains from. Traced at the cap, 1320 by 2048, it takes about 40ms.
+
+Under a `style-src` without `'unsafe-inline'` the attribute is dropped. Measured with real
+policies in Chrome: under hex-web's, twelve lines beside the fixture fob, all twelve inside the
+image's box and none over a drawn band, the nearest exactly 16px out; under `style-src 'self'`
+the shape computes `none`, no line enters the box, and the nearest is 79px out. Square, never
+text over the picture.
+
+### Where they may stand
+
+Only at the top level of a page body. `BlockContext.within` names what a recursion is inside
+(a callout, a step, a list item, a quotation), and a positioned kind there, or in a snippet
+(`includeDepth > 0`), is `unsupported-syntax` and compiles as an ordinary figure, caption
+kept. The include-time parse drops its problems, so a snippet's is reported once, from its own
+lint parse. A caption on a cutout is refused and not folded at all, so its words are not
+linted as prose that ships. The renderer marks `.hx-prose` with `data-positioned` only for a
+top-level positioned figure, and every rule in the stylesheet is on `.hx-prose > .hx-figure`,
+so a host rendering a body outside the column gets centred figures, never a stray float.
+
+### The stylesheet
+
+The rules float a figure only inside `@container hx-prose (min-width: 40rem)`, the container
+being `.hx-prose[data-positioned]`, so every other page is unchanged by construction.
+`POSITIONED_MIN_COLUMN` is a literal because a container condition cannot read a custom
+property. Measured in the prototypes under hex-web's host CSS, floats begin at a viewport of
+about 1247px on the desktop grid and about 676px in the phone layout; between, and on paper,
+each is a centred figure at most 16rem wide.
+Every direct child of the column that is not a paragraph or a list clears a float, derived
+from `WRAPPING_BLOCK_TYPES` through `WRAPPING_BLOCK_SELECTORS`; `figure-wrap-text` reads the
+same list. A list after a start figure becomes `flow-root`, so its markers start at the
+figure's edge. The selectors are built from `POSITIONED_FIGURE_KINDS` and `FIGURE_PLACEMENT`
+by `positionedRules`, which a test runs with a fourth kind.
+
+The specification behind this assumed the container would not change how the column lays out
+when nothing floats. It does: a size container establishes an independent formatting context,
+so the column is a formatting context of its own. Measured in Chrome, it contains its floats
+with no help, and the margins of its first and last child stay inside it, so on a page with a
+figure beside the text the last paragraph's 1rem sits above the pager's 3rem instead of
+collapsing into it. That is not layout containment, which `container-type` does not apply: a
+fixed or absolute child of the column is placed against the viewport, measured in Chrome, so
+the column is not their containing block. The clearing `::after` the specification called for
+is kept as the second guard, for a column that stops being its own context; deleting it alone
+changes nothing a browser draws, which is why the mutation that proves `float-contained` also
+moves the container to the article.
+
+The stylesheet test split selector lists at every comma, which cut `:is(a, b)` and
+`:not(p, .hx-list)` into parts that do not start with the root. It splits at top-level commas
+now, and checks that a list with an unscoped part is still caught.
+
+### The two lint rules that read the text beside a figure
+
+`figure-wrap-text` is an error: a positioned figure followed by anything but a paragraph or a
+list, or by nothing, has an empty column beside it in every language at every width it floats.
+`figure-wrap-length` is a warning: the figure's height (6px, the image at its own width up to
+256px, and a caption at 0.875 of the body line) against the text estimated beside it, display
+columns over measured columns a line (0.102 a pixel for Latin, 0.120 Arabic, 0.130 CJK, beside
+a 16rem figure at the 42rem measure on hex-web's fonts), with 16px between blocks and list
+items and a list item's 24px indent. It warns past four body lines of empty column. The line
+heights are `SCRIPT_TYPE` in the stylesheet generator, which the `:lang()` rules are now
+written from, so the estimate cannot keep a line height the page no longer draws. The rule
+count is 46.
+
+### The fixture page, and the proof that nothing else moved
+
+`guide/tag-shapes` holds all three kinds and a list beside the start figure, in seven
+languages, with no finding in any. Its cutout is `key-fob.png`, drawn from geometry by
+`fixtures/key-fob.ts` so it can be remade byte for byte; a test holds the committed file to
+the generator and the compiled outline to a fresh trace.
+
+Proved against hex-nfc's docs tree at ce72405, compiled by `origin/main` (ab7007e), by this
+branch before this work (07d1909) and by this work: every bundle object (1149), the manifest,
+all 371 page bodies through `renderBlocks` and all 364 routable pages through `DocsPage` came
+out byte for byte the same, and the lint envelope was empty on all three, the only difference
+being `passing`, 43 to 46, which counts the rules. Over the fixture tree, the same against
+07d1909 for every page but `guide/tag-shapes`, bodies and shells included; the search
+indexes and the manifest's records for that page are the only other things that moved. The
+older kit reads the new page's markers as unknown containers. `docs.css` only grew.
+
+### The paint probes
+
+`float-side-ltr`, `float-side-rtl`, `float-fallback-dir`, `float-switch`, `float-clear`,
+`float-list`, `float-contained`, `cutout-lines` and `positioned-print`, each failed by a
+stylesheet edit in `test/paint.test.ts`. Two of the pairings are not the obvious ones. The
+fallback probe is failed by a physical float mirrored on the root's `dir`, which is right for
+an Arabic page and wrong for the English fallback inside one; a bare `float: right` fails only
+the Arabic probe. `cutout-lines` justifies the paragraph before measuring, so every line ends
+where the float lets it and the gap measured is the shape's margin, not wherever a last word
+stopped; with `shape-margin` deleted the nearest line is within a pixel of the outline, and
+with the shape dropped (an important `shape-outside: none`, standing for a strict policy) no
+line enters the image's box. The cutout fragment is built from `CUTOUT`, which a test holds
+equal to the outline the fixture page compiles to.
 
 ## Code style
 

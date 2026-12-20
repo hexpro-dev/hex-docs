@@ -31,6 +31,7 @@ import type {
 	Callout,
 	CodeLine,
 	Figure,
+	FigureOutline,
 	Inline,
 	Step,
 	Steps,
@@ -485,7 +486,27 @@ export interface ParseServices {
 	resolveImage: (src: string) => ImageResolution;
 	/** Turns a fence body into lines of scoped tokens. */
 	highlight: (code: string, lang: string | undefined) => HighlightResult;
+	/**
+	 * Reads a cutout's outline from the image `resolveImage` resolved, given its bundle key
+	 * (`assets/<sha256>.<ext>`). Only the build has the bytes, so every other parse answers
+	 * with a refusal it never reports: none of them meets a container.
+	 */
+	traceOutline: (src: string) => OutlineResult;
 }
+
+/**
+ * What `traceOutline` in `assets.ts` reads from an image's bytes: the outline, or the
+ * phrase that finishes "The image of this cutout-end, <path>, ...".
+ */
+export type OutlineTrace = { ok: true; outline: FigureOutline } | { ok: false; reason: string };
+
+/**
+ * The same, as a parse sees it. A refusal names the asset as well, relative to
+ * `docs/site/`, because the parser holds only the bundle key and the finding has to name
+ * the file the author would open.
+ */
+export type OutlineResult =
+	{ ok: true; outline: FigureOutline } | { ok: false; reason: string; asset: string };
 
 /**
  * A resolved link, minus its children.

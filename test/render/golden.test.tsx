@@ -31,7 +31,7 @@ const BODIES: { locale: Locale; slug: string; why: string }[] = [
 	{
 		locale: 'en',
 		slug: 'guide/first-tag',
-		why: 'The only pages with a figure and an ordered procedure, which are the two node types with no instance in the real corpus.',
+		why: 'The only pages with a figure and an ordered procedure, which are the two node types with no instance in the real corpus, and the one diagram, drawn beside a screenshot figure.',
 	},
 	{
 		locale: 'en',
@@ -57,6 +57,16 @@ const BODIES: { locale: Locale; slug: string; why: string }[] = [
 		locale: 'ar',
 		slug: 'index',
 		why: 'Right to left, with Latin identifiers inside Arabic sentences, which is what the bidi isolation is for.',
+	},
+	{
+		locale: 'en',
+		slug: 'guide/tag-shapes',
+		why: 'The figures beside the text: one at the start side with a caption, one at the end, and a cutout whose outline is written as its shape.',
+	},
+	{
+		locale: 'ar',
+		slug: 'guide/tag-shapes',
+		why: 'The same figures in Arabic, where the markup is identical and only the direction moves them, so this is the one that says the renderer writes nothing physical.',
 	},
 	{
 		locale: 'ja',

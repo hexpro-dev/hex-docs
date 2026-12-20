@@ -1,0 +1,358 @@
+{
+	"ast": 2,
+	"project": "fixture-app",
+	"slug": "guide/tag-shapes",
+	"locale": "en",
+	"title": "Where the coil sits in each kind of tag",
+	"description": "How a sticker and a key fob place their antenna, and which part of each to hold against the phone.",
+	"navTitle": "Tag shapes",
+	"audience": "user",
+	"pageKind": "howto",
+	"tags": [
+		"scanning"
+	],
+	"toc": false,
+	"headings": [
+		{
+			"id": "stickers",
+			"depth": 2,
+			"text": "Stickers"
+		},
+		{
+			"id": "key-fobs",
+			"depth": 2,
+			"text": "Key fobs"
+		}
+	],
+	"body": [
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Every tag is a chip and a coil of wire, and the coil is the part the phone talks to. The shape of a tag decides where its coil sits, so it also decides which part of the tag to hold against the phone."
+				}
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-start",
+			"image": {
+				"type": "image",
+				"src": "assets/b9922ff72601d007f508e4b11a31c7cd3215b8115dfd0ab2da6a584f98bbacb7.png",
+				"alt": "The Scan sheet with its contactless badge lit, waiting for a tag",
+				"width": 160,
+				"height": 200
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "The Scan sheet, waiting for a tag."
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Open the Scan sheet before you pick up the tag. The sheet starts the radio, and the badge in its corner stays lit for as long as the phone is listening. Bring the tag in from above, flat against the back of the phone, and keep these points in mind:"
+				}
+			]
+		},
+		{
+			"type": "list",
+			"style": "bullet",
+			"tight": true,
+			"children": [
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "A tag reads through a case up to about 3 mm thick, and not through a metal plate or the magnet of a wallet case."
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "A tag that has not answered within two seconds needs moving rather than pressing harder."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "stickers",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Stickers"
+				}
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-end",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "The back of a phone with the antenna band across its top edge, and a tag held against it",
+				"width": 672,
+				"height": 288
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "An NTAG213 sticker is the thinnest tag there is. Its coil is printed in aluminium round the outside of the paper, with the chip at one end, so almost the whole face works as a target. Line the sticker up with the band across the top of the phone and the read is close to instant."
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "key-fobs",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Key fobs"
+				}
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "cutout-end",
+			"image": {
+				"type": "image",
+				"src": "assets/9f5c98be2909b38ca35440b282eb42c11d2b88ad5232da64acf89fd8a3c7038e.png",
+				"alt": "A blue plastic key fob with a steel ring through the hole at its top",
+				"width": 512,
+				"height": 640
+			},
+			"outline": {
+				"from": 2,
+				"bands": [
+					[
+						416,
+						584
+					],
+					[
+						375,
+						625
+					],
+					[
+						349,
+						651
+					],
+					[
+						332,
+						668
+					],
+					[
+						318,
+						682
+					],
+					[
+						310,
+						690
+					],
+					[
+						306,
+						694
+					],
+					[
+						304,
+						696
+					],
+					[
+						304,
+						696
+					],
+					[
+						306,
+						694
+					],
+					[
+						310,
+						690
+					],
+					[
+						291,
+						709
+					],
+					[
+						275,
+						725
+					],
+					[
+						263,
+						737
+					],
+					[
+						253,
+						747
+					],
+					[
+						250,
+						750
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						250,
+						750
+					],
+					[
+						257,
+						743
+					],
+					[
+						277,
+						723
+					],
+					[
+						310,
+						690
+					]
+				]
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "A fob holds the same kind of chip as a sticker, sealed inside a plastic shell with a much smaller coil. A smaller coil collects less of the phone's field, so a fob has to come closer than a sticker does, often within a centimetre. Hold the flat face of the fob against the phone rather than its edge, and keep the ring out of the way: a steel ring lying across the coil soaks up some of the field the chip runs on. If the phone still does not respond, turn the fob over and try the other face, because some fobs set their coil nearer one side of the shell."
+				}
+			]
+		}
+	],
+	"translation": {
+		"state": "source",
+		"sourceUpdated": "2026-01-05T09:00:00Z"
+	},
+	"reading": {
+		"words": 313,
+		"minutes": 2
+	},
+	"snippets": [],
+	"sourceFile": "content/en/guide/tag-shapes.md"
+}
