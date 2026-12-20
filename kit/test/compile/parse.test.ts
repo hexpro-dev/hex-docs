@@ -1812,7 +1812,8 @@ describe('a container written with two colons, and its close', () => {
 				source,
 			).toEqual([]);
 		}
-		// A two-colon line with a label is a leaf directive, refused once, by the leaf branch.
+		// A two-colon line the leaf pattern reads (a lower-case name and a bracketed label,
+		// nothing after it) is a leaf directive, refused once, by the leaf branch.
 		expect(parseBody('::diagram[Caption]\n').problems.map((problem) => problem.message)).toEqual([
 			'"::diagram" is not a leaf directive. The only one is "::include[id]".',
 		]);

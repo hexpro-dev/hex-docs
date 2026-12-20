@@ -226,10 +226,15 @@ export function sectionNumberAnchor(number: string): string {
  *
  * Nothing may follow the label, and that includes remark-directive's `{...}` attributes.
  * A line that opens with three colons and a letter and fails this pattern is not a
- * container. Where its name, lower-cased, is a container name or a near miss of one, the
- * compiler's `malformedContainer` (kit/src/compile/markdown/blocks.ts) names what is wrong
- * with it, and it reads a line of that kind opened with two colons, or with full-width
- * ones, the same way. Any other such line is left to the finding on its close.
+ * container. Wherever such a line is read as a paragraph, the compiler's
+ * `malformedContainer` (kit/src/compile/markdown/blocks.ts) names what is wrong with it
+ * when its name, lower-cased, is a container name or a near miss of one, and any other
+ * such line is left to the finding on its close. A paragraph line opened with two colons,
+ * or with full-width ones, is read the same way; a two-colon line that
+ * `LEAF_DIRECTIVE_PATTERN` matches is the leaf branch's and is not a paragraph. Directly
+ * inside a steps container nothing is a paragraph: every line that is neither blank nor
+ * part of a step is refused by the steps container instead, with the same finding
+ * whatever the line says, so a misspelt step opening is not told what is wrong with it.
  */
 export const CONTAINER_DIRECTIVE_PATTERN = /^(:{3,})([a-z][a-z0-9-]*)(?:\[([^\]]*)\])?[ \t]*$/;
 

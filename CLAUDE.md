@@ -2539,8 +2539,12 @@ named together with a wrong name, because the corrected line is not always offer
 colons leave the width to choose, and three is right only for a container that never holds
 another (`figure`, `diagram`, `table`). A steps always holds steps, so `::steps` is told how
 to choose its width and given no `suggestion`, which has to be safe to apply verbatim. A
-two-colon line with a label is still the leaf branch's, refused there once. One colon on its
-own line (`:diagram`) is still printed as text: French sets a space before a colon, so a
+two-colon line that `LEAF_DIRECTIVE_PATTERN` reads (a lower-case name and a bracketed label,
+nothing after it, as in `::diagram[Caption]`) is still the leaf branch's, which refuses every
+name but `include` there, once. The other two-colon spellings with a label
+(`::Diagram[Caption]`, `:: diagram[Caption]`, `::figure[Caption]{.wide}`) are not leaf
+directives, so `malformedContainer` reads them as it reads a three-colon slip. One colon on
+its own line (`:diagram`) is still printed as text: French sets a space before a colon, so a
 wrapped French line can start with one (`: voir la table 3`), and a line that starts with
 one colon is not read as a directive line.
 
