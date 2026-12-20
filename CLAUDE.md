@@ -2520,12 +2520,29 @@ The shapes an author actually types for a wide figure (`:::Diagram[...]`, `:::di
 `:::diagram Caption`, `:::figure[...]{.wide}`) all fail `CONTAINER_DIRECTIVE_PATTERN` and
 were paragraphs, with the image inline beside the marker printed as text, and the only
 finding was the orphaned close below, naming the wrong line. `malformedContainer` in
-`blocks.ts` now reads every paragraph line that starts with three colons and an ASCII letter
-whose name, lower-cased or within two edits, is a container this grammar has, and names the
-first thing wrong with the corrected line in `suggestion`. Attributes on a `figure` are
-pointed at `:::diagram`. The line stays a paragraph, so the payload of any page is exactly
-what it was; only a finding is added. A name nothing is near (`:::Aside`) is left to the
-close's own finding, because nothing here could say what it meant.
+`blocks.ts` now reads every paragraph line that starts with colons (two or more, below) and
+an ASCII letter whose name, lower-cased or within two edits, is a container this grammar
+has, and names the first thing wrong with the corrected line in `suggestion`. Attributes on
+a `figure` are pointed at `:::diagram`. The line stays a paragraph, so the payload of any
+page is exactly what it was; only a finding is added. A name nothing is near (`:::Aside`) is
+left to the close's own finding, because nothing here could say what it meant.
+
+The first version read three colons only, and a review found the slip it missed most
+plainly: `::diagram`, which with no label is not a leaf directive either. With a blank
+line either side of the image it compiled to an ordinary figure at the screenshot width, and
+with `::` as its close no finding was produced at all. `CONTAINER_LIKE` now takes two colons
+or more, ASCII or full-width (`：：：diagram` is what a Chinese or Japanese input method
+types, and a translation can carry it), and a line of colons that `DIRECTIVE_CLOSE_PATTERN`
+does not read is named by `malformedClose` on its own line, which is the line to fix whether
+the opening was misspelt or was right and is now reported as never closed. A wrong colon is
+named together with a wrong name, because the corrected line is not always offered: two
+colons leave the width to choose, and three is right only for a container that never holds
+another (`figure`, `diagram`, `table`). A steps always holds steps, so `::steps` is told how
+to choose its width and given no `suggestion`, which has to be safe to apply verbatim. A
+two-colon line with a label is still the leaf branch's, refused there once. One colon on its
+own line (`:diagram`) is still printed as text: French sets a space before a colon, so a
+wrapped French line can start with one (`: voir la table 3`), and a line that starts with
+one colon is not read as a directive line.
 
 An unknown name now offers the container it is within two edits of (`Did you mean
 ":::diagram"?`), and the remediation lists every name from `CONTAINER_DIRECTIVE_NAMES`

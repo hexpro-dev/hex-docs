@@ -163,11 +163,13 @@ phone, centred, with the same border and caption:
   across for a sharp 2x display. A narrower image is drawn at its own size and never stretched.
 - The caption is optional (`:::diagram` on its own line), and it is translated like any other.
   Each language links its own copy of a worded image.
-- Misspelt or misplaced, it is an `unsupported-syntax` error naming the fix, never a figure at
-  the screenshot width: `:::diagramm` is offered `:::diagram`, `:::Diagram[...]`,
-  `:::diagram [...]`, `:::diagram Caption` and `:::figure[...]{.wide}` are each named with the
-  corrected line, and a diagram inside a figure (or a figure inside a diagram) is refused,
-  including one a snippet brings in through `::include`.
+- These misspellings are each an `unsupported-syntax` error on the line to fix, with the
+  corrected line where there is one: two colons (`::diagram`, `::Diagram[...]`, and a `::`
+  close), full-width colons (`：：：diagram[...]` and its close), a name a letter or two out
+  (`:::diagramm` is offered `:::diagram`), a capital (`:::Diagram[...]`), a space
+  (`:::diagram [...]`), a bare label (`:::diagram Caption`) and attributes
+  (`:::figure[...]{.wide}`). A diagram inside a figure, or a figure inside a diagram, is
+  refused too, including one a snippet brings in through `::include`.
 
 ## 4. Check before claiming it is done
 

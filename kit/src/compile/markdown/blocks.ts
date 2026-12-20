@@ -464,7 +464,7 @@ export function parseBlocks(lines: readonly SourceLine[], context: BlockContext)
 			.slice(index, end)
 			.map((source) => shift(source, indentOf(source.text)));
 		for (const source of paragraphLines) {
-			const malformed = malformedContainer(source.text);
+			const malformed = malformedContainer(source.text) ?? malformedClose(source.text);
 			if (malformed === undefined) continue;
 			context.problems.push(
 				raw('unsupported-syntax', at(source.line, source.column), null, malformed.message, {
@@ -552,8 +552,25 @@ function nearestContainerName(name: string): string | undefined {
 /**
  * A line that starts the way a container opening starts: colons, perhaps a space, a name
  * in either case, and whatever follows it.
+ *
+ * Two colons or more, not three, because `::diagram` is a slip nothing else reads: with no
+ * label it is not a leaf directive either, so it was a paragraph, and with a `::` under it
+ * nothing at all was said. Full-width colons too, because `：：：diagram`
+ * is what a Chinese or Japanese input method types for `:::diagram`, and a translation
+ * can carry it in the same way.
  */
-const CONTAINER_LIKE = /^(:{3,})([ \t]*)([A-Za-z][A-Za-z0-9-]*)(.*)$/;
+const CONTAINER_LIKE = /^([:：]{2,})([ \t]*)([A-Za-z][A-Za-z0-9-]*)(.*)$/;
+
+/**
+ * Whether a container never holds another, so that three colons are its width wherever it
+ * sits. A figure holds one image and a table one table. A callout or a step may hold a
+ * container, and a steps always holds step containers, so each of those opens with a
+ * colon more than whatever it holds, and a line typed with too few colons gives no one
+ * right width for it.
+ */
+function holdsNoContainer(name: string): boolean {
+	return name === 'figure' || name === 'table' || figureKindOf(name) !== undefined;
+}
 
 export interface MalformedContainer {
 	message: string;
@@ -595,18 +612,24 @@ type ShapeProblem = keyof typeof SHAPE_PROBLEMS;
  * and says nothing about the fix. For `:::diagram` that is worse than a hole. The misspelt
  * forms an author actually types (`:::Diagram[...]`, `:::diagram [...]`,
  * `:::figure[...]{.wide}`) leave the image on the page, drawn inline at its own size, with
- * the marker printed beside it, which reads as nearly right.
+ * the marker printed beside it, which reads as nearly right. `::diagram` with a blank line
+ * on either side of the image was worse: the image became an ordinary figure at the
+ * screenshot width, and with `::` as its close no finding was produced at all.
  *
- * Read only for a line that starts with three colons and an ASCII letter and whose name,
- * lower-cased or one or two edits away, is a container this grammar has, so prose is
- * never a finding and a line nothing here could have meant is left to the close's own.
- * It reports the first thing wrong, and suggests the corrected line when there is exactly
- * one. The parse is not changed: the line stays a paragraph, as it always was, so no page
- * that compiled before compiles to anything different now.
+ * Read only for a line that starts with two colons or more, ASCII or full-width, and an
+ * ASCII letter, and whose name, lower-cased or one or two edits away, is a container this
+ * grammar has, so prose is never a finding and a line nothing here could have meant is
+ * left to the close's own. A two-colon line that the leaf pattern matches is the leaf
+ * branch's to refuse, and is not read here. It reports the first thing wrong, and suggests
+ * the corrected line when there is exactly one. The parse is not changed: the line stays a
+ * paragraph, as it always was, so no page that compiled before compiles to anything
+ * different now.
  */
 export function malformedContainer(text: string): MalformedContainer | undefined {
 	const line = text.trim();
-	if (CONTAINER_DIRECTIVE_PATTERN.test(line)) return undefined;
+	if (CONTAINER_DIRECTIVE_PATTERN.test(line) || LEAF_DIRECTIVE_PATTERN.test(line)) {
+		return undefined;
+	}
 	const match = CONTAINER_LIKE.exec(line);
 	if (match === null) return undefined;
 	const colons = match[1] as string;
@@ -617,33 +640,84 @@ export function malformedContainer(text: string): MalformedContainer | undefined
 	const name = isContainerDirective(lower) ? lower : nearestContainerName(lower);
 	if (name === undefined) return undefined;
 
+	const wideColons = colons.includes('：');
+	const short = colons.length < 3;
 	const shape = labelShape(rest);
 	const problem = shape.problem === undefined ? undefined : SHAPE_PROBLEMS[shape.problem];
+	const nameReason =
+		typed !== lower
+			? 'directive names are lower case'
+			: lower !== name
+				? `"${typed}" is not a container directive`
+				: undefined;
+	const colonReason = wideColons
+		? 'a directive is written with the ASCII colon ":", not the full-width "："'
+		: short
+			? 'a container opens with three colons, not two'
+			: undefined;
+	// A wrong colon and a wrong name are named together, because the corrected line that
+	// would fix both is not always offered: `::Steps` has no one right width.
 	const reason =
-		gap !== ''
-			? 'there is a space between the colons and the name'
-			: typed !== lower
-				? 'directive names are lower case'
-				: lower !== name
-					? `"${typed}" is not a container directive`
-					: problem?.reason;
+		colonReason !== undefined
+			? nameReason === undefined
+				? colonReason
+				: `${colonReason}, and ${nameReason}`
+			: gap !== ''
+				? 'there is a space between the colons and the name'
+				: (nameReason ?? problem?.reason);
 	if (reason === undefined) return undefined;
 
-	const corrected = `${colons}${name}${shape.label === undefined ? '' : `[${shape.label}]`}`;
-	const certain = (problem?.certain ?? true) && CONTAINER_DIRECTIVE_PATTERN.test(corrected);
+	// The width the author typed, in ASCII. Where they typed two, the width is this line's
+	// to choose, and three is the right one only for a container that never holds another.
+	const opening = ':'.repeat(Math.max(3, colons.length));
+	const widthKnown = !short || holdsNoContainer(name);
+	const corrected = `${opening}${name}${shape.label === undefined ? '' : `[${shape.label}]`}`;
+	const shapeCertain = (problem?.certain ?? true) && CONTAINER_DIRECTIVE_PATTERN.test(corrected);
+	const certain = shapeCertain && widthKnown;
 	const fix = certain
 		? `Write "${corrected}".`
-		: shape.problem === 'bracket'
-			? 'Write the label without it. A label cannot hold a "]", escaped or not, so a link belongs in the text beside the container.'
-			: 'Write three or more colons, a lower-case name and an optional label in brackets, with nothing after the label.';
+		: shapeCertain
+			? `Write "${corrected}", or more colons if it holds a container: nesting adds a colon to the outer marker.`
+			: shape.problem === 'bracket'
+				? 'Write the label without it. A label cannot hold a "]", escaped or not, so a link belongs in the text beside the container.'
+				: 'Write three or more colons, a lower-case name and an optional label in brackets, with nothing after the label.';
 	const wide =
 		shape.problem === 'attributes' && name === 'figure'
-			? ` To draw a figure at the reading measure rather than the screenshot width, open it as "${colons}diagram[...]".`
+			? ` To draw a figure at the reading measure rather than the screenshot width, open it as "${opening}diagram[...]".`
 			: '';
 	return {
 		message: `This line opens no container: ${reason}.`,
-		remediation: `${fix}${wide} Until then the line is a paragraph, and a close below it is reported as one with nothing open.`,
+		remediation: `${fix}${wide} Until then the line is a paragraph, and a close below it is reported as closing nothing.`,
 		suggestion: certain ? corrected : null,
+	};
+}
+
+/** A line of nothing but colons, at least two of them, ASCII or full-width. */
+const CLOSE_LIKE = /^[:：]{2,}$/;
+
+/**
+ * What is wrong with a line that closes like a container and is not a close.
+ *
+ * `DIRECTIVE_CLOSE_PATTERN` reads three ASCII colons or more and nothing else, so the `::`
+ * an author types under a `::diagram`, and the `：：：` an input method types for `:::`, are
+ * paragraphs that print the colons. Each is reported here on its own line, which is the
+ * line to fix, whether the opening above it was misspelt too or was right and is now
+ * reported as never closed.
+ *
+ * A close's width is its opening's, so the corrected line is certain only where the author
+ * typed a width, three full-width colons or more. Two leave it to the opening.
+ */
+export function malformedClose(text: string): MalformedContainer | undefined {
+	const line = text.trim();
+	if (DIRECTIVE_CLOSE_PATTERN.test(line) || !CLOSE_LIKE.test(line)) return undefined;
+	const wideColons = line.includes('：');
+	const corrected = line.length < 3 ? null : ':'.repeat(line.length);
+	return {
+		message: wideColons
+			? 'This line closes no container: a directive is written with the ASCII colon ":", not the full-width "：".'
+			: 'This line closes no container: a close is three colons or more, and this one has two.',
+		remediation: `${corrected === null ? 'Close the container with as many colons as opened it, three or more.' : `Write "${corrected}".`} Until then the line is a paragraph that prints the colons.`,
+		suggestion: corrected,
 	};
 }
 

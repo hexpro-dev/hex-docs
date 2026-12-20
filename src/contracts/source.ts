@@ -226,7 +226,10 @@ export function sectionNumberAnchor(number: string): string {
  *
  * Nothing may follow the label, and that includes remark-directive's `{...}` attributes.
  * A line that opens with three colons and a letter and fails this pattern is not a
- * container, and `malformedContainer` below names what is wrong with it.
+ * container. Where its name, lower-cased, is a container name or a near miss of one, the
+ * compiler's `malformedContainer` (kit/src/compile/markdown/blocks.ts) names what is wrong
+ * with it, and it reads a line of that kind opened with two colons, or with full-width
+ * ones, the same way. Any other such line is left to the finding on its close.
  */
 export const CONTAINER_DIRECTIVE_PATTERN = /^(:{3,})([a-z][a-z0-9-]*)(?:\[([^\]]*)\])?[ \t]*$/;
 

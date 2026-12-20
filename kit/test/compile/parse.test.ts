@@ -1614,6 +1614,44 @@ describe('a container opening that opens nothing', () => {
 			null,
 		],
 		[':::figure.wide[Caption]', 'only a bracketed label may follow the name', null],
+		// Two colons and no label, which the leaf pattern does not read either.
+		['::diagram', 'a container opens with three colons, not two', ':::diagram'],
+		[
+			'::Diagram',
+			'a container opens with three colons, not two, and directive names are lower case',
+			':::diagram',
+		],
+		[
+			'::Diagram[Caption]',
+			'a container opens with three colons, not two, and directive names are lower case',
+			':::diagram[Caption]',
+		],
+		[
+			'::diagarm',
+			'a container opens with three colons, not two, and "diagarm" is not a container directive',
+			':::diagram',
+		],
+		[':: diagram[Caption]', 'a container opens with three colons, not two', ':::diagram[Caption]'],
+		[
+			'::figure[Caption]{.wide}',
+			'a container opens with three colons, not two',
+			':::figure[Caption]',
+		],
+		// A steps always holds step containers, so three colons would be wrong for it, and a
+		// callout may hold one: with two typed, there is no width to offer.
+		['::steps', 'a container opens with three colons, not two', null],
+		['::note Careful', 'a container opens with three colons, not two', null],
+		// What a Chinese or Japanese input method types for the colons.
+		[
+			'：：：diagram[Caption]',
+			'a directive is written with the ASCII colon ":", not the full-width "："',
+			':::diagram[Caption]',
+		],
+		[
+			'：：Diagram',
+			'a directive is written with the ASCII colon ":", not the full-width "：", and directive names are lower case',
+			':::diagram',
+		],
 	];
 
 	test.each(MALFORMED)('%s', (opening, reason, suggestion) => {
@@ -1670,6 +1708,113 @@ describe('a container opening that opens nothing', () => {
 		// say what it meant.
 		expect(parseBody(':::Aside[Sidebar]\nBody.\n:::\n').problems.map((p) => p.message)).toEqual([
 			'A directive close with no container open above it.',
+		]);
+	});
+});
+
+/**
+ * A diagram opened and closed with two colons, or with full-width ones.
+ *
+ * Each of these compiled with no finding before. With a blank line either side of the image
+ * it is an ordinary figure, drawn at the screenshot width the marker exists to escape, and
+ * the two colons above and below it are printed as paragraphs.
+ */
+describe('a container written with two colons, and its close', () => {
+	const OPENS_TWO = 'This line opens no container: a container opens with three colons, not two.';
+	const CLOSES_TWO =
+		'This line closes no container: a close is three colons or more, and this one has two.';
+	const findings = (problems: readonly RawFinding[]) =>
+		problems.map((problem) => `${positionOf(problem)} ${problem.message}`);
+
+	test('closed by two colons, with blank lines round the image', () => {
+		const { blocks, problems } = parseBody('::diagram\n\n![A field diagram](scan.png)\n\n::\n');
+		expect(findings(problems)).toEqual([`${FILE}:1:1 ${OPENS_TWO}`, `${FILE}:5:1 ${CLOSES_TWO}`]);
+		const [opening, close] = problems as [RawFinding, RawFinding];
+		expect(opening.rule).toBe('unsupported-syntax');
+		expect(opening.suggestion).toBe(':::diagram');
+		expect(opening.excerpt).toBe('::diagram');
+		expect(close.rule).toBe('unsupported-syntax');
+		// A close's width is its opening's, and this one's opening typed none.
+		expect(close.suggestion).toBe(null);
+		expect(close.remediation).toContain('as many colons as opened it');
+		// The parse is what it was: the image is a plain figure between two paragraphs.
+		expect(blocks.map((block) => block.type)).toEqual(['paragraph', 'figure', 'paragraph']);
+		expect(blockOfType(blocks, 1, 'figure').kind).toBe(undefined);
+	});
+
+	test('closed by two colons, with no blank lines', () => {
+		const { blocks, problems } = parseBody('::diagram\n![A field diagram](scan.png)\n::\n');
+		expect(findings(problems)).toEqual([`${FILE}:1:1 ${OPENS_TWO}`, `${FILE}:3:1 ${CLOSES_TWO}`]);
+		expect(blocks.map((block) => block.type)).toEqual(['paragraph']);
+	});
+
+	test('closed by three colons, the opening is named and not only the close', () => {
+		const { problems } = parseBody('::diagram\n\n![A field diagram](scan.png)\n\n:::\n');
+		expect(findings(problems)).toEqual([
+			`${FILE}:1:1 ${OPENS_TWO}`,
+			`${FILE}:5:1 A directive close with no container open above it.`,
+		]);
+	});
+
+	test('capitalised as well, both slips are named', () => {
+		const { problems } = parseBody('::Diagram\n\n![A field diagram](scan.png)\n\n::\n');
+		expect(findings(problems)).toEqual([
+			`${FILE}:1:1 This line opens no container: a container opens with three colons, not two, and directive names are lower case.`,
+			`${FILE}:5:1 ${CLOSES_TWO}`,
+		]);
+		expect(problems[0]?.suggestion).toBe(':::diagram');
+	});
+
+	test('a right opening with a two-colon close names the close line', () => {
+		// The opening is reported as never closed, which is true and names the wrong line to
+		// edit; the close's own finding names the right one.
+		const { problems } = parseBody(':::diagram[Caption]\n![A](scan.png)\n::\n');
+		const messages = findings(problems);
+		expect(messages[0]).toBe(
+			`${FILE}:1:1 The ":::diagram" container is never closed at the width it opened with (3 colons).`,
+		);
+		expect(messages).toContain(`${FILE}:3:1 ${CLOSES_TWO}`);
+	});
+
+	test('a container that may nest is told how to choose its width', () => {
+		for (const opening of ['::steps', '::note Careful']) {
+			const problem = parseBody(`${opening}\nBody.\n`).problems[0];
+			expect(problem?.suggestion, opening).toBe(null);
+			expect(problem?.remediation, opening).toContain(
+				'or more colons if it holds a container: nesting adds a colon to the outer marker.',
+			);
+		}
+	});
+
+	test('full-width colons, opening and close', () => {
+		const { blocks, problems } = parseBody(
+			'：：：diagram[天线的场]\n\n![天线周围的场](scan.png)\n\n：：：\n',
+		);
+		expect(findings(problems)).toEqual([
+			`${FILE}:1:1 This line opens no container: a directive is written with the ASCII colon ":", not the full-width "：".`,
+			`${FILE}:5:1 This line closes no container: a directive is written with the ASCII colon ":", not the full-width "：".`,
+		]);
+		expect(problems.map((problem) => problem.suggestion)).toEqual([':::diagram[天线的场]', ':::']);
+		expect(blocks.map((block) => block.type)).toEqual(['paragraph', 'figure', 'paragraph']);
+	});
+
+	test('a leaf line, a real close, prose and code are not findings here', () => {
+		for (const source of [
+			'Two colons, ::, in a sentence.\n',
+			'::foo is not a directive and neither is this line.\n',
+			'```text\n::diagram\n::\n：：：\n```\n',
+			'`::diagram` in inline code.\n',
+			'：图 3 显示了天线的位置。\n',
+			':::note\nBody.\n:::\n',
+		]) {
+			expect(
+				parseBody(source).problems.filter((problem) => problem.message.startsWith('This line')),
+				source,
+			).toEqual([]);
+		}
+		// A two-colon line with a label is a leaf directive, refused once, by the leaf branch.
+		expect(parseBody('::diagram[Caption]\n').problems.map((problem) => problem.message)).toEqual([
+			'"::diagram" is not a leaf directive. The only one is "::include[id]".',
 		]);
 	});
 });
