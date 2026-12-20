@@ -142,6 +142,32 @@ metadata are refused. Export as plain SVG and remove the editor namespaces befor
 Write real alt text. An image with an empty alt attribute is announced as nothing, which
 is right for decoration and wrong for a screenshot the paragraph refers to.
 
+### Screenshots and diagrams
+
+An image alone in its paragraph is a figure, and `:::figure[Caption]` around one gives it a
+caption. Every figure is drawn no wider than 20rem, so every screenshot shows the app at one
+scale. A diagram, chart or drawing made for the page is not a screen and has no scale to
+keep: at 20rem its labels shrink to under half the size they were drawn at. Mark it as a
+diagram and it is drawn up to the reading measure, 42rem, and across the whole column on a
+phone, centred, with the same border and caption:
+
+```markdown
+:::diagram[How far a phone's field reaches]
+![A phone above a tag, with the field fading out about four centimetres from the antenna](../../../assets/field-range.svg)
+:::
+```
+
+- Use it only for an image drawn for the column. A screenshot stays a figure even when it is
+  a wide crop: the shape of the file never decides the width.
+- Draw it 672 CSS pixels across or wider: an SVG with `width="672"`, or a raster 1344 pixels
+  across for a sharp 2x display. A narrower image is drawn at its own size and never stretched.
+- The caption is optional (`:::diagram` on its own line), and it is translated like any other.
+  Each language links its own copy of a worded image.
+- Misspelt or misplaced, it is an `unsupported-syntax` error naming the fix, never a figure at
+  the screenshot width: `:::diagramm` is offered `:::diagram`, `:::Diagram[...]`,
+  `:::diagram [...]`, `:::diagram Caption` and `:::figure[...]{.wide}` are each named with the
+  corrected line, and a diagram inside a figure (or a figure inside a diagram) is refused.
+
 ## 4. Check before claiming it is done
 
 ```hexdocs-cli

@@ -408,8 +408,8 @@ contain.
 bracketed.** Three or more colons and a name opens a container, `[label]` carries its
 argument, a line of the same width closes it, nesting adds a colon to the outer marker,
 and `::name[argument]` is a leaf. The names are derived from `CALLOUT_KINDS` plus `steps`,
-`step`, `figure` and `table`, so a callout kind added to the union without being added to
-the parser fails the typecheck.
+`step`, `figure`, `FIGURE_KINDS` (which is `diagram`) and `table`, so a callout kind added to
+the union without being added to the parser fails the typecheck.
 
 The bracket is not cosmetic. The first draft took a bare argument, `:::note Background
 scanning`, while the comment claimed the grammar was borrowed rather than invented. To
@@ -419,7 +419,7 @@ spelling costs nothing and means the source renders on GitHub as visible literal
 rather than as nothing, which is the honest failure for a page a developer reads in the
 GitHub UI before it is ever published.
 
-`figure` and `table` take their caption as the bracketed label rather than as the
+`figure`, `diagram` and `table` take their caption as the bracketed label rather than as the
 container's last paragraph, because the paragraph form is ambiguous with the prose that
 follows a table and the ambiguity only shows up as a missing sentence on a published page.
 
@@ -2462,6 +2462,102 @@ are how a manual or an official document names its maker, and من إعداد {n
 prepared the text where بقلم is a person's pen. The name sits in a `bdi`, which isolates it and
 takes its direction from its first letter, so a Latin name reads correctly inside the Arabic
 sentence, and a name ending in punctuation keeps it at its own end.
+
+## Diagram figures (`:::diagram`)
+
+Every figure is drawn no wider than the `figure-size` token, 20rem, which keeps every
+screenshot at one scale. A diagram has no scale to share: it is drawn for the column, and at
+20rem one drawn 672px across shows its labels at under half the size they were drawn at.
+`:::diagram[Caption]` is `:::figure[Caption]` drawn up to the measure instead, the whole
+column on a phone. What follows is what would otherwise be rediscovered.
+
+### A name, because the grammar already had one way to say it
+
+The marker had to be explicit, because image shape cannot decide: hex-nfc's figures include
+landscape crops of phone screens as wide as any diagram, and they have to stay at the
+screenshot scale. Four other spellings were weighed and refused.
+
+- **Attributes, `:::figure[Caption]{.wide}`.** remark-directive's own syntax, and refused for
+  `:more` on the grounds that nothing an author could say there would be honoured. Here one
+  thing would be, but taking attributes means a second grammar (quoting, `.class`, `#id`,
+  `key=value`) to carry one bit, `CONTAINER_DIRECTIVE_PATTERN` changing for every container,
+  and a refusal per name for every attribute nobody reads.
+- **The image title, `![alt](x.svg "diagram")`.** `ImageNode.title` is already a field the
+  renderer writes as the tooltip, so the marker would be reader-visible text, and a misspelt
+  one would silently become a tooltip.
+- **A file name or type convention** (`*.diagram.svg`, or every SVG). Silent on a typo by
+  construction, and a PNG diagram and an SVG icon both exist.
+- **A label prefix, `:::figure[diagram: Caption]`.** A misspelt prefix is a caption.
+
+A name costs one entry in a list `CONTAINER_DIRECTIVE_NAMES` already derives from, shares
+every refusal `figure` has, and a misspelling of it meets the unknown-name refusal that
+already existed. It also names what the image is rather than how wide to draw it, which is
+the reason the width differs at all.
+
+### An optional field, so no version moves
+
+The AST gains `Figure.kind?: 'diagram'` (`FIGURE_KINDS`), absent for every other figure, and
+the renderer writes it as `data-figure="diagram"`, the `data-callout` precedent. React leaves
+an undefined attribute out, so every figure published before the field renders to the same
+bytes. `AST_VERSION` stays 2: an `ast-2` renderer from before the field ignores it and draws
+the diagram at the figure size, the right image with the right caption, smaller than meant.
+`prefetch` checks page payloads by digest, not by schema, so a consumer on an older kit
+serves a newer bundle. The one strict reader is `verifyBundle`, which `hexdocs bundle` and
+`hexdocs publish` run through `compiledPageSchema`: an older kit's `hexdocs bundle` refuses a
+page carrying the field, so a kit that verifies a bundle with a diagram in it has to be at
+least this commit. A raw
+markdown page cannot say how wide an image is drawn, so a diagram lowers exactly as a
+figure does.
+
+Proved against hex-nfc's real docs tree: compiled by `origin/main` and by this change, every
+bundle object (1149, the pages, raw markdown, search indexes and assets among them), all 371
+page bodies through `renderBlocks`, all 364 routable pages through `DocsPage`, and the lint
+envelope, which was empty on both sides, came out byte for byte the same.
+
+### Misspellings fail loudly, and the parse does not change
+
+The shapes an author actually types for a wide figure (`:::Diagram[...]`, `:::diagram [...]`,
+`:::diagram Caption`, `:::figure[...]{.wide}`) all fail `CONTAINER_DIRECTIVE_PATTERN` and
+were paragraphs, with the image inline beside the marker printed as text, and the only
+finding was the orphaned close below, naming the wrong line. `malformedContainer` in
+`blocks.ts` now reads every paragraph line that starts with three colons and an ASCII letter
+whose name, lower-cased or within two edits, is a container this grammar has, and names the
+first thing wrong with the corrected line in `suggestion`. Attributes on a `figure` are
+pointed at `:::diagram`. The line stays a paragraph, so the payload of any page is exactly
+what it was; only a finding is added. A name nothing is near (`:::Aside`) is left to the
+close's own finding, because nothing here could say what it meant.
+
+An unknown name now offers the container it is within two edits of (`Did you mean
+":::diagram"?`), and the remediation lists every name from `CONTAINER_DIRECTIVE_NAMES`
+rather than a hand-written sentence. The edit distance moved out of `commands/page.ts` into
+`compile/distance.ts` so both suggestions share it.
+
+A figure container inside another was refused by nothing: the outer one took the inner one's
+image and the inner caption vanished. With a kind that is the silent fallback the marker
+exists to rule out, a diagram wrapped in a figure drawn at the screenshot width, so it is
+an error now. The child is recognised by the `ContainerRecord` its container left, because a
+figure a container produced and one promoted from a bare image are otherwise the same node.
+
+### The paint probes, and what the breaks showed
+
+`diagram-desktop`, `diagram-rtl` and `diagram-phone` load each image at the size its
+attributes declare before measuring, because a broken image is not what a reader sees and
+the ratio held is the image's own. Each page carries a diagram at twice the measure, one
+under it (480px) and a screenshot, and the desktop page a diagram outside the shell in a
+1200px column, which is the only place the measure cap differs from the column's own width.
+Five breaks fail exactly the probes that can see them: the rule deleted (all three), the cap
+left at 100% (desktop only), the figure stretched (desktop and Arabic), physical margins
+(desktop and Arabic) and a caption set to `text-align: left` (Arabic only). Centring and
+caption alignment had never been measured: at 20rem on a phone no figure had room either
+side, and at the measure a diagram is as wide as its column, so both margins read zero
+whatever they say. The narrower diagram is the one that can show them.
+
+### Left as they are
+
+A diagram narrower than the measure is drawn at its own size, as a figure is: an author who
+wants the full measure exports at 672 CSS pixels or more (1344 for a sharp raster at 2x). No
+rule warns on a narrow one, because the measure is a host token and the compiler cannot know
+it.
 
 ## Code style
 
