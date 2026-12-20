@@ -220,3 +220,32 @@ describe('a structurally degenerate payload', () => {
 		expect(done).not.toContain('<input');
 	});
 });
+
+describe('a figure and its kind', () => {
+	const image = {
+		type: 'image' as const,
+		src: `assets/${'a'.repeat(64)}.svg`,
+		alt: 'How far the field reaches',
+		width: 1344,
+		height: 640,
+	};
+
+	test('a diagram says so in the attribute the stylesheet draws it wider by', () => {
+		const html = blocks([
+			{ type: 'figure', kind: 'diagram', image, caption: [{ type: 'text', value: 'Range' }] },
+		]);
+		expect(html).toMatch(/^<figure class="hx-figure" data-figure="diagram"><img /);
+		// The image keeps its intrinsic size, which is what holds its aspect ratio while the
+		// figure scales it down to the measure.
+		expect(html).toContain('width="1344" height="640"');
+		expect(html).toContain('<figcaption>Range</figcaption>');
+	});
+
+	test('a figure with no kind carries no attribute at all, so it renders as it always did', () => {
+		// An empty attribute would be a byte in every figure already published. React leaves
+		// an undefined one out, and this is what says the renderer still hands it undefined.
+		const html = blocks([{ type: 'figure', image }]);
+		expect(html).toMatch(/^<figure class="hx-figure"><img /);
+		expect(html).not.toContain('data-figure');
+	});
+});

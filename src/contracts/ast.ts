@@ -512,6 +512,22 @@ export interface Table {
 }
 
 /**
+ * What a figure is, when it is not a screen.
+ *
+ * Every figure is drawn at the `figure-size` token, which keeps every screenshot at one
+ * scale. A diagram has no scale to keep: it is drawn for the column, its labels are sized
+ * for the column, and at 20rem a diagram 672px across shrinks its text to half the body
+ * size. `diagram` draws at the reading measure instead.
+ *
+ * Declared as a list for the reason `CALLOUT_KINDS` is: the source spelling is derived
+ * from it (`:::diagram[Caption]`, in `CONTAINER_DIRECTIVE_NAMES`), so a kind added here
+ * is a directive the parser recognises without anybody remembering to add it there.
+ */
+export const FIGURE_KINDS = ['diagram'] as const;
+
+export type FigureKind = (typeof FIGURE_KINDS)[number];
+
+/**
  * A block-level image with an optional caption. The compiler promotes a paragraph
  * containing nothing but an image into one of these, which is what makes the
  * difference between `<p><img></p>` and `<figure>` a compile-time decision rather
@@ -519,6 +535,17 @@ export interface Table {
  */
 export interface Figure {
 	type: 'figure';
+	/**
+	 * Absent for a screenshot or anything else drawn at the figure size, which is every
+	 * figure but a diagram. Only an author's `:::diagram` sets it: image shape cannot
+	 * decide, because a landscape crop of a phone screen is as wide as a diagram and has
+	 * to stay at the screenshot scale.
+	 *
+	 * Optional, so `AST_VERSION` does not move. A renderer from before the field draws a
+	 * diagram at the figure size, which is smaller than intended and still the right image
+	 * with the right caption.
+	 */
+	kind?: FigureKind;
 	image: ImageNode;
 	caption?: Inline[];
 }

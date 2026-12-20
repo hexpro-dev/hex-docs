@@ -219,7 +219,19 @@ describe('the sanitised edges', () => {
 		expect(blockSchema.safeParse({ ...FIXTURES.heading, depth: 6 }).success).toBe(true);
 	});
 
+	test('a figure kind is diagram or absent, and nothing a renderer would have to guess at', () => {
+		// The renderer writes the kind into an attribute the stylesheet selects on, so a kind it
+		// has no rule for would publish as a figure with a width nobody chose.
+		expect(blockSchema.safeParse(FIXTURES.figure).success).toBe(true);
+		expect(blockSchema.safeParse({ ...FIXTURES.figure, kind: 'diagram' }).success).toBe(true);
+		for (const kind of ['wide', 'Diagram', '', 'screenshot', null]) {
+			expect(blockSchema.safeParse({ ...FIXTURES.figure, kind }).success, String(kind)).toBe(false);
+		}
+	});
+
 	test('a deferred node type is refused rather than passed through', () => {
+		// `diagram` here is the deferred mermaid node, a type of its own. A diagram drawn from an
+		// image is a figure with a kind, above, and is not this.
 		for (const type of ['mathBlock', 'diagram', 'details', 'footnoteReference', 'html']) {
 			expect(blockSchema.safeParse({ type, children: [] }).success).toBe(false);
 		}

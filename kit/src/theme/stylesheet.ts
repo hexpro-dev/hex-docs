@@ -699,6 +699,19 @@ const PROSE = `/*
 	max-inline-size: min(100%, ${t('figure-size')});
 }
 
+/*
+ * A diagram is drawn up to the measure instead, which is the whole column on a phone. It has
+ * no scale to share with a screenshot: it is drawn for the column and its labels are sized
+ * for it, so shown at the figure size a diagram drawn 672px across sets its text at under half
+ * the size it was drawn at. Everything else is the figure's: centred, its own size when
+ * narrower, never stretched, the same border and the same caption. Capped at the measure as
+ * well as the column, because inside the shell the article holds it there and outside it,
+ * where a site renders a body in a column of its own, nothing else does.
+ */
+.hx-root .hx-figure[data-figure='diagram'] {
+	max-inline-size: min(100%, ${t('measure')});
+}
+
 .hx-root .hx-figure .hx-image {
 	display: block;
 	border: 1px solid ${t('control')};

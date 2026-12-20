@@ -31,7 +31,7 @@ const BODIES: { locale: Locale; slug: string; why: string }[] = [
 	{
 		locale: 'en',
 		slug: 'guide/first-tag',
-		why: 'The only pages with a figure and an ordered procedure, which are the two node types with no instance in the real corpus.',
+		why: 'The only pages with a figure and an ordered procedure, which are the two node types with no instance in the real corpus, and the one diagram, drawn beside a screenshot figure.',
 	},
 	{
 		locale: 'en',

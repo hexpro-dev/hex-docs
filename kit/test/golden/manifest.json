@@ -2,7 +2,7 @@
 	"manifest": 1,
 	"ast": 2,
 	"project": "fixture-app",
-	"commit": "54ce86a3b69d49475fdb30d20499cc2b48c14cb1",
+	"commit": "20d10e3908ab7639f91b27da0e2ff4bc51c3b651",
 	"commitTimestamp": "2026-04-02T10:45:00Z",
 	"generator": "@hex-pro/docs-kit@0.1.0",
 	"locales": [
@@ -58,17 +58,17 @@
 			"since": "1.0.0",
 			"locales": {
 				"en": {
-					"digest": "0c5149155845fd7a59a35461af0937c02abbff04daf4239fbe7890da7a960a41",
-					"bytes": 8542,
-					"rawDigest": "e9bb057ef3efc71208e80392776af123503c5f1bdde5595d0badc635fadfe331",
-					"rawBytes": 4400,
+					"digest": "d732a40c5edc6a052ff8ae135032a6327f62ef5ff94ca3e3d789025a9e1b4c1b",
+					"bytes": 8894,
+					"rawDigest": "b9d5c0292d27c936892a4219345ac0329d28bbe5808d21e0d85aced08cdad477",
+					"rawBytes": 4630,
 					"title": "Scan your first tag",
 					"navTitle": "First scan",
 					"description": "Read an NFC tag with Fixture App for the first time and save what it holds.",
 					"updatedAt": "2026-03-15T08:15:00Z",
 					"createdAt": "2026-01-05T09:00:00Z",
 					"state": "source",
-					"words": 723,
+					"words": 733,
 					"headings": [
 						{
 							"id": "before-you-start",
@@ -89,17 +89,17 @@
 					]
 				},
 				"zh": {
-					"digest": "410614a24a895b045b70d6c0d5317fe309cc280ff7bb95b209013fdac224a7bf",
-					"bytes": 8628,
-					"rawDigest": "7f4a5e94c14c25da2bc9f124f7462c645447864716abdc8d9660a135ddab5ca8",
-					"rawBytes": 4385,
+					"digest": "4e95c1c566dcbfa6e3a3d5430684bfb349e571d78f6177dc15247e86630d3141",
+					"bytes": 8944,
+					"rawDigest": "cecad18f2ff7b9f17aaccea492fee14274bf7b06155dad79eaa4ced03afdcab1",
+					"rawBytes": 4579,
 					"title": "\u626b\u63cf\u4f60\u7684\u7b2c\u4e00\u4e2a\u6807\u7b7e",
 					"navTitle": "\u7b2c\u4e00\u6b21\u626b\u63cf",
 					"description": "\u7b2c\u4e00\u6b21\u7528Fixture App\u8bfb\u53d6NFC\u6807\u7b7e\uff0c\u5e76\u4fdd\u5b58\u6807\u7b7e\u91cc\u7684\u5185\u5bb9\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
 					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
-					"words": 1122,
+					"words": 1132,
 					"headings": [
 						{
 							"id": "\u5f00\u59cb\u4e4b\u524d",
@@ -120,17 +120,17 @@
 					]
 				},
 				"ar": {
-					"digest": "078746b5a1893fb1ea8c94c1a6df045475d0beda05334fca4af8c3820ad6246e",
-					"bytes": 11026,
-					"rawDigest": "184e0244371aae135c9d705cc998991dc6d93d95f9c38ef3fd3c4e0e574c09fb",
-					"rawBytes": 6575,
+					"digest": "dd2ba6809dfecc7a8d2df63f2b6b8a9fefcfd30cf40134401d8572e61d72250b",
+					"bytes": 11414,
+					"rawDigest": "046dd4f9aa2e7398f3328e60af7428de244e8c8f8b0d05d26008ccccbe963c48",
+					"rawBytes": 6841,
 					"title": "\u0627\u0645\u0633\u062d \u0628\u0637\u0627\u0642\u062a\u0643 \u0627\u0644\u0623\u0648\u0644\u0649",
 					"navTitle": "\u0623\u0648\u0644 \u0639\u0645\u0644\u064a\u0629 \u0645\u0633\u062d",
 					"description": "\u0627\u0642\u0631\u0623 \u0628\u0637\u0627\u0642\u0629 NFC \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Fixture App \u0644\u0623\u0648\u0644 \u0645\u0631\u0629 \u0648\u0627\u062d\u0641\u0638 \u0645\u0627 \u062a\u062d\u0645\u0644\u0647.",
 					"updatedAt": "2026-02-10T11:30:00Z",
 					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
-					"words": 584,
+					"words": 589,
 					"headings": [
 						{
 							"id": "\u0642\u0628\u0644-\u0623\u0646-\u062a\u0628\u062f\u0623",
@@ -151,17 +151,17 @@
 					]
 				},
 				"es": {
-					"digest": "6d1c31f190ccef42c1707028d00639549bbab188baae3c03b7cad01e0e003432",
-					"bytes": 9487,
-					"rawDigest": "de81d6584169d5db2a8820a8a98e41f100b877942eb1c2fb9b78e9f7fbd727f8",
-					"rawBytes": 5143,
+					"digest": "0ba39b8c92543cc9974750c7b3b52422a1de9b197e674129bff166079ff85be3",
+					"bytes": 9875,
+					"rawDigest": "0f39f64efafd8810f6b74d197b8be350e8d8cc06316a370061ab779eabedd9c5",
+					"rawBytes": 5409,
 					"title": "Escanea tu primera etiqueta",
 					"navTitle": "Primer escaneo",
 					"description": "Lee una etiqueta NFC con Fixture App por primera vez y guarda lo que contiene.",
 					"updatedAt": "2026-02-10T11:30:00Z",
 					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
-					"words": 789,
+					"words": 799,
 					"headings": [
 						{
 							"id": "antes-de-empezar",
@@ -182,17 +182,17 @@
 					]
 				},
 				"ja": {
-					"digest": "bf9c475636bf19506fce81279cd3c36d95a8b40db3ff6a8176dc07e1180106c6",
-					"bytes": 10395,
-					"rawDigest": "e976e50b52f354748ae654e22be4035e084eaac9f72e7c604e8edd9fba192992",
-					"rawBytes": 6069,
+					"digest": "3c4bb9b00c3b5527a95036d6e860133a6e914acb6d147a56b3fe5678ee2658e3",
+					"bytes": 10729,
+					"rawDigest": "edd0ea0f610da1181133fff3496f71cd901f356e0810361f32722d5ef195e508",
+					"rawBytes": 6281,
 					"title": "\u6700\u521d\u306e\u30bf\u30b0\u3092\u30b9\u30ad\u30e3\u30f3\u3059\u308b",
 					"navTitle": "\u6700\u521d\u306e\u30b9\u30ad\u30e3\u30f3",
 					"description": "Fixture App \u3067\u521d\u3081\u3066 NFC \u30bf\u30b0\u3092\u8aad\u307f\u53d6\u308a\u3001\u305d\u306e\u5185\u5bb9\u3092\u4fdd\u5b58\u3057\u307e\u3059\u3002",
 					"updatedAt": "2026-02-10T11:30:00Z",
 					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
-					"words": 1624,
+					"words": 1636,
 					"headings": [
 						{
 							"id": "\u59cb\u3081\u308b\u524d\u306b",
@@ -213,17 +213,17 @@
 					]
 				},
 				"fr": {
-					"digest": "df481653dce13aa74436360a1b0715ef315a98b24d807c4f0aa8d3bee7b13e58",
-					"bytes": 9607,
-					"rawDigest": "8164f9854c0b808de14ee8ea252a39f36e4e6e5bbae064e87f678287f85fd681",
-					"rawBytes": 5268,
+					"digest": "04c15b1750a100fe897aeb0d803f2bc7e9287fa56ef05192b17eb7cbd799d004",
+					"bytes": 9980,
+					"rawDigest": "11b1e0e0efad0d78429dd775a202e036dfeaa10ca634cb6f65aec9fc6ef52fb8",
+					"rawBytes": 5519,
 					"title": "Scannez votre premier badge",
 					"navTitle": "Premier scan",
 					"description": "Lisez un badge NFC avec Fixture App pour la premi\u00e8re fois et enregistrez ce qu'il contient.",
 					"updatedAt": "2026-02-10T11:30:00Z",
 					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
-					"words": 809,
+					"words": 818,
 					"headings": [
 						{
 							"id": "avant-de-commencer",
@@ -244,17 +244,17 @@
 					]
 				},
 				"pt-BR": {
-					"digest": "1509ad718326ed20b08d8aa4f39664279bcc368901c2db5aa689d702589f1680",
-					"bytes": 9369,
-					"rawDigest": "f9b790da23810ec52bad121eebb4825206237b0b8f037c0010d653dc1a989d57",
-					"rawBytes": 5006,
+					"digest": "0ae5e9b92b9860c6c399487a8439c939e9be1db81578e321293b7cd0932a40b8",
+					"bytes": 9723,
+					"rawDigest": "8a9aa9a579167ce6876a67355c6501a88b7bf364e8f2ced2c2dffd198fb22544",
+					"rawBytes": 5238,
 					"title": "Leia sua primeira etiqueta",
 					"navTitle": "Primeira leitura",
 					"description": "Leia uma etiqueta NFC com o Fixture App pela primeira vez e salve o que ela cont\u00e9m.",
 					"updatedAt": "2026-02-10T11:30:00Z",
 					"createdAt": "2026-02-10T11:30:00Z",
 					"state": "stale",
-					"words": 774,
+					"words": 782,
 					"headings": [
 						{
 							"id": "antes-de-come\u00e7ar",
@@ -1239,6 +1239,18 @@
 	},
 	"assets": [
 		{
+			"sha256": "b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5",
+			"ext": "svg",
+			"bytes": 766,
+			"width": 672,
+			"height": 288,
+			"colour": {
+				"space": "srgb",
+				"probe": "vector"
+			},
+			"lqip": null
+		},
+		{
 			"sha256": "b9922ff72601d007f508e4b11a31c7cd3215b8115dfd0ab2da6a584f98bbacb7",
 			"ext": "png",
 			"bytes": 421,
@@ -1265,43 +1277,43 @@
 	],
 	"search": {
 		"en": {
-			"digest": "2b8b4b9c031bb46ae4a7a4265f23881cfc00df642353f3377c03f0fcf94bf682",
+			"digest": "e0fd259d4b2c0042f8f43bb78e8273bfb0f54e08a0a8561ebb3fceea87f9935d",
 			"bytes": 40094,
 			"records": 40,
 			"terms": 1116
 		},
 		"zh": {
-			"digest": "c3059d9141843bdd1c788d26024165cc7baedd867b93dcf00bef28ae21a410cf",
-			"bytes": 70118,
+			"digest": "63611c3e2a4ed8735f3e61b47b42547a255594e38a47d75ec3b6041b3b5b125c",
+			"bytes": 70169,
 			"records": 40,
-			"terms": 2595
+			"terms": 2597
 		},
 		"ar": {
-			"digest": "5b1c339176bfabfe58f8436f236bee5f545203d4b1da1102503ecca378bbbf43",
-			"bytes": 54101,
+			"digest": "7c183554b6b2f930f860fabf1298ce719c2662833022fdb46fef9bc47a94a981",
+			"bytes": 54105,
 			"records": 40,
 			"terms": 1668
 		},
 		"es": {
-			"digest": "de3129659502d2d68f4e2529215648270333aee3154a4162f140e27ef86c7eb7",
-			"bytes": 46214,
+			"digest": "ede6a79df8e175f158b832146404f92124e620939ac9cf36112d1a61a6415290",
+			"bytes": 46219,
 			"records": 40,
 			"terms": 1443
 		},
 		"ja": {
-			"digest": "b7b5a0652da82168b63833609504f4b50823d00a0ea0a96c6a5bb8c191d9e9f2",
-			"bytes": 83272,
+			"digest": "4201adf21f21e67efc53dcd52c69ad480a2155d9a5d4a43fdaedaac875e6d39b",
+			"bytes": 83318,
 			"records": 40,
-			"terms": 2846
+			"terms": 2848
 		},
 		"fr": {
-			"digest": "3c0f56728abe0735212575156154f1da9c4902fbf68ab207bd6d405a235b606c",
-			"bytes": 46615,
+			"digest": "1642ae2271ac2b8c332515a050e67f2a7b810256fe8d2579145bd3e1459ac4bd",
+			"bytes": 46641,
 			"records": 40,
-			"terms": 1437
+			"terms": 1438
 		},
 		"pt-BR": {
-			"digest": "8db4cce2de04eee6158701ec74be50294f702fb8baf8fe9a1b58864cef0830e8",
+			"digest": "55751a66365f371401a1670e82000f57ddb2efdbe374e4f537e1cb1fbc8555be",
 			"bytes": 46203,
 			"records": 40,
 			"terms": 1442
@@ -1349,6 +1361,11 @@
 	],
 	"objects": [
 		{
+			"key": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+			"digest": "b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5",
+			"bytes": 766
+		},
+		{
 			"key": "assets/b9922ff72601d007f508e4b11a31c7cd3215b8115dfd0ab2da6a584f98bbacb7.png",
 			"digest": "b9922ff72601d007f508e4b11a31c7cd3215b8115dfd0ab2da6a584f98bbacb7",
 			"bytes": 421
@@ -1395,8 +1412,8 @@
 		},
 		{
 			"key": "pages/ar/guide/first-tag.json.gz",
-			"digest": "57aa2fb4f282db1adb6347dbf60438bd6396fbdc1e518779523403f8137dcd2c",
-			"bytes": 3373
+			"digest": "b382338473ef82785998065a5ba36886623839fefa0eac525beb16ff125ad77a",
+			"bytes": 3520
 		},
 		{
 			"key": "pages/ar/guide/index.json.gz",
@@ -1430,8 +1447,8 @@
 		},
 		{
 			"key": "pages/en/guide/first-tag.json.gz",
-			"digest": "5eaaa1adedeb29995132893bca65809a9f9b2f82901e7e892fc31e959954e6bc",
-			"bytes": 2651
+			"digest": "eb6e695f3472d8c4ca31961afb2832e588385b6a58e57e7829392f9aad4f1cf2",
+			"bytes": 2784
 		},
 		{
 			"key": "pages/en/guide/index.json.gz",
@@ -1465,8 +1482,8 @@
 		},
 		{
 			"key": "pages/es/guide/first-tag.json.gz",
-			"digest": "401e3f36e7035ffb177a64cfc4042297e41bb742f1ffeb6cceb56a7e8ae92293",
-			"bytes": 2966
+			"digest": "95876c0eca8336a91140f16067f73e6e7e9090f43f2d5ab2c7c23e95162e0871",
+			"bytes": 3098
 		},
 		{
 			"key": "pages/es/guide/index.json.gz",
@@ -1490,8 +1507,8 @@
 		},
 		{
 			"key": "pages/fr/guide/first-tag.json.gz",
-			"digest": "87e5b914b2b345620aebe902393f72e388f892080464aeb98c01a231bd9c9da0",
-			"bytes": 3096
+			"digest": "bdf13329fc57fcaaedeec7b1d6ee97b97843f5f8b6dc97eb966c5a6951e0ba60",
+			"bytes": 3234
 		},
 		{
 			"key": "pages/fr/guide/index.json.gz",
@@ -1510,8 +1527,8 @@
 		},
 		{
 			"key": "pages/ja/guide/first-tag.json.gz",
-			"digest": "47e88b34eb706cd56ba910521c78c385f858d506805b8b3c6762960b86f7a753",
-			"bytes": 3350
+			"digest": "51b05061a088004f3cbcc2b23b7cbb428f25481698d9b42b73874e9e4571c14a",
+			"bytes": 3493
 		},
 		{
 			"key": "pages/ja/guide/index.json.gz",
@@ -1540,8 +1557,8 @@
 		},
 		{
 			"key": "pages/pt-BR/guide/first-tag.json.gz",
-			"digest": "5f0e6facde20e9336f75de50b6d542159b892a5524ab660bc505db75a7fe1a2a",
-			"bytes": 2963
+			"digest": "1f3d0412e6062a016974e3bb646ff89a343fd183e9062c431fc875687697ecb8",
+			"bytes": 3092
 		},
 		{
 			"key": "pages/pt-BR/guide/index.json.gz",
@@ -1560,8 +1577,8 @@
 		},
 		{
 			"key": "pages/zh/guide/first-tag.json.gz",
-			"digest": "58ff8826205429b8bfb3583ce375fec88e6d48d771be94d5b2bbbd051d9324a8",
-			"bytes": 3270
+			"digest": "15e506f0da253f6ca24ebfe34d535316a573a6443abebedef14ef6ffe509e68b",
+			"bytes": 3413
 		},
 		{
 			"key": "pages/zh/guide/index.json.gz",
@@ -1585,8 +1602,8 @@
 		},
 		{
 			"key": "raw/ar/guide/first-tag.md.gz",
-			"digest": "97e9f8b1dde4da92e6afbeca3e46d978235c3407668ae72d4ccf4f4415be1294",
-			"bytes": 2584
+			"digest": "9ef43425c3650db8484196518caf3617ef41bd1fc26b864688bf1aadd1435ae6",
+			"bytes": 2696
 		},
 		{
 			"key": "raw/ar/guide/index.md.gz",
@@ -1620,8 +1637,8 @@
 		},
 		{
 			"key": "raw/en/guide/first-tag.md.gz",
-			"digest": "1c53c4c7305918ce1e85616fb6a8981d32106081e6c630d3234622b76b6814d0",
-			"bytes": 2042
+			"digest": "277243de8129546c44594ee0b69cf6e71b5547003ad924c6f4b8009db447eb19",
+			"bytes": 2146
 		},
 		{
 			"key": "raw/en/guide/index.md.gz",
@@ -1655,8 +1672,8 @@
 		},
 		{
 			"key": "raw/es/guide/first-tag.md.gz",
-			"digest": "2d8c0e9201e9007d7fa8e75441511e68e700d44e585304adf2df1c1c90b5e24f",
-			"bytes": 2284
+			"digest": "d390d3b38b940d3b1f4edb5ce0d06b7ef1ffb56f944a624908cd5c6bb74f1276",
+			"bytes": 2389
 		},
 		{
 			"key": "raw/es/guide/index.md.gz",
@@ -1680,8 +1697,8 @@
 		},
 		{
 			"key": "raw/fr/guide/first-tag.md.gz",
-			"digest": "76b5409171bb9126aeec1f57461ece5ee969775e897a25c0c1ae4af93a503eaa",
-			"bytes": 2415
+			"digest": "c8f4119e446267d64ba74015478619fd47a3f47b816ae05142c822f704b02c45",
+			"bytes": 2524
 		},
 		{
 			"key": "raw/fr/guide/index.md.gz",
@@ -1700,8 +1717,8 @@
 		},
 		{
 			"key": "raw/ja/guide/first-tag.md.gz",
-			"digest": "d2b10b3e22d91d1a7451916d4efe8cd13736cf3e8680ef01f5890dac3a640dcd",
-			"bytes": 2693
+			"digest": "4caad53b727d672341ca9451baf8385d83beb3db6eab792a2ee709aadcec864e",
+			"bytes": 2805
 		},
 		{
 			"key": "raw/ja/guide/index.md.gz",
@@ -1730,8 +1747,8 @@
 		},
 		{
 			"key": "raw/pt-BR/guide/first-tag.md.gz",
-			"digest": "cc66264dbcdbd0d8407ac4c67486e0e3764674748c5e933b968f5fba5912d838",
-			"bytes": 2263
+			"digest": "d14dec6607d4f03aae51dba300bccad1391dc864f83838d6f33bf31b951f3687",
+			"bytes": 2369
 		},
 		{
 			"key": "raw/pt-BR/guide/index.md.gz",
@@ -1750,8 +1767,8 @@
 		},
 		{
 			"key": "raw/zh/guide/first-tag.md.gz",
-			"digest": "f6f7c2613e1ea2fa22541e24f6c5fcdd08be050510b12eee461cd1db9c6cc221",
-			"bytes": 2550
+			"digest": "7a328e9a3acd685c0070f2f71e8e99ba2b816ed8b30fe6aa1247751414cc151e",
+			"bytes": 2675
 		},
 		{
 			"key": "raw/zh/guide/index.md.gz",
@@ -1775,45 +1792,45 @@
 		},
 		{
 			"key": "search/ar.idx.json.gz",
-			"digest": "51335700b05fbd57bab102a0ac9a98b20c19dbc07053f4b984542f131451023d",
-			"bytes": 13063
+			"digest": "3762d42ff082e593732f13a04ef9795e77a7eee305f472ad2b9cf50e46d9ccc5",
+			"bytes": 13064
 		},
 		{
 			"key": "search/en.idx.json.gz",
-			"digest": "519369c40137aa5420cbe5da18353d0b03defcdee8d14ae6ce1781892f851a10",
-			"bytes": 10037
+			"digest": "2aa089dd58872b4bf22ebdbee7182c1c6fc43afc45b9c32f7d6d398b3cc7e523",
+			"bytes": 10042
 		},
 		{
 			"key": "search/es.idx.json.gz",
-			"digest": "b2c54b7074c46eca0bb8c4c4121adb52fcf881326d302f5b52b2ae2d2d5d997e",
-			"bytes": 11819
+			"digest": "f55e28309cf18fab87135cf32c271c70857fc969f20cdc4996a1b9dcc4a55b51",
+			"bytes": 11822
 		},
 		{
 			"key": "search/fr.idx.json.gz",
-			"digest": "167788a45d44ec56ef9ebf33b256d5a4989d1d120389c015f4b4666136705ea7",
-			"bytes": 12015
+			"digest": "37921dfc3d11064fee97bd2c188b8c6fb4f069a63c0c4b0b605cf7b8877145f2",
+			"bytes": 12018
 		},
 		{
 			"key": "search/ja.idx.json.gz",
-			"digest": "95ba239ed218b41e0b0b973e44f3650bcb68e734d930631fe4a1904d537793c2",
-			"bytes": 20875
+			"digest": "749dccac41495f35a17d3106fa04b81d3cbd97aa4fc6bdd309a625704f7e4f30",
+			"bytes": 20887
 		},
 		{
 			"key": "search/pt-BR.idx.json.gz",
-			"digest": "0377a7782d1fefaef05481b8cbcf773f4f8e4eb9723a724ced4483006533e92d",
-			"bytes": 11866
+			"digest": "d12d41a8d69def263678791b021fe17d4aebacfc5878c7a65fa5d7478f12318a",
+			"bytes": 11875
 		},
 		{
 			"key": "search/zh.idx.json.gz",
-			"digest": "c9d35bdd231739b8303c9ed2eaceef235504b98f642e2f01d1e731cd628aba83",
-			"bytes": 18855
+			"digest": "80965c3949cb1bc80a704e58b952576b95a1b44544e51f6cb2d4712187a4dcde",
+			"bytes": 18870
 		}
 	],
 	"counts": {
 		"pages": 8,
 		"locales": 7,
-		"objects": 92,
-		"bytes": 266395
+		"objects": 93,
+		"bytes": 268947
 	},
 	"coverage": {
 		"en": {

@@ -318,6 +318,78 @@ const CASES: readonly Case[] = [
 			),
 	},
 	{
+		name: 'every way a diagram can be asked for and not drawn as one',
+		// Each arm is a spelling of the marker that leaves the image on the page at the
+		// screenshot width, or inline beside the marker printed as text, which reads as nearly
+		// right. A branch deleted here publishes that page with nothing said, or with only the
+		// orphaned close, which names the wrong line.
+		rules: [],
+		arms: [
+			{
+				rule: 'unsupported-syntax',
+				matches: /":::diagramm" is not a directive/,
+				why: 'A misspelt name, whose contents are kept as ordinary blocks: the image becomes a screenshot-width figure that only this error stops.',
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /opens no container: directive names are lower case/,
+				why: 'A capitalised name, which is a paragraph holding the marker as text and the image inline.',
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /opens no container: attributes after a directive/,
+				why: "remark-directive's attribute syntax, which is where an author reaches to widen a figure and which this grammar does not have.",
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /opens no container: a label has to be in brackets/,
+				why: "A bare label, the form this grammar's first draft took, which remark-directive and this parser both read as a paragraph.",
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /A diagram container holds exactly one image/,
+				why: 'A diagram with nothing in it to draw.',
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /A figure container holds an image, and this one holds a diagram container/,
+				why: 'A diagram inside a figure, whose kind the outer figure used to drop without a word.',
+			},
+		],
+		run: () =>
+			page(
+				[
+					'## Section',
+					'',
+					':::diagramm[A misspelt name]',
+					'![A field diagram](scan.png)',
+					':::',
+					'',
+					':::Diagram[A capital]',
+					'![A field diagram](scan.png)',
+					':::',
+					'',
+					':::figure[An attribute]{.wide}',
+					'![A field diagram](scan.png)',
+					':::',
+					'',
+					':::diagram A bare label',
+					'![A field diagram](scan.png)',
+					':::',
+					'',
+					':::diagram[Nothing to draw]',
+					'Just words.',
+					':::',
+					'',
+					'::::figure[Outer]',
+					':::diagram[Inner]',
+					'![A field diagram](scan.png)',
+					':::',
+					'::::',
+				].join('\n'),
+			),
+	},
+	{
 		name: 'a table cell wide enough to set the height of its row',
 		rules: ['table-cell-width'],
 		arms: [

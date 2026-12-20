@@ -250,6 +250,17 @@ describe('a caption', () => {
 		expect(rawOf(lines(':::figure', '![The scan sheet](scan.png)', ':::'))).toBe(image);
 	});
 
+	test("of a diagram is the same as a figure, because the width is the page's and not the text's", () => {
+		// Markdown has no way to say how wide an image is drawn, and the raw form is read by
+		// agents and by anything that speaks CommonMark, so a diagram is written out exactly as
+		// a figure with the same caption is, and nothing about the width survives.
+		const image = `![A field diagram](${RAW_ASSET_LINK}${IMAGE})`;
+		expect(
+			rawOf(lines(':::diagram[How far the field reaches]', '![A field diagram](scan.png)', ':::')),
+		).toBe(lines(image, '', '**How far the field reaches**'));
+		expect(rawOf(lines(':::diagram', '![A field diagram](scan.png)', ':::'))).toBe(image);
+	});
+
 	test('is a paragraph of its own even with no blank line above the container', () => {
 		// The parser lets a directive interrupt a paragraph and CommonMark does not let a bold
 		// line do the same, so without the separator the caption would end the sentence.

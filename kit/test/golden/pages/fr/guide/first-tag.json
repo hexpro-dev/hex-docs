@@ -46,6 +46,23 @@
 			]
 		},
 		{
+			"type": "figure",
+			"kind": "diagram",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "Le dos d'un t\u00e9l\u00e9phone, avec la bande de l'antenne le long du bord sup\u00e9rieur et un badge pos\u00e9 contre elle",
+				"width": 672,
+				"height": 288
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "L'emplacement de l'antenne au dos du t\u00e9l\u00e9phone"
+				}
+			]
+		},
+		{
 			"type": "heading",
 			"depth": 2,
 			"id": "avant-de-commencer",
@@ -558,7 +575,7 @@
 		"translationUpdated": "2026-02-10T11:30:00Z"
 	},
 	"reading": {
-		"words": 809,
+		"words": 818,
 		"minutes": 5
 	},
 	"snippets": [

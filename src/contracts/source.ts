@@ -21,7 +21,13 @@
  * real hit.
  */
 
-import { CALLOUT_KINDS, type CalloutKind, type StatusValue } from './ast.js';
+import {
+	CALLOUT_KINDS,
+	FIGURE_KINDS,
+	type CalloutKind,
+	type FigureKind,
+	type StatusValue,
+} from './ast.js';
 import { SLUG_SEGMENT_PATTERN } from './slug.js';
 
 // ---------------------------------------------------------------------------
@@ -213,10 +219,14 @@ export function sectionNumberAnchor(number: string): string {
  * remark-directive that line is a paragraph, so every titled container in the corpus
  * would have compiled to nothing under the extension whose spelling was being cited.
  *
- * For `figure` and `table` the label is the caption, parsed as inline markdown. A
- * caption written as the container's last paragraph instead would be ambiguous with
- * the prose that follows a table, and the ambiguity would only show up as a missing
- * sentence on a published page.
+ * For `figure`, `diagram` and `table` the label is the caption, parsed as inline
+ * markdown. A caption written as the container's last paragraph instead would be
+ * ambiguous with the prose that follows a table, and the ambiguity would only show up as
+ * a missing sentence on a published page.
+ *
+ * Nothing may follow the label, and that includes remark-directive's `{...}` attributes.
+ * A line that opens with three colons and a letter and fails this pattern is not a
+ * container, and `malformedContainer` below names what is wrong with it.
  */
 export const CONTAINER_DIRECTIVE_PATTERN = /^(:{3,})([a-z][a-z0-9-]*)(?:\[([^\]]*)\])?[ \t]*$/;
 
@@ -234,12 +244,18 @@ export const LEAF_DIRECTIVE_PATTERN = /^::([a-z][a-z0-9-]*)\[([^\]]*)\][ \t]*$/;
  * silently stops being recognised in source: the AST would carry it, the schema would
  * accept it, and the only thing that would not produce it is the parser. A directive
  * whose name is not here is an error naming the name, never a silently dropped block.
+ *
+ * `diagram` is a figure kind rather than a node of its own: `:::diagram[Caption]` is
+ * `:::figure[Caption]` drawn at the reading measure. A name rather than an attribute on
+ * `figure`, because a name is the one thing this grammar already has a way to say and to
+ * refuse by name, and an attribute list would be a second grammar for one bit.
  */
 export const CONTAINER_DIRECTIVE_NAMES = [
 	...CALLOUT_KINDS,
 	'steps',
 	'step',
 	'figure',
+	...FIGURE_KINDS,
 	'table',
 ] as const;
 
@@ -338,6 +354,18 @@ export const CALLOUT_ALERT_PATTERN = new RegExp(
 export function calloutKindOf(name: string): CalloutKind | undefined {
 	const lowered = name.toLowerCase();
 	return CALLOUT_KINDS.find((kind) => kind === lowered);
+}
+
+/**
+ * The figure kind a container directive names, or `undefined` for `figure` itself and for
+ * anything else.
+ *
+ * Exact, where `calloutKindOf` folds case. That one also reads GitHub's upper-case alert
+ * marker; a container name is lower case by the pattern that matched it, and a
+ * capitalised one never reaches here.
+ */
+export function figureKindOf(name: string): FigureKind | undefined {
+	return FIGURE_KINDS.find((kind) => kind === name);
 }
 
 // ---------------------------------------------------------------------------

@@ -87,9 +87,9 @@ describe('the probe markup is the markup the renderer emits', () => {
 	const blocks = (nodes: Block[]): string =>
 		renderToStaticMarkup(createElement(Fragment, null, renderBlocks(nodes, context)));
 	const text = (value: string) => ({ type: 'text' as const, value });
-	const image = (alt: string, width: number, height: number) => ({
+	const image = (alt: string, width: number, height: number, src = 'assets/0000.png') => ({
 		type: 'image' as const,
-		src: 'assets/0000.png',
+		src,
 		alt,
 		width,
 		height,
@@ -150,6 +150,29 @@ describe('the probe markup is the markup the renderer emits', () => {
 				},
 			]),
 		).toBe(FRAGMENTS.figure);
+	});
+
+	test('a diagram drawn past the measure, and one narrower than it', () => {
+		expect(
+			blocks([
+				{
+					type: 'figure',
+					kind: 'diagram',
+					image: image('The field around a phone, drawn to scale', 1344, 640, 'assets/0001.svg'),
+					caption: [text('How far the field reaches')],
+				},
+			]),
+		).toBe(FRAGMENTS.diagram);
+		expect(
+			blocks([
+				{
+					type: 'figure',
+					kind: 'diagram',
+					image: image('A tag antenna and its chip', 480, 240, 'assets/0002.svg'),
+					caption: [text('A tag, opened')],
+				},
+			]),
+		).toBe(FRAGMENTS.narrowDiagram);
 	});
 
 	test('an identifier too wide for a phone, in a sentence and in a table cell', () => {
@@ -477,8 +500,8 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 		expect(rows[0]?.state).toBe('PASS');
 		// A literal, so a deleted probe is a failure here rather than a smaller number on the
 		// ladder, which does not fail.
-		expect(rows[0]?.examined).toBe(40);
-		expect(PROBES.length).toBe(40);
+		expect(rows[0]?.examined).toBe(43);
+		expect(PROBES.length).toBe(43);
 		expect(rows[0]?.unit).toBe('probes');
 	}, 60_000);
 
@@ -557,6 +580,52 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 					'.hx-root .hx-image {\n',
 				),
 			expect: ['An image in a paragraph'],
+		},
+		{
+			name: 'a diagram left at the figure size',
+			edit: (css) =>
+				once(
+					css,
+					"\n.hx-root .hx-figure[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));\n}\n",
+					'\n',
+				),
+			expect: ['The diagram-desktop probe', 'The diagram-rtl probe', 'The diagram-phone probe'],
+		},
+		{
+			name: 'a diagram held to its column and not to the measure',
+			// Inside the shell the article is the measure, so only the diagram rendered outside it
+			// can tell the two apart.
+			edit: (css) =>
+				once(
+					css,
+					"[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));",
+					"[data-figure='diagram'] {\n\tmax-inline-size: 100%;",
+				),
+			expect: ['The diagram-desktop probe'],
+		},
+		{
+			name: 'a diagram stretched to fill its column',
+			// The narrower diagram is the one that shows it. On a phone both already fill the
+			// column, so the phone probe has nothing to see.
+			edit: (css) =>
+				once(
+					css,
+					"[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));\n}",
+					"[data-figure='diagram'] {\n\tmax-inline-size: min(100%, var(--hx-measure, 42rem));\n\tinline-size: 100%;\n}",
+				),
+			expect: ['The diagram-desktop probe', 'The diagram-rtl probe'],
+		},
+		{
+			name: 'a figure pushed to one side by a physical margin',
+			// Centring was never measured before a figure could be narrower than its column on a
+			// desktop with room either side, which is what a diagram under the measure is.
+			edit: (css) =>
+				once(
+					css,
+					'.hx-root .hx-figure {\n\tmargin-inline: auto;',
+					'.hx-root .hx-figure {\n\tmargin-left: auto;\n\tmargin-right: 0;',
+				),
+			expect: ['The diagram-desktop probe', 'The diagram-rtl probe'],
 		},
 		{
 			name: 'a shell with no inset of its own',
@@ -1401,6 +1470,19 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 				'The partial status mark in the sides-fallback probe computes background-image none',
 				'The partial status mark in the sides-ltr probe computes background-image none',
 			],
+		},
+		{
+			name: 'a caption set to the left, which is the end of an Arabic line',
+			// A caption is left to its start, and in Arabic the start is the right. The physical
+			// keyword looks identical in six languages, and the seventh shows it only where a
+			// caption is shorter than its figure, which both diagrams' captions are.
+			edit: (css) =>
+				once(
+					css,
+					'.hx-root .hx-figure figcaption {\n\tcolor:',
+					'.hx-root .hx-figure figcaption {\n\ttext-align: left;\n\tcolor:',
+				),
+			expect: ["The diagram-rtl probe found the diagram's caption below the image true"],
 		},
 	];
 

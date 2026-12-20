@@ -185,6 +185,10 @@ export const FIXTURE_ASSETS: readonly { path: string; why: string }[] = [
 		path: 'assets/nfc-glyph.svg',
 		why: 'A vector asset with no script, no foreignObject, no external reference and no event handler, so `asset-svg-unsafe` has a passing case as well as a failing one. It is the inline image, mid sentence.',
 	},
+	{
+		path: 'assets/antenna-band.svg',
+		why: 'A diagram drawn for the reading measure, 672 pixels across, so the one figure that is not a screenshot is wider than the figure size and its kind decides how it is drawn. Vector, so it also carries the SVG obligation.',
+	},
 ];
 
 export const REJECTED_ASSETS: readonly { path: string; rule: string; why: string }[] = [

@@ -152,6 +152,16 @@ const UA_LINK = 'rgb(0, 0, 238)';
 const TOUCH = 44;
 
 /**
+ * The measure in CSS pixels, 42rem at the default root size: the widest a diagram may be
+ * drawn. A number here rather than read from the stylesheet, for the reason `MIN_INSET`
+ * gives.
+ */
+const MEASURE = 672;
+
+/** The figure size in CSS pixels, 20rem: the widest a screenshot may be drawn. */
+const FIGURE_SIZE = 320;
+
+/**
  * How far down a 390 by 900 phone viewport the first paragraph may start: 24rem, which leaves
  * most of the first screen for reading under a 64px host header, the search and Pages row and
  * a one-line title.
@@ -218,6 +228,16 @@ export const FRAGMENTS = {
 		'<p>The Scan sheet shows <img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0000.png" alt="the radio badge" width="16" height="16" loading="lazy" decoding="async"/> in its top corner.</p>',
 	figure:
 		'<figure class="hx-figure"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0000.png" alt="The Scan sheet" width="320" height="180" loading="lazy" decoding="async"/><figcaption>The Scan sheet, open</figcaption></figure>',
+	/**
+	 * Two diagrams: one drawn at twice the measure, which a display at any width scales down,
+	 * and one narrower than the measure and wider than the figure size, which is drawn at its
+	 * own size. The second is the one whose centring can be seen at all: at the measure a
+	 * diagram is as wide as the column, and both of its margins are zero whatever they say.
+	 */
+	diagram:
+		'<figure class="hx-figure" data-figure="diagram"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0001.svg" alt="The field around a phone, drawn to scale" width="1344" height="640" loading="lazy" decoding="async"/><figcaption>How far the field reaches</figcaption></figure>',
+	narrowDiagram:
+		'<figure class="hx-figure" data-figure="diagram"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0002.svg" alt="A tag antenna and its chip" width="480" height="240" loading="lazy" decoding="async"/><figcaption>A tag, opened</figcaption></figure>',
 	status:
 		'<p>Writing an NTAG424 DNA is <span class="hx-status hx-status-half" data-status="partial" role="img" aria-label="Partial"></span> on iOS 18.2.</p>',
 	longToken:
@@ -1072,6 +1092,64 @@ const MORE_STATE = `JSON.stringify({
 	body: getComputedStyle(document.querySelector('.hx-more-body')).display,
 })`;
 
+/**
+ * Every diagram on the page, measured against the column it sits in, and the screenshot
+ * beside them.
+ *
+ * Each image is given a source that loads first, at the size its attributes declare. The
+ * fragment's own source resolves to nothing on a blank page, and the ratio a reader sees is
+ * the image's own once it arrives, so a probe that measured a broken image would be reading
+ * how the engine draws a missing file. The caption's start is measured from the figure's
+ * inline start, which is its right edge in Arabic.
+ */
+const DIAGRAMS = `(async () => {
+	const images = [...document.querySelectorAll('.hx-figure .hx-image')];
+	await Promise.all(images.map((image) => {
+		const width = image.getAttribute('width');
+		const height = image.getAttribute('height');
+		image.loading = 'eager';
+		image.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '"><rect width="100%" height="100%" fill="#78716c"/></svg>');
+		return image.decode();
+	}));
+	const measure = (figure) => {
+		const image = figure.querySelector('.hx-image');
+		const caption = figure.querySelector('figcaption');
+		const column = figure.parentElement.getBoundingClientRect();
+		const box = figure.getBoundingClientRect();
+		const drawn = image.getBoundingClientRect();
+		const words = document.createRange();
+		words.selectNodeContents(caption);
+		const text = words.getBoundingClientRect();
+		const rtl = getComputedStyle(figure).direction === 'rtl';
+		return {
+			column: column.width,
+			width: box.width,
+			start: rtl ? column.right - box.right : box.left - column.left,
+			end: rtl ? box.left - column.left : column.right - box.right,
+			image: drawn.width,
+			ratio: image.clientHeight / image.clientWidth,
+			declared: Number(image.getAttribute('height')) / Number(image.getAttribute('width')),
+			below: text.top >= drawn.bottom - 0.5,
+			within: text.left >= box.left - 0.5 && text.right <= box.right + 0.5,
+			captionStart: rtl ? box.right - text.right : text.left - box.left,
+		};
+	};
+	const all = [...document.querySelectorAll('.hx-figure[data-figure="diagram"]')];
+	const screenshot = document.querySelector('.hx-article .hx-figure:not([data-figure])');
+	return JSON.stringify({
+		wide: measure(all[0]),
+		narrow: measure(all[1]),
+		bare: all[2] === undefined ? null : measure(all[2]),
+		screenshot: screenshot === null ? null : screenshot.getBoundingClientRect().width,
+	});
+})()`;
+
+/**
+ * A docs root outside the shell, in a column wider than the measure, for the one diagram
+ * the measure alone holds back: inside the shell the article is the measure already.
+ */
+const BARE_DIAGRAM = `<div class="hx-root"><div class="hx-prose" style="inline-size: 1200px">${FRAGMENTS.diagram}</div></div>`;
+
 export const PROBES = [
 	{
 		id: 'baseline',
@@ -1168,6 +1246,35 @@ export const PROBES = [
 			});
 		})()`,
 		why: "Tailwind's preflight makes every img a block in @layer base, which splits a sentence around an inline icon unless the stylesheet states the display itself.",
+	},
+	{
+		id: 'diagram-desktop',
+		host: HOST_BASE,
+		body:
+			hosted(shell({ prose: FRAGMENTS.figure + FRAGMENTS.diagram + FRAGMENTS.narrowDiagram })) +
+			BARE_DIAGRAM,
+		expression: DIAGRAMS,
+		why: 'A diagram is drawn up to the measure, centred, at its own ratio, where a figure stops at the figure size: at 20rem a diagram drawn for the column shrinks its labels to under half the body size.',
+	},
+	{
+		id: 'diagram-rtl',
+		host: HOST_BASE,
+		body: hosted(
+			shell({
+				prose: FRAGMENTS.figure + FRAGMENTS.diagram + FRAGMENTS.narrowDiagram,
+				dir: 'rtl',
+			}),
+		),
+		expression: DIAGRAMS,
+		why: 'In Arabic a diagram sits in the same place and its caption starts at the right, which is the inline start.',
+	},
+	{
+		id: 'diagram-phone',
+		host: HOST_BASE,
+		width: PHONE,
+		body: hosted(shell({ prose: FRAGMENTS.figure + FRAGMENTS.diagram + FRAGMENTS.narrowDiagram })),
+		expression: DIAGRAMS,
+		why: 'On a phone the column is narrower than the measure, so a diagram takes the whole of it.',
 	},
 	{
 		id: 'gutter-phone',
@@ -2026,6 +2133,62 @@ function layoutProblems(measured) {
 		problems.push(
 			`An image in a paragraph computes display ${image.inline} and shares a line with the text before it ${image.shared}, and an image in a figure computes ${image.figure}. ${why('image-display')}`,
 		);
+	}
+
+	for (const id of ['diagram-desktop', 'diagram-rtl', 'diagram-phone']) {
+		const drawn = read(id);
+		if (drawn === undefined) continue;
+		/** @type {string[]} */
+		const found = [];
+		const { wide, narrow, bare, screenshot } = drawn;
+		/** @param {number} value */
+		const at = (value) => `${Math.round(value * 100) / 100}px`;
+		const expected = Math.min(wide.column, MEASURE);
+		if (Math.abs(wide.width - expected) > 0.5) {
+			found.push(
+				`a diagram drawn ${at(wide.width)} wide in a ${at(wide.column)} column, where it belongs at ${at(expected)}`,
+			);
+		}
+		if (Math.abs(wide.image - wide.width) > 0.5) {
+			found.push(`its image ${at(wide.image)} wide inside a ${at(wide.width)} figure`);
+		}
+		for (const [name, figure] of [
+			['the diagram', wide],
+			['the narrower diagram', narrow],
+		]) {
+			if (Math.abs(figure.ratio - figure.declared) > 0.005) {
+				found.push(
+					`${name} drawn at a ratio of ${figure.ratio.toFixed(4)}, where its image is ${figure.declared.toFixed(4)}`,
+				);
+			}
+			if (figure.below !== true || figure.within !== true || Math.abs(figure.captionStart) > 1) {
+				found.push(
+					`${name}'s caption below the image ${figure.below}, inside the figure ${figure.within}, and ${at(figure.captionStart)} from its inline start`,
+				);
+			}
+		}
+		const narrowExpected = Math.min(narrow.column, 480);
+		if (Math.abs(narrow.width - narrowExpected) > 0.5) {
+			found.push(
+				`a diagram 480px across drawn ${at(narrow.width)} wide in a ${at(narrow.column)} column, where it belongs at its own size, ${at(narrowExpected)}`,
+			);
+		}
+		if (Math.abs(narrow.start - narrow.end) > 1) {
+			found.push(
+				`the narrower diagram ${at(narrow.start)} from the column's inline start and ${at(narrow.end)} from its end, where it is centred`,
+			);
+		}
+		if (screenshot === null || screenshot > FIGURE_SIZE + 0.5) {
+			found.push(`the screenshot beside them drawn ${screenshot}px wide, past the figure size`);
+		}
+		if (bare !== null && Math.abs(bare.width - MEASURE) > 0.5) {
+			found.push(
+				`a diagram in a ${at(bare.column)} column outside the shell drawn ${at(bare.width)} wide, past the measure`,
+			);
+		}
+		if (found.length > 0) {
+			problems.push(`The ${id} probe found ${found.join(', and ')}. ${why(id)}`);
+		}
 	}
 
 	const folded = read('more-folded');

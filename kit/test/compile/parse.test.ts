@@ -25,6 +25,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import {
 	AST_NODE_TYPES,
 	CALLOUT_KINDS,
+	FIGURE_KINDS,
 	STATUS_VALUES,
 	type Block,
 	type Heading,
@@ -1233,6 +1234,10 @@ const CONTAINER_SOURCES: Record<ContainerDirectiveName, { source: string[]; prod
 		source: [':::figure[The Scan sheet]', '![A tag](scan.png)', ':::'],
 		produces: 'figure',
 	},
+	diagram: {
+		source: [':::diagram[How far the field reaches]', '![A field diagram](scan.png)', ':::'],
+		produces: 'figure',
+	},
 	table: {
 		source: [':::table[Chip support]', '| A | B |', '| --- | --- |', '| 1 | 2 |', ':::'],
 		produces: 'table',
@@ -1302,6 +1307,37 @@ describe('container directives', () => {
 		const figure = blockOfType(blocks, 0, 'figure');
 		expect(figure.image.src).toBe('assets/abc.png');
 		expect(inlineOfType(figure.caption ?? [], 0, 'text').value).toBe('The Scan sheet, waiting');
+	});
+
+	test('a diagram is a figure of kind diagram, with the caption and image a figure takes', () => {
+		// The kind is the whole difference: the renderer draws it at the reading measure
+		// rather than the figure size. Everything else is the figure's, origins included.
+		const { blocks, problems, origins } = parseBody(
+			[':::diagram[How far the field reaches]', '![A field diagram](scan.png)', ':::'].join('\n'),
+		);
+		expect(problems).toEqual([]);
+		const figure = blockOfType(blocks, 0, 'figure');
+		expect(figure.kind).toBe('diagram');
+		expect(figure.image.alt).toBe('A field diagram');
+		expect(inlineOfType(figure.caption ?? [], 0, 'text').value).toBe('How far the field reaches');
+		expect(originOf(origins, figure)).toBe(`${FILE}:1:1`);
+		expect(originOf(origins, (figure.caption ?? [])[0] as object)).toBe(`${FILE}:1:12`);
+	});
+
+	test('a diagram needs no caption, and only a diagram carries a kind', () => {
+		// Absent rather than a default, so a figure compiled before the field existed and one
+		// compiled now are the same bytes. Three spellings of a figure that is not a diagram,
+		// and each must leave the key out entirely.
+		const bare = blockOfType(parseBody(':::diagram\n![A](scan.png)\n:::').blocks, 0, 'figure');
+		expect(bare.kind).toBe('diagram');
+		expect('caption' in bare).toBe(false);
+		for (const source of [
+			':::figure[The Scan sheet]\n![A](scan.png)\n:::',
+			':::figure\n![A](scan.png)\n:::',
+			'![A](scan.png)\n',
+		]) {
+			expect('kind' in blockOfType(parseBody(source).blocks, 0, 'figure'), source).toBe(false);
+		}
 	});
 
 	test('a paragraph holding nothing but an image is promoted to a figure', () => {
@@ -1393,6 +1429,72 @@ describe('directives that are refused', () => {
 		);
 	});
 
+	test('a diagram with no image is reported as the diagram it is', () => {
+		const { blocks, problems } = parseBody(':::diagram[A caption]\nJust words.\n:::\n');
+		expect(onlyProblem(problems).message).toBe('A diagram container holds exactly one image.');
+		expect(blocks.map((block) => block.type)).toEqual(['paragraph']);
+	});
+
+	test('a diagram holding words around its image says what it drops', () => {
+		const { problems } = parseBody(
+			':::diagram[A caption]\nBefore ![A field diagram](scan.png) after.\n:::\n',
+		);
+		expect(onlyProblem(problems).message).toBe(
+			'A diagram container holds one image, and this one holds an image with text around it.',
+		);
+	});
+
+	test('a figure container inside another is refused, in either order', () => {
+		// The outer one takes the inner one's image, so before this the inner caption and the
+		// inner kind went with no finding, and a diagram wrapped in a figure was drawn at the
+		// screenshot width. The outer container still decides what is drawn.
+		const inFigure = parseBody(
+			['::::figure[Outer]', ':::diagram[Inner]', '![A](scan.png)', ':::', '::::'].join('\n'),
+		);
+		const figure = onlyProblem(inFigure.problems);
+		expect(figure.message).toBe(
+			'A figure container holds an image, and this one holds a diagram container.',
+		);
+		expect(positionOf(figure)).toBe(`${FILE}:1:1`);
+		const outer = blockOfType(inFigure.blocks, 0, 'figure');
+		expect('kind' in outer).toBe(false);
+		expect(inlineOfType(outer.caption ?? [], 0, 'text').value).toBe('Outer');
+
+		const inDiagram = parseBody(
+			['::::diagram[Outer]', ':::figure[Inner]', '![A](scan.png)', ':::', '::::'].join('\n'),
+		);
+		expect(onlyProblem(inDiagram.problems).message).toBe(
+			'A diagram container holds an image, and this one holds a figure container.',
+		);
+		expect(blockOfType(inDiagram.blocks, 0, 'figure').kind).toBe('diagram');
+
+		// The control: a bare image inside is promoted to a figure too, and is the one shape a
+		// figure container is meant to hold, so it is not a nested container.
+		expect(parseBody(':::diagram[Outer]\n![A](scan.png)\n:::').problems).toEqual([]);
+	});
+
+	test('a misspelt container name is offered the name it was nearest, with the line corrected', () => {
+		const { blocks, problems } = parseBody(':::diagramm[A caption]\n![A](scan.png)\n:::\n');
+		const problem = onlyProblem(problems);
+		expect(problem.message).toBe('":::diagramm" is not a directive this AST major understands.');
+		expect(problem.remediation).toBe(
+			'Did you mean ":::diagram"? The container directives are note, tip, important, warning, caution, steps, step, figure, diagram and table. The contents are kept as ordinary blocks.',
+		);
+		expect(problem.suggestion).toBe(':::diagram[A caption]');
+		// Kept as ordinary blocks, so the image is a figure at the screenshot width, which the
+		// error stops from publishing rather than leaving to look nearly right.
+		expect('kind' in blockOfType(blocks, 0, 'figure')).toBe(false);
+
+		// A name nothing is near is offered nothing, rather than the nearest word.
+		const far = onlyProblem(parseBody(':::aside[Sidebar]\nBody.\n:::\n').problems);
+		expect(far.suggestion).toBeNull();
+		expect(far.remediation?.startsWith('The container directives are')).toBe(true);
+		// The width is kept: a nested container misspelt is suggested at its own width.
+		expect(onlyProblem(parseBody('::::stepps\nBody.\n::::\n').problems).suggestion).toBe(
+			'::::steps',
+		);
+	});
+
 	test('a table container with no table', () => {
 		const { blocks, problems } = parseBody(':::table[A caption]\nJust words.\n:::\n');
 		const problem = onlyProblem(problems);
@@ -1408,6 +1510,112 @@ describe('directives that are refused', () => {
 		expect(problem.message).toBe('A directive close with no container open above it.');
 		expect(positionOf(problem)).toBe(`${FILE}:3:1`);
 		expect(blocks.map((block) => block.type)).toEqual(['paragraph']);
+	});
+});
+
+/**
+ * A line that opens like a container and is not one.
+ *
+ * Each of these was a paragraph before and is a paragraph still; the only finding any of
+ * them produced was the orphaned close two lines down, which names the wrong line and not
+ * the fix. Now the opening line is named too, with the corrected line where there is one.
+ */
+describe('a container opening that opens nothing', () => {
+	const MALFORMED: [string, string, string | null][] = [
+		[':::Diagram[Caption]', 'directive names are lower case', ':::diagram[Caption]'],
+		[':::Diagrm[Caption]', 'directive names are lower case', ':::diagram[Caption]'],
+		['::::Steps', 'directive names are lower case', '::::steps'],
+		[
+			'::: diagram[Caption]',
+			'there is a space between the colons and the name',
+			':::diagram[Caption]',
+		],
+		[
+			':::diagram [Caption]',
+			'there is a space between the name and its label',
+			':::diagram[Caption]',
+		],
+		[':::diagram Caption', 'a label has to be in brackets', ':::diagram[Caption]'],
+		[
+			':::note Background scanning',
+			'a label has to be in brackets',
+			':::note[Background scanning]',
+		],
+		[':::diagram[Caption', 'its label is never closed with "]"', ':::diagram[Caption]'],
+		[
+			':::figure[Caption]{.wide}',
+			'attributes after a directive are not part of this grammar',
+			':::figure[Caption]',
+		],
+		[
+			':::diagram{width=full}',
+			'attributes after a directive are not part of this grammar',
+			':::diagram',
+		],
+		[':::diagram[Caption] and more', 'nothing may follow the label', null],
+		[
+			':::diagram[See [the guide](first-tag.md)]',
+			'a label ends at its first "]", so it cannot hold a link or a bracket',
+			null,
+		],
+		[':::figure.wide[Caption]', 'only a bracketed label may follow the name', null],
+	];
+
+	test.each(MALFORMED)('%s', (opening, reason, suggestion) => {
+		const { blocks, problems } = parseBody(`${opening}\n![A](scan.png)\n:::\n`);
+		expect(problems.map((problem) => `${positionOf(problem)} ${problem.message}`)).toEqual([
+			`${FILE}:1:1 This line opens no container: ${reason}.`,
+			`${FILE}:3:1 A directive close with no container open above it.`,
+		]);
+		const [problem] = problems as [RawFinding];
+		expect(problem.rule).toBe('unsupported-syntax');
+		expect(problem.suggestion).toBe(suggestion);
+		expect(problem.excerpt).toBe(opening);
+		if (suggestion !== null) expect(problem.remediation).toContain(`Write "${suggestion}".`);
+		// The parse is what it was: one paragraph holding the line and the image.
+		expect(blocks.map((block) => block.type)).toEqual(['paragraph']);
+	});
+
+	test('attributes on a figure are pointed at the diagram, and nowhere else', () => {
+		// The attribute an author reaches for on a figure is a width, and the width this grammar
+		// has is a different container name.
+		const figure = parseBody(':::figure[Caption]{.wide}\n![A](scan.png)\n:::\n').problems[0];
+		expect(figure?.remediation).toContain('open it as ":::diagram[...]"');
+		const note = parseBody(':::note[Title]{.wide}\nBody.\n:::\n').problems[0];
+		expect(note?.message).toBe(
+			'This line opens no container: attributes after a directive are not part of this grammar.',
+		);
+		expect(note?.remediation).not.toContain('diagram');
+	});
+
+	test('the position is the line the author typed, inside a list item too', () => {
+		const { problems } = parseBody('- Item\n\n  :::Diagram[Caption]\n  ![A](scan.png)\n');
+		expect(problems.map((problem) => `${positionOf(problem)} ${problem.message}`)).toEqual([
+			`${FILE}:3:3 This line opens no container: directive names are lower case.`,
+		]);
+		// And on a paragraph's later line, which the paragraph swallows because the line does
+		// not start a block.
+		const later = parseBody('Some text before\n:::Diagram[Caption]\n');
+		expect(later.problems.map(positionOf)).toEqual([`${FILE}:2:1`]);
+	});
+
+	test('prose, code, and a name nothing here is near, are not findings', () => {
+		for (const source of [
+			'A ratio of 3:::4 is not a directive.\n',
+			'```text\n:::Diagram[Caption]\n```\n',
+			'`:::Diagram[Caption]` in inline code.\n',
+			'::: \n',
+		]) {
+			expect(
+				parseBody(source).problems.filter((problem) => problem.message.startsWith('This line')),
+				source,
+			).toEqual([]);
+		}
+		// An unknown name in capitals is left to the close's own finding: nothing here could
+		// say what it meant.
+		expect(parseBody(':::Aside[Sidebar]\nBody.\n:::\n').problems.map((p) => p.message)).toEqual([
+			'A directive close with no container open above it.',
+		]);
 	});
 });
 
@@ -2173,6 +2381,8 @@ interface SweptDocument {
 	types: Set<string>;
 	/** Every `status` value in it, which is the one union a node type alone does not pin. */
 	statuses: Set<string>;
+	/** Every figure `kind` in it, which a node type does not pin either: a diagram is a figure. */
+	figureKinds: Set<string>;
 	includes: string[];
 	problems: RawFinding[];
 }
@@ -2266,6 +2476,7 @@ function sweepEnglishCorpus(appRoot: string): Map<string, SweptDocument> {
 		swept.set(document.file, {
 			types: collect(parsed.blocks, 'type'),
 			statuses: collect(parsed.blocks, 'value', 'status'),
+			figureKinds: collect(parsed.blocks, 'kind', 'figure'),
 			includes: parsed.includes,
 			problems: parsed.problems,
 		});
@@ -2366,6 +2577,17 @@ describe('the English corpus, parsed with the real resolvers', () => {
 			for (const value of document.statuses) produced.add(value);
 		}
 		expect([...produced].sort()).toEqual([...STATUS_VALUES].sort());
+	});
+
+	test('every figure kind is produced by real source', () => {
+		// The figure claims are satisfied by any figure, so without this a corpus edit that
+		// dropped the only diagram would leave the kind compiled from nothing but unit tests,
+		// and both golden suites drawing no diagram at all.
+		const produced = new Set<string>();
+		for (const document of swept.values()) {
+			for (const kind of document.figureKinds) produced.add(kind);
+		}
+		expect([...produced].sort()).toEqual([...FIGURE_KINDS].sort());
 	});
 
 	test('every declared include resolves and is recorded against its page', () => {

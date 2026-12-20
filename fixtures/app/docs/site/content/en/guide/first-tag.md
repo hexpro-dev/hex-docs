@@ -15,6 +15,10 @@ A first read takes about ten seconds once the tag is in your hand. Most
 of that is finding the spot on the phone where the antenna sits, which
 is further up the back than people expect.
 
+:::diagram[Where the antenna sits on the back of the phone]
+![The back of a phone with the antenna band across its top edge, and a tag held against it](../../../assets/antenna-band.svg)
+:::
+
 ## Before you start
 
 Fixture App uses the NFC reader in the phone, so there is nothing to

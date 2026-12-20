@@ -255,6 +255,7 @@ describe('the compiled corpus', () => {
 		expect([...met].sort()).toEqual([
 			':more',
 			'alert',
+			'diagram',
 			'figure',
 			'headingId',
 			'include',

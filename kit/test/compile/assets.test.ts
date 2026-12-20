@@ -234,7 +234,7 @@ describe('the fixture assets', () => {
 			swept += 1;
 		}
 		expect(swept).toBe(FIXTURE_ASSETS.length);
-		expect(swept).toBe(2);
+		expect(swept).toBe(3);
 	});
 
 	test('scan-screen.png is an untagged 160 by 200 raster', () => {

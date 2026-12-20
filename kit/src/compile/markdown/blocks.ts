@@ -50,6 +50,7 @@ import { inlineText } from '../../../../src/ast/text.js';
 import type { DocsProjectConfig } from '../../../../src/contracts/project.js';
 import {
 	CALLOUT_ALERT_PATTERN,
+	CONTAINER_DIRECTIVE_NAMES,
 	CONTAINER_DIRECTIVE_PATTERN,
 	DIRECTIVE_CLOSE_PATTERN,
 	EXPLICIT_HEADING_ID_PATTERN,
@@ -58,6 +59,7 @@ import {
 	SNIPPET_ID_PATTERN,
 	SNIPPET_INCLUDE_NAME,
 	calloutKindOf,
+	figureKindOf,
 	isContainerDirective,
 	parseFenceInfo,
 	parseHighlightLines,
@@ -78,6 +80,7 @@ import {
 	type ResolvedDestination,
 	type SourcePoint,
 } from '../types.js';
+import { editDistance } from '../distance.js';
 import { foldLines, type SourceLine } from './fold.js';
 import { parseInline } from './inline.js';
 
@@ -460,6 +463,17 @@ export function parseBlocks(lines: readonly SourceLine[], context: BlockContext)
 		const paragraphLines = lines
 			.slice(index, end)
 			.map((source) => shift(source, indentOf(source.text)));
+		for (const source of paragraphLines) {
+			const malformed = malformedContainer(source.text);
+			if (malformed === undefined) continue;
+			context.problems.push(
+				raw('unsupported-syntax', at(source.line, source.column), null, malformed.message, {
+					remediation: malformed.remediation,
+					suggestion: malformed.suggestion,
+					excerpt: source.text.trim(),
+				}),
+			);
+		}
 		const folded = foldLines(paragraphLines);
 		const paragraph: Paragraph = { type: 'paragraph', children: [] };
 		paragraph.children = inline(folded, 'paragraph', paragraph);
@@ -488,6 +502,160 @@ function promoteFigure(paragraph: Paragraph, context: BlockContext): Block {
 	const origin = context.origins.get(paragraph);
 	if (origin !== undefined) context.origins.set(figure, origin);
 	return figure;
+}
+
+/**
+ * The sentence every refusal of a container name ends with: the names there are.
+ *
+ * Built from `CONTAINER_DIRECTIVE_NAMES` rather than written out, so a figure kind or a
+ * container added to the union is in the list an author is shown the day it is accepted.
+ */
+const CONTAINER_NAMES_SENTENCE = `The container directives are ${CONTAINER_DIRECTIVE_NAMES.slice(0, -1).join(', ')} and ${CONTAINER_DIRECTIVE_NAMES[CONTAINER_DIRECTIVE_NAMES.length - 1]}.`;
+
+/**
+ * The container name a misspelt one most plausibly meant, or `undefined`.
+ *
+ * Two edits at most, and nothing for a name under four letters, where two edits reach
+ * half the list: `:::tipz` is offered `tip` and `:::aside` is offered nothing, because a
+ * suggestion that is merely the nearest word sends the author to the wrong directive.
+ */
+function nearestContainerName(name: string): string | undefined {
+	if (name.length < 4) return undefined;
+	let best: string | undefined;
+	let distance = 3;
+	for (const candidate of CONTAINER_DIRECTIVE_NAMES) {
+		const measured = editDistance(name, candidate);
+		if (measured < distance) {
+			best = candidate;
+			distance = measured;
+		}
+	}
+	return best;
+}
+
+/**
+ * A line that starts the way a container opening starts: colons, perhaps a space, a name
+ * in either case, and whatever follows it.
+ */
+const CONTAINER_LIKE = /^(:{3,})([ \t]*)([A-Za-z][A-Za-z0-9-]*)(.*)$/;
+
+export interface MalformedContainer {
+	message: string;
+	remediation: string;
+	/** The line as it should have been typed, or `null` where there is no one right answer. */
+	suggestion: string | null;
+}
+
+/**
+ * What can be wrong after the name, each with the reason a finding states and whether the
+ * corrected line is certain. It is not certain where the fix would drop words the author
+ * wrote: text after the label, a label cut short by a `]` inside it, or anything between
+ * the name and the label. Attributes are dropped without asking, because nothing reads
+ * them.
+ */
+const SHAPE_PROBLEMS = {
+	attributes: {
+		reason: 'attributes after a directive are not part of this grammar',
+		certain: true,
+	},
+	unclosed: { reason: 'its label is never closed with "]"', certain: true },
+	bracket: {
+		reason: 'a label ends at its first "]", so it cannot hold a link or a bracket',
+		certain: false,
+	},
+	trailing: { reason: 'nothing may follow the label', certain: false },
+	spaced: { reason: 'there is a space between the name and its label', certain: true },
+	bare: { reason: 'a label has to be in brackets', certain: true },
+	attached: { reason: 'only a bracketed label may follow the name', certain: false },
+} as const;
+
+type ShapeProblem = keyof typeof SHAPE_PROBLEMS;
+
+/**
+ * What is wrong with a line that opens like a container and is not one.
+ *
+ * `CONTAINER_DIRECTIVE_PATTERN` refuses such a line without a word: it is a paragraph, and
+ * the only finding it produced was the orphaned close below it, which names the wrong line
+ * and says nothing about the fix. For `:::diagram` that is worse than a hole. The misspelt
+ * forms an author actually types (`:::Diagram[...]`, `:::diagram [...]`,
+ * `:::figure[...]{.wide}`) leave the image on the page, drawn inline at its own size, with
+ * the marker printed beside it, which reads as nearly right.
+ *
+ * Read only for a line that starts with three colons and an ASCII letter and whose name,
+ * lower-cased or one or two edits away, is a container this grammar has, so prose is
+ * never a finding and a line nothing here could have meant is left to the close's own.
+ * It reports the first thing wrong, and suggests the corrected line when there is exactly
+ * one. The parse is not changed: the line stays a paragraph, as it always was, so no page
+ * that compiled before compiles to anything different now.
+ */
+export function malformedContainer(text: string): MalformedContainer | undefined {
+	const line = text.trim();
+	if (CONTAINER_DIRECTIVE_PATTERN.test(line)) return undefined;
+	const match = CONTAINER_LIKE.exec(line);
+	if (match === null) return undefined;
+	const colons = match[1] as string;
+	const gap = match[2] as string;
+	const typed = match[3] as string;
+	const rest = match[4] as string;
+	const lower = typed.toLowerCase();
+	const name = isContainerDirective(lower) ? lower : nearestContainerName(lower);
+	if (name === undefined) return undefined;
+
+	const shape = labelShape(rest);
+	const problem = shape.problem === undefined ? undefined : SHAPE_PROBLEMS[shape.problem];
+	const reason =
+		gap !== ''
+			? 'there is a space between the colons and the name'
+			: typed !== lower
+				? 'directive names are lower case'
+				: lower !== name
+					? `"${typed}" is not a container directive`
+					: problem?.reason;
+	if (reason === undefined) return undefined;
+
+	const corrected = `${colons}${name}${shape.label === undefined ? '' : `[${shape.label}]`}`;
+	const certain = (problem?.certain ?? true) && CONTAINER_DIRECTIVE_PATTERN.test(corrected);
+	const fix = certain
+		? `Write "${corrected}".`
+		: shape.problem === 'bracket'
+			? 'Write the label without it. A label cannot hold a "]", escaped or not, so a link belongs in the text beside the container.'
+			: 'Write three or more colons, a lower-case name and an optional label in brackets, with nothing after the label.';
+	const wide =
+		shape.problem === 'attributes' && name === 'figure'
+			? ` To draw a figure at the reading measure rather than the screenshot width, open it as "${colons}diagram[...]".`
+			: '';
+	return {
+		message: `This line opens no container: ${reason}.`,
+		remediation: `${fix}${wide} Until then the line is a paragraph, and a close below it is reported as one with nothing open.`,
+		suggestion: certain ? corrected : null,
+	};
+}
+
+/** What follows a container's name, read the way an author meant it. */
+function labelShape(rest: string): {
+	label: string | undefined;
+	problem: ShapeProblem | undefined;
+} {
+	if (rest === '') return { label: undefined, problem: undefined };
+	if (rest.startsWith('{')) return { label: undefined, problem: 'attributes' };
+	if (rest.startsWith('[')) {
+		const close = rest.indexOf(']');
+		if (close === -1) return { label: rest.slice(1), problem: 'unclosed' };
+		const label = rest.slice(1, close);
+		const after = rest.slice(close + 1).trim();
+		if (after === '') return { label, problem: undefined };
+		if (after.startsWith('{')) return { label, problem: 'attributes' };
+		return { label, problem: label.includes('[') ? 'bracket' : 'trailing' };
+	}
+	if (/^[ \t]/.test(rest)) {
+		const trimmed = rest.trim();
+		if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) {
+			return { label: trimmed, problem: 'bare' };
+		}
+		const inner = labelShape(trimmed);
+		return { label: inner.label, problem: inner.problem ?? 'spaced' };
+	}
+	return { label: undefined, problem: 'attached' };
 }
 
 /** The line index of the directive close at exactly `width` colons, or `undefined`. */
@@ -762,11 +930,26 @@ function directiveBlocks(
 	};
 
 	if (!isContainerDirective(name)) {
-		problem(
-			'unsupported-syntax',
-			start,
-			`":::${name}" is not a directive this AST major understands.`,
-			'The container directives are the five callout kinds plus steps, step, figure and table. The contents are kept as ordinary blocks.',
+		// The message names what was typed and nothing else, so it reads the same whether or
+		// not a suggestion follows; the near miss goes in the remediation and, as the whole
+		// corrected line, in `suggestion`, which is where an agent looks for a fix to apply.
+		const near = nearestContainerName(name);
+		const colons = /^:+/.exec(start.text)?.[0] ?? ':::';
+		context.problems.push(
+			raw(
+				'unsupported-syntax',
+				{ kind: 'file', file: context.file, line: start.line, column: start.column },
+				null,
+				`":::${name}" is not a directive this AST major understands.`,
+				{
+					remediation: `${near === undefined ? '' : `Did you mean "${colons}${near}"? `}${CONTAINER_NAMES_SENTENCE} The contents are kept as ordinary blocks.`,
+					suggestion:
+						near === undefined
+							? null
+							: `${colons}${near}${label === undefined ? '' : `[${label}]`}`,
+					excerpt: start.text.trim() === '' ? null : start.text.trim(),
+				},
+			),
 		);
 		return kept(parseBlocks(inner, context));
 	}
@@ -804,17 +987,42 @@ function directiveBlocks(
 		return kept(parseBlocks(inner, context));
 	}
 
-	if (name === 'figure') {
+	// `figure`, and every figure kind: `:::diagram` is a figure drawn at the reading measure,
+	// and holds what a figure holds. The messages name the container as typed, so a refused
+	// diagram is not reported as a figure the author never wrote.
+	const figureKind = figureKindOf(name);
+	if (name === 'figure' || figureKind !== undefined) {
 		const children = parseBlocks(inner, context);
 		const image = firstImage(children);
 		if (image === undefined) {
 			problem(
 				'unsupported-syntax',
 				start,
-				'A figure container holds exactly one image.',
+				`A ${name} container holds exactly one image.`,
 				'Put the image inside it, or use an ordinary paragraph.',
 			);
 			return kept(children);
+		}
+		// A figure container inside another. Both compile to a figure, and the outer one
+		// takes the inner one's image, so the inner caption and the inner kind vanished with
+		// no finding: a `:::diagram` wrapped in a `:::figure` was drawn at the screenshot
+		// width, which is exactly the silent fallback the marker exists to rule out. The
+		// child is recognised by the record its own container left, because a figure a
+		// container produced and one promoted from a bare image are otherwise the same node.
+		const nested = context.directives.find(
+			(record): record is ContainerRecord =>
+				record.kind === 'container' &&
+				record.node !== undefined &&
+				record.node.type === 'figure' &&
+				children.includes(record.node),
+		);
+		if (nested !== undefined) {
+			problem(
+				'unsupported-syntax',
+				start,
+				`A ${name} container holds an image, and this one holds a ${nested.name} container.`,
+				`Keep one container and remove the other. Until then the page draws the outer ${name} and drops the inner one's caption and width.`,
+			);
 		}
 		// Two ways to hold more than an image, and only the first used to be reported. A
 		// paragraph holding nothing but an image is already a `figure` by the time
@@ -834,12 +1042,15 @@ function directiveBlocks(
 				'unsupported-syntax',
 				start,
 				surrounded && children.length === 1
-					? 'A figure container holds one image, and this one holds an image with text around it.'
-					: 'A figure container holds one image and its caption, and this one holds more.',
+					? `A ${name} container holds one image, and this one holds an image with text around it.`
+					: `A ${name} container holds one image and its caption, and this one holds more.`,
 				'Move the extra text outside it. Anything else in the container is dropped, because a figure carries an image and a caption and has nowhere to put a paragraph.',
 			);
 		}
-		const figure: Figure = { type: 'figure', image };
+		const figure: Figure =
+			figureKind === undefined
+				? { type: 'figure', image }
+				: { type: 'figure', kind: figureKind, image };
 		const caption = labelFolded('caption');
 		if (caption.length > 0) figure.caption = caption;
 		return { blocks: [record(figure, start)], node: figure };

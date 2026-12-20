@@ -46,6 +46,23 @@
 			]
 		},
 		{
+			"type": "figure",
+			"kind": "diagram",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "The back of a phone with the antenna band across its top edge, and a tag held against it",
+				"width": 672,
+				"height": 288
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "Where the antenna sits on the back of the phone"
+				}
+			]
+		},
+		{
 			"type": "heading",
 			"depth": 2,
 			"id": "before-you-start",
@@ -545,7 +562,7 @@
 		"sourceUpdated": "2026-03-15T08:15:00Z"
 	},
 	"reading": {
-		"words": 723,
+		"words": 733,
 		"minutes": 4
 	},
 	"snippets": [

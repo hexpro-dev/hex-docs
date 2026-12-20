@@ -34,6 +34,7 @@ import { slugSchema } from './primitives.js';
 import {
 	CALLOUT_KINDS,
 	CODE_SCOPES,
+	FIGURE_KINDS,
 	HEADING_ID_SOURCES,
 	STATUS_VALUES,
 	type Block,
@@ -342,6 +343,7 @@ export const tableSchema = z.strictObject({
 
 export const figureSchema = z.strictObject({
 	type: z.literal('figure'),
+	kind: z.enum(FIGURE_KINDS).optional(),
 	image: imageSchema,
 	get caption() {
 		return inlineArray().optional();

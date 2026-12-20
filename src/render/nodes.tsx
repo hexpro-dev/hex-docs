@@ -340,9 +340,16 @@ function renderCallout(node: Callout, context: RenderContext, key: number): Reac
 	);
 }
 
+/**
+ * A figure, and its kind as an attribute the stylesheet selects on, the way a callout's is.
+ *
+ * Absent rather than empty for an ordinary figure, so every figure published before the
+ * field existed renders to exactly the markup it always did: React leaves an `undefined`
+ * attribute out, and an empty string would have written `data-figure=""` into each one.
+ */
 function renderFigure(node: Figure, context: RenderContext, key: number): ReactNode {
 	return (
-		<figure key={key} className="hx-figure">
+		<figure key={key} className="hx-figure" data-figure={node.kind}>
 			{renderImage(node.image, context, 0)}
 			{node.caption === undefined ? null : (
 				<figcaption>{renderInline(node.caption, context)}</figcaption>

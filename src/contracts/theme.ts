@@ -194,7 +194,7 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
 		fallback: '42rem',
 		// Not the site's shell width. A documentation column wants roughly 72
 		// characters whatever the surrounding layout allows.
-		role: 'The reading column. Roughly 72 characters.',
+		role: 'The reading column, roughly 72 characters, and the widest a diagram is drawn.',
 	},
 	{
 		name: 'figure-size',
@@ -202,7 +202,7 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
 		// Sized for an iPhone screenshot: 20rem is about three quarters of the phone's own
 		// width, and a full screen at that width fits a laptop window with room to spare.
 		fallback: '20rem',
-		role: 'The widest a figure is drawn. One width for every figure keeps screenshots at one scale.',
+		role: 'The widest a figure is drawn, a diagram excepted. One width for every figure keeps screenshots at one scale.',
 	},
 	{ name: 'tree-size', host: null, fallback: '16rem', role: 'Sidebar width.' },
 	{ name: 'toc-size', host: null, fallback: '14rem', role: 'Table of contents width.' },

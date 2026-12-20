@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { CALLOUT_KINDS, STATUS_VALUES } from '../../src/contracts/ast.js';
+import { CALLOUT_KINDS, FIGURE_KINDS, STATUS_VALUES } from '../../src/contracts/ast.js';
 import { BANNED_CHARACTERS } from '../../src/contracts/lint.js';
 import { SLUG_SEGMENT_PATTERN } from '../../src/contracts/slug.js';
 import {
@@ -18,6 +18,7 @@ import {
 	SNIPPET_INCLUDE_NAME,
 	STATUS_GLYPHS,
 	calloutKindOf,
+	figureKindOf,
 	isContainerDirective,
 	parseFenceInfo,
 	parseHighlightLines,
@@ -228,6 +229,24 @@ describe('directives', () => {
 		expect(CONTAINER_DIRECTIVE_NAMES).toContain('step');
 		expect(CONTAINER_DIRECTIVE_NAMES).toContain('figure');
 		expect(CONTAINER_DIRECTIVE_NAMES).toContain('table');
+	});
+
+	test('every figure kind is a container name, and reads back as its kind', () => {
+		// `:::diagram` is the spelling of a figure kind, derived from the list the AST declares,
+		// so a kind added there is a directive the parser accepts without a second edit.
+		for (const kind of FIGURE_KINDS) {
+			expect(isContainerDirective(kind)).toBe(true);
+			expect(figureKindOf(kind)).toBe(kind);
+		}
+		expect(figureKindOf('figure')).toBeUndefined();
+		expect(figureKindOf('Diagram')).toBeUndefined();
+		expect(figureKindOf('note')).toBeUndefined();
+	});
+
+	test('a container label is followed by nothing, attributes included', () => {
+		expect(CONTAINER_DIRECTIVE_PATTERN.test(':::diagram[How far the field reaches]')).toBe(true);
+		expect(CONTAINER_DIRECTIVE_PATTERN.test(':::figure[Caption]{.wide}')).toBe(false);
+		expect(CONTAINER_DIRECTIVE_PATTERN.test(':::figure{width=full}')).toBe(false);
 	});
 
 	test('an unknown container name is refused rather than dropped', () => {

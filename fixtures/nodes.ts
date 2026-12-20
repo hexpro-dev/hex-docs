@@ -226,6 +226,13 @@ export const NODE_CLAIMS: readonly NodeClaim[] = [
 	},
 	{
 		type: 'figure',
+		variant: 'a diagram, drawn at the reading measure',
+		file: 'content/en/guide/first-tag.md',
+		pattern: /^:::diagram\[Where the antenna sits on the back of the phone\]$/m,
+		why: 'The one figure kind. It compiles to a figure carrying `kind`, which is the only thing that draws it at the measure rather than the figure size, on the same page as a screenshot figure, so the two are goldened side by side.',
+	},
+	{
+		type: 'figure',
 		variant: 'bare standalone image, no caption',
 		file: 'content/en/guide/first-tag.md',
 		pattern: /^!\[A completed read listing three NDEF records\]/m,
@@ -443,7 +450,11 @@ export const REQUIRED_VARIANTS: Record<AstNodeType, readonly string[]> = {
 	],
 	table: ['no alignment, no caption', 'alignment and a caption'],
 	tableCell: [''],
-	figure: ['with a caption', 'bare standalone image, no caption'],
+	figure: [
+		'with a caption',
+		'a diagram, drawn at the reading measure',
+		'bare standalone image, no caption',
+	],
 	thematicBreak: [''],
 	steps: [''],
 	step: [''],

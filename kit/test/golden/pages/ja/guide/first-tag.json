@@ -46,6 +46,23 @@
 			]
 		},
 		{
+			"type": "figure",
+			"kind": "diagram",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "\u4e0a\u7aef\u306b\u30a2\u30f3\u30c6\u30ca\u306e\u5e2f\u304c\u3042\u308b\u7aef\u672b\u306e\u80cc\u9762\u3068\u3001\u305d\u3053\u306b\u5f53\u3066\u305f\u30bf\u30b0",
+				"width": 672,
+				"height": 288
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "\u7aef\u672b\u80cc\u9762\u306e\u30a2\u30f3\u30c6\u30ca\u306e\u4f4d\u7f6e"
+				}
+			]
+		},
+		{
 			"type": "heading",
 			"depth": 2,
 			"id": "\u59cb\u3081\u308b\u524d\u306b",
@@ -558,7 +575,7 @@
 		"translationUpdated": "2026-02-10T11:30:00Z"
 	},
 	"reading": {
-		"words": 1624,
+		"words": 1636,
 		"minutes": 9
 	},
 	"snippets": [
