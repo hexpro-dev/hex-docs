@@ -20,7 +20,14 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, test } from 'vitest';
 
-import { CALLOUT_KINDS, CODE_SCOPES, STATUS_VALUES } from '../../../src/contracts/ast.js';
+import {
+	CALLOUT_KINDS,
+	CODE_SCOPES,
+	FIGURE_PLACEMENT,
+	POSITIONED_FIGURE_KINDS,
+	STATUS_VALUES,
+	WRAPPING_BLOCK_TYPES,
+} from '../../../src/contracts/ast.js';
 import {
 	PALETTE,
 	PALETTE_NAMES,
@@ -28,8 +35,17 @@ import {
 	paletteValue,
 	scopeClass,
 } from '../../../src/contracts/palette.js';
+import { LOCALES } from '../../../src/contracts/locales.js';
 import { THEME_TOKENS, tokenName, tokenValue } from '../../../src/contracts/theme.js';
-import { STYLESHEET_PATH, emitStylesheet, t } from '../../src/theme/stylesheet.js';
+import {
+	POSITIONED_MIN_COLUMN,
+	SCRIPT_TYPE,
+	STYLESHEET_PATH,
+	WRAPPING_BLOCK_SELECTORS,
+	emitStylesheet,
+	positionedRules,
+	t,
+} from '../../src/theme/stylesheet.js';
 import { emitAll, emitStylesheetFile } from '../../src/contracts/emit-json-schemas.js';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -524,11 +540,31 @@ describe('the rules a generator cannot enforce', () => {
 			.map((match) => (match[1] as string).trim())
 			.filter((selector) => selector !== '' && !selector.startsWith('@'));
 		expect(selectors.length).toBeGreaterThan(40);
+		// A list is split at its own commas only, not at those inside `:is()` or `:not()`: the
+		// figures beside the text are selected with both, and every part of `:is(a, b)` after
+		// the first starts with an attribute, not with the root, though the whole is scoped.
+		const parts = (selector: string): string[] => {
+			const found: string[] = [];
+			let depth = 0;
+			let start = 0;
+			for (let index = 0; index < selector.length; index += 1) {
+				const character = selector[index];
+				if (character === '(') depth += 1;
+				else if (character === ')') depth -= 1;
+				else if (character === ',' && depth === 0) {
+					found.push(selector.slice(start, index));
+					start = index + 1;
+				}
+			}
+			return [...found, selector.slice(start)];
+		};
+		expect(parts(".hx-root a:is([x='1'], [x='2']), .hx-root b:not(p, .y)")).toHaveLength(2);
 		const unscoped = selectors.filter(
-			(selector) =>
-				!selector.split(',').every((part) => /^\s*\.hx-(root|search)\b/.test(part.trim())),
+			(selector) => !parts(selector).every((part) => /^\s*\.hx-(root|search)\b/.test(part.trim())),
 		);
 		expect(unscoped).toEqual([]);
+		// And a list split only at its own commas still finds a part that is not scoped.
+		expect(parts('.hx-root a, b').every((part) => /^\s*\.hx-root\b/.test(part.trim()))).toBe(false);
 	});
 
 	test('the isolation that keeps an identifier readable inside Arabic prose is present', () => {
@@ -656,6 +692,114 @@ describe('the layout a host cannot take away', () => {
 		for (const declaration of ['display: none', 'margin: 0', 'padding: 0', 'border: 0']) {
 			expect(disclosures).toContain(declaration);
 		}
+	});
+});
+
+describe('the type each script is set in', () => {
+	test('the :lang() rules are written from the table the wrap estimate reads', () => {
+		// `figure-wrap-length` multiplies these to know how tall a line is, so a line height
+		// changed in the stylesheet and not in the estimate would make every warning wrong by
+		// the same factor with nothing failing.
+		expect(SCRIPT_TYPE.latin).toEqual({
+			locales: ['en', 'es', 'fr', 'pt-BR'],
+			lineHeight: THEME_TOKENS.find((token) => token.name === 'leading')?.fallback,
+			fontSize: THEME_TOKENS.find((token) => token.name === 'font-size')?.fallback,
+		});
+		expect(rule('.hx-root:lang(ja),\n.hx-root:lang(zh)')).toContain(
+			`line-height: ${SCRIPT_TYPE.cjk.lineHeight};`,
+		);
+		const arabic = rule('.hx-root:lang(ar)');
+		expect(arabic).toContain(`line-height: ${SCRIPT_TYPE.arabic.lineHeight};`);
+		expect(arabic).toContain(`font-size: ${SCRIPT_TYPE.arabic.fontSize};`);
+		// Every locale is set in exactly one script.
+		const all = Object.values(SCRIPT_TYPE).flatMap((type) => [...type.locales]);
+		expect([...all].sort()).toEqual([...LOCALES].sort());
+	});
+});
+
+describe('figures beside the text', () => {
+	// What the rules say and where each list in them comes from. Where they put a figure on a
+	// page, at what width they stop, and that a print shows none, is `scripts/check-paint.mjs`.
+	const POSITIONED =
+		".hx-root .hx-prose > .hx-figure:is([data-figure='figure-start'], [data-figure='figure-end'], [data-figure='cutout-end'])";
+
+	test('every figure beside the text is capped at the float size, through its chain', () => {
+		expect(t('float-size')).toBe('var(--hx-float-size, 16rem)');
+		expect(rule(POSITIONED)).toBe('\tmax-inline-size: min(100%, var(--hx-float-size, 16rem));');
+		expect(rule(".hx-root .hx-prose > .hx-figure[data-figure='cutout-end'] > .hx-image")).toContain(
+			'border: 0',
+		);
+	});
+
+	test('the selectors are built from the contract, so a fourth kind arrives in every rule it belongs in', () => {
+		const placement = {
+			...FIGURE_PLACEMENT,
+			'cutout-start': { side: 'start', wrap: 'outline' },
+		} as const;
+		const kinds = [...POSITIONED_FIGURE_KINDS, 'cutout-start'];
+		const css = positionedRules(kinds, placement);
+		const all =
+			":is([data-figure='figure-start'], [data-figure='figure-end'], [data-figure='cutout-end'], [data-figure='cutout-start'])";
+		// The cap, the float and the print block.
+		expect(css.split(`.hx-root .hx-prose > .hx-figure${all} {`)).toHaveLength(4);
+		// The start side, and the list rule beside it, in the floating block and in print.
+		expect(css).toContain(
+			".hx-root .hx-prose > .hx-figure:is([data-figure='figure-start'], [data-figure='cutout-start']) {\n\t\tfloat: inline-start;",
+		);
+		expect(
+			css.split(
+				".hx-root .hx-prose > .hx-figure:is([data-figure='figure-start'], [data-figure='cutout-start']) ~ .hx-list {",
+			),
+		).toHaveLength(3);
+		// The unframed image and the shape margin.
+		expect(css).toContain(
+			".hx-root .hx-prose > .hx-figure:is([data-figure='cutout-end'], [data-figure='cutout-start']) > .hx-image {",
+		);
+		expect(css).toContain(
+			".hx-root .hx-prose > .hx-figure:is([data-figure='cutout-end'], [data-figure='cutout-start']) {\n\t\tmargin-inline: 1rem 0;\n\t\tshape-margin: 1rem;",
+		);
+		// And the defaults are the contract itself.
+		expect(positionedRules()).toBe(
+			positionedRules(POSITIONED_FIGURE_KINDS, FIGURE_PLACEMENT, WRAPPING_BLOCK_TYPES),
+		);
+		expect(CSS).toContain(positionedRules());
+	});
+
+	test('the clearing selector is the blocks that wrap, from the same list the lint reads', () => {
+		const wraps = WRAPPING_BLOCK_TYPES.map((type) => WRAPPING_BLOCK_SELECTORS[type]).join(', ');
+		expect(wraps).toBe('p, .hx-list');
+		expect(rule(`.hx-root .hx-prose[data-positioned] > :not(${wraps})`)).toBe('\tclear: both;');
+		expect(positionedRules(POSITIONED_FIGURE_KINDS, FIGURE_PLACEMENT, ['paragraph'])).toContain(
+			'.hx-root .hx-prose[data-positioned] > :not(p) {',
+		);
+		expect(rule('.hx-root .hx-prose[data-positioned]::after')).toContain('clear: both');
+		expect(rule('.hx-root .hx-prose[data-positioned]')).toBe(
+			'\tcontainer: hx-prose / inline-size;',
+		);
+	});
+
+	test('the floats are in one flat container block, and the print block follows it', () => {
+		const container = CSS.indexOf(
+			`\n@container hx-prose (min-width: ${POSITIONED_MIN_COLUMN}) {\n`,
+		);
+		expect(POSITIONED_MIN_COLUMN).toBe('40rem');
+		expect(container).toBeGreaterThan(0);
+		expect(CSS.split('@container').length).toBe(2);
+		const block = CSS.slice(container, CSS.indexOf('\n}\n', container));
+		// Flat: nothing inside it opens another at-rule.
+		expect(block.slice(block.indexOf('{')).includes('@')).toBe(false);
+		expect(block).toContain('float: inline-end;');
+		expect(block).toContain('float: inline-start;');
+		expect(block).toContain('display: flow-root;');
+		const print = CSS.indexOf('\n@media print {\n', container);
+		expect(print).toBeGreaterThan(container);
+		const printed = CSS.slice(print, CSS.indexOf('\n}\n', print));
+		expect(printed.slice(printed.indexOf('{')).includes('@')).toBe(false);
+		expect(printed).toContain(`${POSITIONED} {\n\t\tfloat: none;`);
+		expect(printed).toContain('break-inside: avoid;');
+		// No float is physical, and no float is outside the container block.
+		expect(CSS).not.toMatch(/float: (left|right)/);
+		expect(CSS.slice(0, container)).not.toContain('float:');
 	});
 });
 

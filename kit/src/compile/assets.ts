@@ -37,10 +37,13 @@
  * which is `null` for the reason `ProbedAsset.lqip` gives.
  */
 
+import { inflateSync } from 'node:zlib';
+
+import { OUTLINE_BANDS } from '../../../src/contracts/ast.js';
 import type { AssetExtension, ColourProbe } from '../../../src/contracts/manifest.js';
 import type { LintRuleId } from '../../../src/contracts/lint.js';
 import { svgFileProblems } from './svg.js';
-import type { AssetProbe } from './types.js';
+import type { AssetProbe, OutlineTrace } from './types.js';
 
 // ---------------------------------------------------------------------------
 // Byte readers
@@ -974,4 +977,276 @@ export function probeAsset(bytes: Uint8Array, path: string): AssetProbe {
 			lqip: null,
 		},
 	};
+}
+
+// ---------------------------------------------------------------------------
+// A cutout's outline
+// ---------------------------------------------------------------------------
+
+/**
+ * The widest or tallest image a cutout is traced from.
+ *
+ * A figure beside the text is drawn at most 16rem wide, 256 CSS pixels, so 768 is the
+ * largest export a 3x display gains anything from. The cap is three times that again and
+ * is what bounds the memory one decode can take: an image declaring 2048 by 2048 RGBA at
+ * 16 bits inflates to 32 MiB, and one declaring sixty thousand pixels a side would ask for
+ * more than the machine has.
+ */
+const OUTLINE_MAX_SIDE = 2048;
+
+/** Channels per pixel for each PNG colour type, and the bit depths the specification allows. */
+const PNG_COLOUR_TYPES: Record<number, { channels: number; depths: readonly number[] }> = {
+	0: { channels: 1, depths: [1, 2, 4, 8, 16] },
+	2: { channels: 3, depths: [8, 16] },
+	3: { channels: 1, depths: [1, 2, 4, 8] },
+	4: { channels: 2, depths: [8, 16] },
+	6: { channels: 4, depths: [8, 16] },
+};
+
+/** What `traceOutline` says when an image has no outline to read. */
+const OUTLINE_REFUSALS = {
+	jpg: 'is a JPEG, which has no transparency',
+	webp: "is a WebP, and a cutout's outline is read from PNG pixels only",
+	avif: "is an AVIF, and a cutout's outline is read from PNG pixels only",
+	svg: "is an SVG, and a cutout's outline is read from PNG pixels only",
+	unknown: 'is not an image a bundle can carry',
+	interlaced: 'is an interlaced PNG',
+	opaque: 'is a PNG with no alpha channel and no transparent colour',
+	solid: 'is a PNG with no pixel below half opacity, so its outline would be its rectangle',
+	empty: 'is a PNG with no pixel at or above half opacity, so there is nothing to wrap',
+	data: 'has image data that does not match its header',
+} as const;
+
+function outlineRefusal(reason: string): OutlineTrace {
+	return { ok: false, reason };
+}
+
+/** The Paeth predictor, PNG specification section 9.4, in its own order of tests. */
+function paeth(left: number, up: number, upLeft: number): number {
+	const estimate = left + up - upLeft;
+	const toLeft = Math.abs(estimate - left);
+	const toUp = Math.abs(estimate - up);
+	const toUpLeft = Math.abs(estimate - upLeft);
+	if (toLeft <= toUp && toLeft <= toUpLeft) return left;
+	return toUp <= toUpLeft ? up : upLeft;
+}
+
+/**
+ * The outline of a cutout's picture, read from the opacity of its pixels, or the reason it
+ * has none.
+ *
+ * The text beside a cutout follows this outline, so it is decided here, once, from the
+ * bytes the bundle publishes, and lands in the page as numbers a test can read. The
+ * alternative, `shape-outside: url(...)` pointing the browser at the image, depends on
+ * which element carries it: Chrome sizes the shape to the drawn image on an `img` and to
+ * the file's natural size on anything else, so text ran over a fob drawn at 256px from a
+ * 400px file. It also needs the image fetched same-origin or with CORS before the text can
+ * wrap, and re-wraps the paragraph when it arrives.
+ *
+ * Integer arithmetic over `node:zlib` alone, so identical bytes give an identical outline
+ * on every machine and the page that carries it is byte reproducible. PNG only: every
+ * other format a bundle carries is either opaque (JPEG) or would need a decoder this
+ * toolchain does not have (WebP, AVIF), and an SVG's outline is its geometry, not pixels.
+ *
+ * A pixel counts as drawn at half opacity or more. Each of the `OUTLINE_BANDS` horizontal
+ * bands records its first and last drawn column, in thousandths of the width, rounded
+ * outwards so the outline never cuts into the picture. A row on the seam between two bands
+ * counts in both for the same reason. Empty bands above and below are trimmed into `from`;
+ * an empty band between two drawn ones takes the union of its neighbours, so text cannot
+ * slip into a gap between two parts of one object.
+ */
+export function traceOutline(bytes: Uint8Array): OutlineTrace {
+	const ext = sniffExtension(bytes);
+	if (ext === undefined) return outlineRefusal(OUTLINE_REFUSALS.unknown);
+	if (ext !== 'png') return outlineRefusal(OUTLINE_REFUSALS[ext]);
+
+	if (bytes.length < 33 || tag(bytes, 12, 4) !== 'IHDR') {
+		return outlineRefusal(OUTLINE_REFUSALS.data);
+	}
+	const view = viewOf(bytes);
+	const width = view.getUint32(16, false);
+	const height = view.getUint32(20, false);
+	const depth = bytes[24] as number;
+	const colourType = bytes[25] as number;
+	const interlace = bytes[28] as number;
+	const format = PNG_COLOUR_TYPES[colourType];
+	if (format === undefined || !format.depths.includes(depth) || width < 1 || height < 1) {
+		return outlineRefusal(OUTLINE_REFUSALS.data);
+	}
+	if (interlace !== 0) return outlineRefusal(OUTLINE_REFUSALS.interlaced);
+	if (width > OUTLINE_MAX_SIDE || height > OUTLINE_MAX_SIDE) {
+		return outlineRefusal(
+			`is ${width} by ${height} pixels, and a cutout is traced from an image at most ${OUTLINE_MAX_SIDE} pixels on each side`,
+		);
+	}
+
+	// Every chunk, not only those before the image data as `pngChunks` reads: the pixels are
+	// what this needs, and an encoder may split them across any number of IDAT chunks.
+	const data: Uint8Array[] = [];
+	let transparency: Uint8Array | undefined;
+	for (let at = 8; at + 8 <= bytes.length;) {
+		const length = view.getUint32(at, false);
+		const type = tag(bytes, at + 4, 4);
+		const start = at + 8;
+		const body = bytes.subarray(start, Math.min(start + length, bytes.length));
+		if (type === 'IDAT') data.push(body);
+		else if (type === 'tRNS') transparency = body;
+		else if (type === 'IEND') break;
+		// Four more for the CRC after the data.
+		at = start + length + 4;
+	}
+	const hasAlpha = colourType === 4 || colourType === 6;
+	if (!hasAlpha && transparency === undefined) return outlineRefusal(OUTLINE_REFUSALS.opaque);
+
+	const channels = format.channels;
+	const rowBytes = Math.ceil((width * channels * depth) / 8);
+	const expected = height * (1 + rowBytes);
+	let raw: Buffer;
+	try {
+		raw = inflateSync(Buffer.concat(data), { maxOutputLength: expected });
+	} catch {
+		return outlineRefusal(OUTLINE_REFUSALS.data);
+	}
+	if (raw.length !== expected) return outlineRefusal(OUTLINE_REFUSALS.data);
+
+	// Bytes per complete pixel, at least one: the distance a filter reaches back.
+	const step = Math.max(1, (channels * depth) / 8);
+	const previous = new Uint8Array(rowBytes);
+	const row = new Uint8Array(rowBytes);
+	/** Reads one sample of `bits` bits at sample index `index` of the current row. */
+	const sample = (index: number): number => {
+		if (depth === 16) return ((row[index * 2] as number) << 8) | (row[index * 2 + 1] as number);
+		if (depth === 8) return row[index] as number;
+		const bit = index * depth;
+		const byte = row[bit >> 3] as number;
+		return (byte >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
+	};
+	// The transparent colour of a grey or RGB image: one 16-bit sample per channel, compared
+	// with the samples as they are, at the image's own depth.
+	if (
+		(colourType === 0 && transparency !== undefined && transparency.length < 2) ||
+		(colourType === 2 && transparency !== undefined && transparency.length < 6)
+	) {
+		return outlineRefusal(OUTLINE_REFUSALS.data);
+	}
+	const keyed = transparency === undefined ? undefined : viewOf(transparency);
+	const key =
+		keyed === undefined
+			? []
+			: colourType === 0
+				? [keyed.getUint16(0, false)]
+				: colourType === 2
+					? [0, 2, 4].map((offset) => keyed.getUint16(offset, false))
+					: [];
+	/** Whether the pixel at column `x` of the current row is at half opacity or more. */
+	const drawn = (x: number): boolean => {
+		switch (colourType) {
+			case 6:
+				return depth === 8 ? (row[x * 4 + 3] as number) >= 128 : (row[x * 8 + 6] as number) >= 128;
+			case 4:
+				return depth === 8 ? (row[x * 2 + 1] as number) >= 128 : (row[x * 4 + 2] as number) >= 128;
+			case 3: {
+				const index = sample(x);
+				const alpha =
+					transparency !== undefined && index < transparency.length
+						? (transparency[index] as number)
+						: 255;
+				return alpha >= 128;
+			}
+			case 0:
+				return sample(x) !== key[0];
+			default:
+				return (
+					sample(x * 3) !== key[0] || sample(x * 3 + 1) !== key[1] || sample(x * 3 + 2) !== key[2]
+				);
+		}
+	};
+
+	const first = new Array<number>(OUTLINE_BANDS).fill(Number.POSITIVE_INFINITY);
+	const last = new Array<number>(OUTLINE_BANDS).fill(-1);
+	let clear = false;
+	let any = false;
+	for (let y = 0; y < height; y += 1) {
+		const offset = y * (rowBytes + 1);
+		const filter = raw[offset] as number;
+		for (let index = 0; index < rowBytes; index += 1) {
+			const value = raw[offset + 1 + index] as number;
+			const left = index >= step ? (row[index - step] as number) : 0;
+			const up = previous[index] as number;
+			const upLeft = index >= step ? (previous[index - step] as number) : 0;
+			let predicted: number;
+			switch (filter) {
+				case 0:
+					predicted = 0;
+					break;
+				case 1:
+					predicted = left;
+					break;
+				case 2:
+					predicted = up;
+					break;
+				case 3:
+					predicted = (left + up) >> 1;
+					break;
+				case 4:
+					predicted = paeth(left, up, upLeft);
+					break;
+				default:
+					return outlineRefusal(OUTLINE_REFUSALS.data);
+			}
+			row[index] = (value + predicted) & 0xff;
+		}
+		previous.set(row);
+
+		let low = -1;
+		let high = -1;
+		for (let x = 0; x < width; x += 1) {
+			if (drawn(x)) {
+				if (low === -1) low = x;
+				high = x;
+			} else {
+				clear = true;
+			}
+		}
+		if (low === -1) continue;
+		any = true;
+		const top = Math.floor((y * OUTLINE_BANDS) / height);
+		const bottom = Math.floor(((y + 1) * OUTLINE_BANDS - 1) / height);
+		for (let band = top; band <= bottom; band += 1) {
+			if (low < (first[band] as number)) first[band] = low;
+			if (high > (last[band] as number)) last[band] = high;
+		}
+	}
+	if (!any) return outlineRefusal(OUTLINE_REFUSALS.empty);
+	if (!clear) return outlineRefusal(OUTLINE_REFUSALS.solid);
+
+	const traced: ([number, number] | undefined)[] = first.map((low, band) =>
+		(last[band] as number) === -1
+			? undefined
+			: [
+					Math.floor((low * 1000) / width),
+					Math.ceil((((last[band] as number) + 1) * 1000) / width),
+				],
+	);
+	const from = traced.findIndex((band) => band !== undefined);
+	let to = traced.length - 1;
+	while (traced[to] === undefined) to -= 1;
+	const bands: [number, number][] = [];
+	for (let band = from; band <= to; band += 1) {
+		const own = traced[band];
+		if (own !== undefined) {
+			bands.push(own);
+			continue;
+		}
+		// Between two drawn bands, both of which exist because the ends were trimmed to drawn
+		// ones: the union of the nearest above and the nearest below.
+		let above = band - 1;
+		while (traced[above] === undefined) above -= 1;
+		let below = band + 1;
+		while (traced[below] === undefined) below += 1;
+		const [aboveStart, aboveEnd] = traced[above] as [number, number];
+		const [belowStart, belowEnd] = traced[below] as [number, number];
+		bands.push([Math.min(aboveStart, belowStart), Math.max(aboveEnd, belowEnd)]);
+	}
+	return { ok: true, outline: { from, bands } };
 }

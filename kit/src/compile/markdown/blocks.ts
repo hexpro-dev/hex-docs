@@ -32,6 +32,8 @@ import {
 	type Callout,
 	type Code,
 	type Figure,
+	type FigureKind,
+	type FigureOutline,
 	type Heading,
 	type HeadingDepth,
 	type HeadingIdSource,
@@ -45,7 +47,10 @@ import {
 	type Table,
 	type TableAlign,
 	type TableCell,
+	FIGURE_PLACEMENT,
+	isPositionedFigureKind,
 } from '../../../../src/contracts/ast.js';
+import { directionOf, isLocale, type Direction } from '../../../../src/contracts/locales.js';
 import { inlineText } from '../../../../src/ast/text.js';
 import type { DocsProjectConfig } from '../../../../src/contracts/project.js';
 import {
@@ -61,6 +66,7 @@ import {
 	calloutKindOf,
 	figureKindOf,
 	isContainerDirective,
+	misplacedFigureName,
 	parseFenceInfo,
 	parseHighlightLines,
 	sectionNumberAnchor,
@@ -107,6 +113,17 @@ export interface BlockContext {
 	directives: DirectiveRecord[];
 	/** Guards against a snippet that includes itself, directly or through another. */
 	includeDepth: number;
+	/**
+	 * What the blocks being parsed sit inside, as a finding names it (`a warning callout`, `a
+	 * step`, `a list item`, `a quotation`), or `undefined` at the top level of a page.
+	 *
+	 * A figure beside the text floats beside the paragraphs that follow it in the page's own
+	 * column, so inside anything else it has no text to sit beside and is refused. The
+	 * stylesheet only floats a figure that is a direct child of the prose column, so what this
+	 * refuses would otherwise compile to a centred figure the author did not ask for, with
+	 * nothing saying why. Required rather than optional, so a new recursion has to decide.
+	 */
+	within: string | undefined;
 }
 
 /** Where a line's text starts, which is what a directive record points at. */
@@ -683,7 +700,7 @@ export function malformedContainer(text: string): MalformedContainer | undefined
 				: 'Write three or more colons, a lower-case name and an optional label in brackets, with nothing after the label.';
 	const wide =
 		shape.problem === 'attributes' && name === 'figure'
-			? ` To draw a figure at the reading measure rather than the screenshot width, open it as "${opening}diagram[...]".`
+			? ` To draw a figure at the reading measure rather than the screenshot width, open it as "${opening}diagram[...]"; to put it beside the text, open it as "${opening}figure-start[...]" or "${opening}figure-end[...]".`
 			: '';
 	return {
 		message: `This line opens no container: ${reason}.`,
@@ -992,12 +1009,12 @@ function quoteBlock(
 		if (kind !== undefined) {
 			const callout: Callout = { type: 'callout', kind, children: [] };
 			context.directives.push({ kind: 'alert', at: pointPastIndent(first), node: callout });
-			callout.children = parseBlocks(inner.slice(1), context);
+			callout.children = parseBlocks(inner.slice(1), { ...context, within: `a ${kind} callout` });
 			return helpers.record(callout, start);
 		}
 	}
 	const quote: Blockquote = { type: 'blockquote', children: [] };
-	quote.children = parseBlocks(inner, context);
+	quote.children = parseBlocks(inner, { ...context, within: 'a quotation' });
 	return helpers.record(quote, start);
 }
 
@@ -1023,8 +1040,21 @@ function directiveBlocks(
 		// The message names what was typed and nothing else, so it reads the same whether or
 		// not a suggestion follows; the near miss goes in the remediation and, as the whole
 		// corrected line, in `suggestion`, which is where an agent looks for a fix to apply.
-		const near = nearestContainerName(name);
+		// A name for placing a figure is read before the near misses, because `figure-right`
+		// means `figure-end` or `figure-start` by the page's direction and no edit distance
+		// knows which.
 		const colons = /^:+/.exec(start.text)?.[0] ?? ':::';
+		const misplaced = misplacedFigureName(name, directionOfFile(context.file), {
+			colons,
+			label,
+		});
+		const near = misplaced === undefined ? nearestContainerName(name) : undefined;
+		const lead =
+			misplaced !== undefined
+				? `${misplaced.reason} `
+				: near === undefined
+					? ''
+					: `Did you mean "${colons}${near}"? `;
 		context.problems.push(
 			raw(
 				'unsupported-syntax',
@@ -1032,11 +1062,13 @@ function directiveBlocks(
 				null,
 				`":::${name}" is not a directive this AST major understands.`,
 				{
-					remediation: `${near === undefined ? '' : `Did you mean "${colons}${near}"? `}${CONTAINER_NAMES_SENTENCE} The contents are kept as ordinary blocks.`,
+					remediation: `${lead}${CONTAINER_NAMES_SENTENCE} The contents are kept as ordinary blocks.`,
 					suggestion:
-						near === undefined
-							? null
-							: `${colons}${near}${label === undefined ? '' : `[${label}]`}`,
+						misplaced !== undefined
+							? misplaced.suggestion
+							: near === undefined
+								? null
+								: `${colons}${near}${label === undefined ? '' : `[${label}]`}`,
 					excerpt: start.text.trim() === '' ? null : start.text.trim(),
 				},
 			),
@@ -1049,7 +1081,7 @@ function directiveBlocks(
 		const callout: Callout = { type: 'callout', kind, children: [] };
 		const title = labelFolded('caption');
 		if (title.length > 0) callout.title = title;
-		callout.children = parseBlocks(inner, context);
+		callout.children = parseBlocks(inner, { ...context, within: `a ${kind} callout` });
 		return { blocks: [record(callout, start)], node: callout };
 	}
 
@@ -1136,12 +1168,18 @@ function directiveBlocks(
 				'Move the extra text outside it. Anything else in the container is dropped, because a figure carries an image and a caption and has nowhere to put a paragraph.',
 			);
 		}
+		const placed = placeFigure(name, figureKind, image, label, start, context, problem);
 		const figure: Figure =
-			figureKind === undefined
+			placed.kind === undefined
 				? { type: 'figure', image }
-				: { type: 'figure', kind: figureKind, image };
-		const caption = labelFolded('caption');
-		if (caption.length > 0) figure.caption = caption;
+				: { type: 'figure', kind: placed.kind, image };
+		// A caption a cutout refused is never folded, so its words are not linted as prose a
+		// reader will see: they do not ship.
+		if (placed.caption) {
+			const caption = labelFolded('caption');
+			if (caption.length > 0) figure.caption = caption;
+		}
+		if (placed.outline !== undefined) figure.outline = placed.outline;
 		return { blocks: [record(figure, start)], node: figure };
 	}
 
@@ -1162,6 +1200,78 @@ function directiveBlocks(
 	const caption = labelFolded('caption');
 	if (caption.length > 0) table.caption = caption;
 	return { blocks: children, node: table };
+}
+
+/**
+ * The kind a figure container compiles to, whether it keeps its caption, and a cutout's
+ * outline, with a finding for each thing that stops a figure sitting where its name says.
+ *
+ * A figure beside the text sits beside the paragraphs after it in the page's own column,
+ * so it is refused inside anything else and in a snippet, which cannot know what will
+ * follow it on the page that includes it. Either is drawn as an ordinary figure, caption
+ * kept, which reads correctly anywhere. A cutout has no caption, because text follows its
+ * outline and a caption under it would sit inside the shape the text wraps. Its outline is
+ * read from the image here, and one that cannot be read compiles as a `figure-end`, which
+ * wraps the image's rectangle instead.
+ *
+ * In that order, so each finding names the first thing to fix: a cutout in a callout is
+ * told to move, not that its caption is extra.
+ */
+function placeFigure(
+	name: string,
+	kind: FigureKind | undefined,
+	image: ImageNode,
+	label: string | undefined,
+	start: SourceLine,
+	context: BlockContext,
+	problem: ProblemFn,
+): { kind: FigureKind | undefined; caption: boolean; outline?: FigureOutline } {
+	if (!isPositionedFigureKind(kind)) return { kind, caption: true };
+	if (context.within !== undefined) {
+		problem(
+			'unsupported-syntax',
+			start,
+			`A ${name} inside ${context.within} cannot sit beside the page's text.`,
+			'Move it out to the page, directly above the paragraph it belongs beside, or open it as ":::figure[...]" here. Until then it is drawn as an ordinary figure.',
+		);
+		return { kind: undefined, caption: true };
+	}
+	if (context.includeDepth > 0) {
+		problem(
+			'unsupported-syntax',
+			start,
+			`A ${name} in a snippet cannot know which text it will sit beside.`,
+			'Put the figure in each page that includes the snippet, directly above the paragraph it belongs beside, or open it as ":::figure[...]" in the snippet. Until then it is drawn as an ordinary figure.',
+		);
+		return { kind: undefined, caption: true };
+	}
+	if (FIGURE_PLACEMENT[kind].wrap === 'box') return { kind, caption: true };
+	if (label !== undefined && label !== '') {
+		problem(
+			'unsupported-syntax',
+			start,
+			`A cutout has no caption, and this ${name} has one.`,
+			'Move the words into the paragraph beside it, or open it as ":::figure-end[...]", which draws a caption under the image. Text follows a cutout\'s outline, and a caption under it would sit inside the shape the text wraps. Until then the cutout is drawn without the caption.',
+		);
+	}
+	const traced = context.services.traceOutline(image.src);
+	if (traced.ok) return { kind, caption: false, outline: traced.outline };
+	problem(
+		'figure-cutout-image',
+		start,
+		`The image of this ${name}, ${traced.asset}, ${traced.reason}.`,
+		'Export it as a PNG with a transparent background, not interlaced, cropped close to the object and 512 to 768 pixels wide. Check what a file declares before committing it: ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt -of default=nw=1:nk=1 <file> prints rgba, rgba64be, ya8, ya16be or pal8 for a PNG that can carry transparency, and rgba alone does not prove a transparent pixel. To wrap the image\'s rectangle instead, open it as ":::figure-end[...]". Until then it is compiled as a figure-end.',
+	);
+	return { kind: 'figure-end', caption: false };
+}
+
+/**
+ * The direction of the page a file is, from its locale directory, or left to right for a
+ * file in none. Snippets mirror `content/`, so either tree gives the locale.
+ */
+function directionOfFile(file: string): Direction {
+	const locale = /^(?:content|snippets)\/([^/]+)\//.exec(file)?.[1];
+	return locale !== undefined && isLocale(locale) ? directionOf(locale) : 'ltr';
 }
 
 function firstImage(blocks: readonly Block[]): ImageNode | undefined {
@@ -1234,7 +1344,7 @@ function parseSteps(
 						undefined,
 					);
 		step.id = slugifyHeading(inlineText(step.title));
-		step.children = parseBlocks(body, context);
+		step.children = parseBlocks(body, { ...context, within: 'a step' });
 		steps.push(helpers.record(step, start));
 		index = close === undefined ? inner.length : close + 1;
 	}
@@ -1444,7 +1554,7 @@ function listBlock(
 	const items: ListItem[] = collected.map((entry) => {
 		const item: ListItem = { type: 'listItem', children: [] };
 		if (entry.checked !== undefined) item.checked = entry.checked;
-		item.children = parseBlocks(entry.content, context);
+		item.children = parseBlocks(entry.content, { ...context, within: 'a list item' });
 		return helpers.record(item, entry.marker);
 	});
 

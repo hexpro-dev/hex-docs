@@ -2,7 +2,7 @@
 	"manifest": 1,
 	"ast": 2,
 	"project": "fixture-app",
-	"commit": "20d10e3908ab7639f91b27da0e2ff4bc51c3b651",
+	"commit": "2ac28ff09438d705535ba5ecc3175cbfa8f45ba6",
 	"commitTimestamp": "2026-04-02T10:45:00Z",
 	"generator": "@hex-pro/docs-kit@0.1.0",
 	"locales": [
@@ -465,6 +465,173 @@
 						},
 						{
 							"id": "ordem-de-leitura-para-uma-nova-implanta\u00e7\u00e3o",
+							"depth": 2
+						}
+					]
+				}
+			}
+		},
+		"guide/tag-shapes": {
+			"audience": "user",
+			"since": null,
+			"locales": {
+				"en": {
+					"digest": "4df045f9f9ca70bf16c2d7599eeabe17069da71ff3136631956915dc4eea66c7",
+					"bytes": 4128,
+					"rawDigest": "c96cc87810cac7f9c83fdb292395e95a9554059fbc8a3792ed7531b729251535",
+					"rawBytes": 2097,
+					"title": "Where the coil sits in each kind of tag",
+					"navTitle": "Tag shapes",
+					"description": "How a sticker and a key fob place their antenna, and which part of each to hold against the phone.",
+					"updatedAt": "2026-01-05T09:00:00Z",
+					"createdAt": "2026-01-05T09:00:00Z",
+					"state": "source",
+					"words": 313,
+					"headings": [
+						{
+							"id": "stickers",
+							"depth": 2
+						},
+						{
+							"id": "key-fobs",
+							"depth": 2
+						}
+					]
+				},
+				"zh": {
+					"digest": "800458085bf7b8a288e45c0dbca0735bbf4a15152350dcf94f291eeb59e93279",
+					"bytes": 4058,
+					"rawDigest": "2f595e32e753011006c83724d38943e67d5e7e1a20aebda6ee61072c63946568",
+					"rawBytes": 1961,
+					"title": "\u5404\u7c7b\u6807\u7b7e\u4e2d\u7ebf\u5708\u7684\u4f4d\u7f6e",
+					"navTitle": "\u6807\u7b7e\u7684\u5f62\u72b6",
+					"description": "\u8d34\u7eb8\u548c\u94a5\u5319\u6263\u5206\u522b\u628a\u5929\u7ebf\u653e\u5728\u54ea\u91cc\uff0c\u4ee5\u53ca\u5e94\u8be5\u7528\u54ea\u4e00\u9762\u8d34\u8fd1\u624b\u673a\u3002",
+					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
+					"state": "current",
+					"words": 434,
+					"headings": [
+						{
+							"id": "\u8d34\u7eb8",
+							"depth": 2
+						},
+						{
+							"id": "\u94a5\u5319\u6263",
+							"depth": 2
+						}
+					]
+				},
+				"ar": {
+					"digest": "6aaaf53b6676b92281bb74c0f2dc964d9d91a202768f249e4008518fcc3d07d3",
+					"bytes": 5312,
+					"rawDigest": "899f7a5182dbbec61b2d41bc4e0cb7594ff2cad1b1ae11bac58051ed29f083ce",
+					"rawBytes": 3046,
+					"title": "\u0645\u0648\u0636\u0639 \u0627\u0644\u0645\u0644\u0641 \u0641\u064a \u0643\u0644 \u0646\u0648\u0639 \u0645\u0646 \u0627\u0644\u0628\u0637\u0627\u0642\u0627\u062a",
+					"navTitle": "\u0623\u0634\u0643\u0627\u0644 \u0627\u0644\u0628\u0637\u0627\u0642\u0627\u062a",
+					"description": "\u0643\u064a\u0641 \u064a\u0636\u0639 \u0627\u0644\u0645\u0644\u0635\u0642 \u0648\u062d\u0627\u0645\u0644 \u0627\u0644\u0645\u0641\u0627\u062a\u064a\u062d \u0647\u0648\u0627\u0626\u064a\u0647\u0645\u0627\u060c \u0648\u0623\u064a \u062c\u0632\u0621 \u0645\u0646 \u0643\u0644 \u0645\u0646\u0647\u0645\u0627 \u062a\u0642\u0631\u0628\u0647 \u0645\u0646 \u0627\u0644\u0647\u0627\u062a\u0641.",
+					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
+					"state": "current",
+					"words": 228,
+					"headings": [
+						{
+							"id": "\u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a",
+							"depth": 2
+						},
+						{
+							"id": "\u062d\u0627\u0645\u0644\u0627\u062a-\u0627\u0644\u0645\u0641\u0627\u062a\u064a\u062d",
+							"depth": 2
+						}
+					]
+				},
+				"es": {
+					"digest": "a50fd1885a21b85f75f01654d08a94d9729f54104d5f2e07d43a815498d1e2ad",
+					"bytes": 4464,
+					"rawDigest": "1b03558cd6c0b85c8f12d270dd9b6eb7022327dede4025eecdcabf70bd9ed03f",
+					"rawBytes": 2334,
+					"title": "D\u00f3nde va la bobina en cada tipo de etiqueta",
+					"navTitle": "Formas de etiqueta",
+					"description": "C\u00f3mo colocan la antena una pegatina y un llavero, y qu\u00e9 parte de cada uno acercar al tel\u00e9fono.",
+					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
+					"state": "current",
+					"words": 312,
+					"headings": [
+						{
+							"id": "pegatinas",
+							"depth": 2
+						},
+						{
+							"id": "llaveros",
+							"depth": 2
+						}
+					]
+				},
+				"ja": {
+					"digest": "44b325f5d5721520946b8a6ba568c84ad4b4f8d2861b1f7c565d79f8d6f91204",
+					"bytes": 4858,
+					"rawDigest": "b196930c617f5fbbc4399b6bbb8544be3d5bc7c1205a5c6c172b472d2d693d5b",
+					"rawBytes": 2682,
+					"title": "\u30bf\u30b0\u306e\u7a2e\u985e\u3054\u3068\u306e\u30b3\u30a4\u30eb\u306e\u4f4d\u7f6e",
+					"navTitle": "\u30bf\u30b0\u306e\u5f62",
+					"description": "\u30b7\u30fc\u30eb\u3068\u30ad\u30fc\u30db\u30eb\u30c0\u30fc\u304c\u30a2\u30f3\u30c6\u30ca\u3092\u3069\u3053\u306b\u7f6e\u3044\u3066\u3044\u308b\u304b\u3001\u305d\u3057\u3066\u305d\u308c\u305e\u308c\u306e\u3069\u3053\u3092\u7aef\u672b\u306b\u5f53\u3066\u308c\u3070\u3088\u3044\u304b\u3002",
+					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
+					"state": "current",
+					"words": 646,
+					"headings": [
+						{
+							"id": "\u30b7\u30fc\u30eb",
+							"depth": 2
+						},
+						{
+							"id": "\u30ad\u30fc\u30db\u30eb\u30c0\u30fc",
+							"depth": 2
+						}
+					]
+				},
+				"fr": {
+					"digest": "94569d98ceaf06bd99ed849cc5d8d518c884d686fd78746819adc801cd9b5339",
+					"bytes": 4538,
+					"rawDigest": "74dad1afebbb62e911f880856c048504603b4ad683e5538994a4412f2d63027b",
+					"rawBytes": 2375,
+					"title": "O\u00f9 se trouve la bobine dans chaque type de badge",
+					"navTitle": "Formes de badge",
+					"description": "Comment un autocollant et un porte-cl\u00e9s placent leur antenne, et quelle partie de chacun approcher du t\u00e9l\u00e9phone.",
+					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
+					"state": "current",
+					"words": 325,
+					"headings": [
+						{
+							"id": "autocollants",
+							"depth": 2
+						},
+						{
+							"id": "porte-cl\u00e9s",
+							"depth": 2
+						}
+					]
+				},
+				"pt-BR": {
+					"digest": "8e1ca38deef1f2d18daa4e283ee5a72ec636e281819182db25aa1262d61ad231",
+					"bytes": 4381,
+					"rawDigest": "49589b8d9a599680ce2227baa2eda4b09a4d5a92ddaadea9928fbfb37e95f10e",
+					"rawBytes": 2244,
+					"title": "Onde fica a bobina em cada tipo de etiqueta",
+					"navTitle": "Formatos de etiqueta",
+					"description": "Como um adesivo e um chaveiro posicionam a antena, e qual parte de cada um encostar no telefone.",
+					"updatedAt": "2026-02-10T11:30:00Z",
+					"createdAt": "2026-02-10T11:30:00Z",
+					"state": "current",
+					"words": 306,
+					"headings": [
+						{
+							"id": "adesivos",
+							"depth": 2
+						},
+						{
+							"id": "chaveiros",
 							"depth": 2
 						}
 					]
@@ -1168,6 +1335,12 @@
 			]
 		},
 		{
+			"slug": "guide/tag-shapes",
+			"groups": [
+				"guide"
+			]
+		},
+		{
 			"slug": "reference/index",
 			"groups": [
 				"reference"
@@ -1239,6 +1412,18 @@
 	},
 	"assets": [
 		{
+			"sha256": "9f5c98be2909b38ca35440b282eb42c11d2b88ad5232da64acf89fd8a3c7038e",
+			"ext": "png",
+			"bytes": 4415,
+			"width": 512,
+			"height": 640,
+			"colour": {
+				"space": "srgb",
+				"probe": "untagged"
+			},
+			"lqip": null
+		},
+		{
 			"sha256": "b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5",
 			"ext": "svg",
 			"bytes": 766,
@@ -1277,76 +1462,76 @@
 	],
 	"search": {
 		"en": {
-			"digest": "e0fd259d4b2c0042f8f43bb78e8273bfb0f54e08a0a8561ebb3fceea87f9935d",
-			"bytes": 40094,
-			"records": 40,
-			"terms": 1116
+			"digest": "cb3e1f497032f917fa42ae27ac1f2c63a1213c8501e0320eb74b4540e735c407",
+			"bytes": 42172,
+			"records": 43,
+			"terms": 1153
 		},
 		"zh": {
-			"digest": "63611c3e2a4ed8735f3e61b47b42547a255594e38a47d75ec3b6041b3b5b125c",
-			"bytes": 70169,
-			"records": 40,
-			"terms": 2597
+			"digest": "1d7aa08ba12817633b442103f7255697e8643f203f9e55ecc46c7fa20b673b8d",
+			"bytes": 75939,
+			"records": 43,
+			"terms": 2817
 		},
 		"ar": {
-			"digest": "7c183554b6b2f930f860fabf1298ce719c2662833022fdb46fef9bc47a94a981",
-			"bytes": 54105,
-			"records": 40,
-			"terms": 1668
+			"digest": "b47798ebba16752574506449d11e08c9dbb799c68663ed741831a9c6dc7c4f9f",
+			"bytes": 57519,
+			"records": 43,
+			"terms": 1759
 		},
 		"es": {
-			"digest": "ede6a79df8e175f158b832146404f92124e620939ac9cf36112d1a61a6415290",
-			"bytes": 46219,
-			"records": 40,
-			"terms": 1443
+			"digest": "d8554d8d3a5e1f30d3968403010a0056d2f6f30142ae56e3337560fd88517d33",
+			"bytes": 48691,
+			"records": 43,
+			"terms": 1502
 		},
 		"ja": {
-			"digest": "4201adf21f21e67efc53dcd52c69ad480a2155d9a5d4a43fdaedaac875e6d39b",
-			"bytes": 83318,
-			"records": 40,
-			"terms": 2848
+			"digest": "e4fec6434fb8b98de7ec40c7c82b8f518b23446284716309916cf8886203e36d",
+			"bytes": 88768,
+			"records": 43,
+			"terms": 3003
 		},
 		"fr": {
-			"digest": "1642ae2271ac2b8c332515a050e67f2a7b810256fe8d2579145bd3e1459ac4bd",
-			"bytes": 46641,
-			"records": 40,
-			"terms": 1438
+			"digest": "b5b587a0d36b00767f664c502e43da60f6860084ef792522d3ca608207a5f98f",
+			"bytes": 49301,
+			"records": 43,
+			"terms": 1503
 		},
 		"pt-BR": {
-			"digest": "55751a66365f371401a1670e82000f57ddb2efdbe374e4f537e1cb1fbc8555be",
-			"bytes": 46203,
-			"records": 40,
-			"terms": 1442
+			"digest": "fb1603aca927c50cfbf348f3a644696f6e5ef98ed4af95911d8946efdc21a8eb",
+			"bytes": 48820,
+			"records": 43,
+			"terms": 1512
 		}
 	},
 	"llms": {
 		"en": {
-			"digest": "09c22e89a5047e85fba8552858b767c2dbe966c01f4a6556dc6204752373c359",
-			"bytes": 1173
+			"digest": "ca9e798521a0608c3efdf71e65442d32f58a309a67a4499f8e143382b8f88c51",
+			"bytes": 1338
 		},
 		"zh": {
-			"digest": "891a81fce4b074e7c72e8cc28c411e2959c65e4721bb664201aca73e68e70cf1",
-			"bytes": 1146
+			"digest": "607a14c8dcc81a149499f395b913cb13061ffb948b04d737f3826162dd958c20",
+			"bytes": 1291
 		},
 		"ar": {
-			"digest": "c393d151cf6dff7cbd4d660aeed01f85c5c3b5acd25956a0115b72fc2d6cdf03",
-			"bytes": 1554
+			"digest": "fea2441937868bbd543372726287a164e6ae83edc6db77a6488508b5a3dd044a",
+			"bytes": 1778
 		},
 		"es": {
-			"digest": "4d4cdf289d1d0b1cfdb701a4d279779b5856f6ecbcb7f2d6f728c5f5208a3379",
-			"bytes": 1270
+			"digest": "f5f10f52519ca5726fcd3442762540f49fb88c2ca062ea585f5b24f937ea916b",
+			"bytes": 1439
 		},
 		"ja": {
-			"digest": "d4279f031aa560045963194b9cbb371c82b31b47f5df2a6dfb7cdd04fbaa594d",
-			"bytes": 1387
+			"digest": "a40d7830c9bc5a4c32dbe0adffd6fd64b61f206f154e44d39250b39333ad7a0d",
+			"bytes": 1601
 		},
 		"fr": {
-			"digest": "56060462f1b1531c7fd7320562418ce6e42f202736dd25b263efa33d094db9d7",
-			"bytes": 1317
+			"digest": "2061835bf2743fcfc6e38fd078f91c98f8aeb92b91c4617588d89f2de64d2cbe",
+			"bytes": 1509
 		},
 		"pt-BR": {
-			"digest": "a8e743c5536aa356f7aa57875f7306504b2693c191ae468e31780f5b814d2408",
-			"bytes": 1273
+			"digest": "43c66a69a7f86b2f87d51c54778db167b6a7690e328bf90ec0fa383a98863d44",
+			"bytes": 1440
 		}
 	},
 	"llmsOrder": [
@@ -1354,12 +1539,18 @@
 		"guide/index",
 		"guide/first-tag",
 		"guide/troubleshooting",
+		"guide/tag-shapes",
 		"reference/index",
 		"reference/chip-support",
 		"reference/api",
 		"developer/architecture"
 	],
 	"objects": [
+		{
+			"key": "assets/9f5c98be2909b38ca35440b282eb42c11d2b88ad5232da64acf89fd8a3c7038e.png",
+			"digest": "9f5c98be2909b38ca35440b282eb42c11d2b88ad5232da64acf89fd8a3c7038e",
+			"bytes": 4415
+		},
 		{
 			"key": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
 			"digest": "b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5",
@@ -1377,38 +1568,38 @@
 		},
 		{
 			"key": "llms/ar.txt",
-			"digest": "c393d151cf6dff7cbd4d660aeed01f85c5c3b5acd25956a0115b72fc2d6cdf03",
-			"bytes": 1554
+			"digest": "fea2441937868bbd543372726287a164e6ae83edc6db77a6488508b5a3dd044a",
+			"bytes": 1778
 		},
 		{
 			"key": "llms/en.txt",
-			"digest": "09c22e89a5047e85fba8552858b767c2dbe966c01f4a6556dc6204752373c359",
-			"bytes": 1173
+			"digest": "ca9e798521a0608c3efdf71e65442d32f58a309a67a4499f8e143382b8f88c51",
+			"bytes": 1338
 		},
 		{
 			"key": "llms/es.txt",
-			"digest": "4d4cdf289d1d0b1cfdb701a4d279779b5856f6ecbcb7f2d6f728c5f5208a3379",
-			"bytes": 1270
+			"digest": "f5f10f52519ca5726fcd3442762540f49fb88c2ca062ea585f5b24f937ea916b",
+			"bytes": 1439
 		},
 		{
 			"key": "llms/fr.txt",
-			"digest": "56060462f1b1531c7fd7320562418ce6e42f202736dd25b263efa33d094db9d7",
-			"bytes": 1317
+			"digest": "2061835bf2743fcfc6e38fd078f91c98f8aeb92b91c4617588d89f2de64d2cbe",
+			"bytes": 1509
 		},
 		{
 			"key": "llms/ja.txt",
-			"digest": "d4279f031aa560045963194b9cbb371c82b31b47f5df2a6dfb7cdd04fbaa594d",
-			"bytes": 1387
+			"digest": "a40d7830c9bc5a4c32dbe0adffd6fd64b61f206f154e44d39250b39333ad7a0d",
+			"bytes": 1601
 		},
 		{
 			"key": "llms/pt-BR.txt",
-			"digest": "a8e743c5536aa356f7aa57875f7306504b2693c191ae468e31780f5b814d2408",
-			"bytes": 1273
+			"digest": "43c66a69a7f86b2f87d51c54778db167b6a7690e328bf90ec0fa383a98863d44",
+			"bytes": 1440
 		},
 		{
 			"key": "llms/zh.txt",
-			"digest": "891a81fce4b074e7c72e8cc28c411e2959c65e4721bb664201aca73e68e70cf1",
-			"bytes": 1146
+			"digest": "607a14c8dcc81a149499f395b913cb13061ffb948b04d737f3826162dd958c20",
+			"bytes": 1291
 		},
 		{
 			"key": "pages/ar/guide/first-tag.json.gz",
@@ -1419,6 +1610,11 @@
 			"key": "pages/ar/guide/index.json.gz",
 			"digest": "fcd00f6330287a762bafb45cba0d142aca8ec481dc36388b6ca0227589960df0",
 			"bytes": 2142
+		},
+		{
+			"key": "pages/ar/guide/tag-shapes.json.gz",
+			"digest": "7af25c8d58c22e9090c5a5b31eeb390f5fc0223d175b8b69489f7acf57815113",
+			"bytes": 2045
 		},
 		{
 			"key": "pages/ar/guide/troubleshooting.json.gz",
@@ -1456,6 +1652,11 @@
 			"bytes": 1670
 		},
 		{
+			"key": "pages/en/guide/tag-shapes.json.gz",
+			"digest": "09f285ea34fc6d9bb3f804d498f7963d8ce858bbe200640c3aab603aa9ecd0b7",
+			"bytes": 1656
+		},
+		{
 			"key": "pages/en/guide/troubleshooting.json.gz",
 			"digest": "ba2783388b66aae0d8c8a5ea25a03b2f91ccc328ec6007a4b80b7b0976e80d20",
 			"bytes": 2812
@@ -1491,6 +1692,11 @@
 			"bytes": 1950
 		},
 		{
+			"key": "pages/es/guide/tag-shapes.json.gz",
+			"digest": "2d44defe22f04da0e6bec866ebaedc1dba92fe87411961172f0663951ad1f172",
+			"bytes": 1781
+		},
+		{
 			"key": "pages/es/index.json.gz",
 			"digest": "fb9637377b15eaf268d374c0169e04b7b2e27b74325c7219f95338fd353a0682",
 			"bytes": 2095
@@ -1516,6 +1722,11 @@
 			"bytes": 1992
 		},
 		{
+			"key": "pages/fr/guide/tag-shapes.json.gz",
+			"digest": "af544cf103238e47cbe8499d10d0364dfa843c8319bcaf9220509e1a333c6797",
+			"bytes": 1853
+		},
+		{
 			"key": "pages/fr/index.json.gz",
 			"digest": "00f6b7cf4cdc3c19799bcf7eff39d852c3bf540a6690b7e3df9e4402abb9ca0f",
 			"bytes": 2176
@@ -1534,6 +1745,11 @@
 			"key": "pages/ja/guide/index.json.gz",
 			"digest": "f704e03054bd78179dc2b9d08dca8b84489bcb69dacbf960b34d06ae758ad50b",
 			"bytes": 2205
+		},
+		{
+			"key": "pages/ja/guide/tag-shapes.json.gz",
+			"digest": "8528fcc9d22f89d7173cbff3e1031ad22f0cbbe6ff31c43514b66d2f3a52813e",
+			"bytes": 2055
 		},
 		{
 			"key": "pages/ja/guide/troubleshooting.json.gz",
@@ -1566,6 +1782,11 @@
 			"bytes": 1909
 		},
 		{
+			"key": "pages/pt-BR/guide/tag-shapes.json.gz",
+			"digest": "1184c22a5e24f3059024b80b130629e9d7086fb45eab18fb6ea87efc7cc12b32",
+			"bytes": 1762
+		},
+		{
 			"key": "pages/pt-BR/index.json.gz",
 			"digest": "07bb807ee83acfadd2d359613a8ebbf3fdc1bd09c20126724c3e607d978d71a4",
 			"bytes": 2096
@@ -1584,6 +1805,11 @@
 			"key": "pages/zh/guide/index.json.gz",
 			"digest": "367d4db9765d3d5e8c10d13b19b99b3180cda338d396fac534a859a3627aba57",
 			"bytes": 2098
+		},
+		{
+			"key": "pages/zh/guide/tag-shapes.json.gz",
+			"digest": "70f6b78eb8dbd7494346b0ab43d924583778e19b3d5abc388cabdc1aad5d5852",
+			"bytes": 1995
 		},
 		{
 			"key": "pages/zh/index.json.gz",
@@ -1609,6 +1835,11 @@
 			"key": "raw/ar/guide/index.md.gz",
 			"digest": "3d9affbe7cb19859b9f2b2c01b099e088cf58c388f86489e95dc8dde6bc176d4",
 			"bytes": 1510
+		},
+		{
+			"key": "raw/ar/guide/tag-shapes.md.gz",
+			"digest": "88083a8d0b509170cb59fc89b0687bb1d8360ed9f9b34ca3062c9ae17dab2796",
+			"bytes": 1313
 		},
 		{
 			"key": "raw/ar/guide/troubleshooting.md.gz",
@@ -1646,6 +1877,11 @@
 			"bytes": 1223
 		},
 		{
+			"key": "raw/en/guide/tag-shapes.md.gz",
+			"digest": "39feb915404cda0c3c6ec9095b48277c92a9fb38aa4fa8f3ee0e8291bb828550",
+			"bytes": 1065
+		},
+		{
 			"key": "raw/en/guide/troubleshooting.md.gz",
 			"digest": "8b4ce82ed0ea7df710ecd1d387e302b7831fd4b522a7f75e9ade61d702ac92ee",
 			"bytes": 2158
@@ -1681,6 +1917,11 @@
 			"bytes": 1415
 		},
 		{
+			"key": "raw/es/guide/tag-shapes.md.gz",
+			"digest": "153a9bf36645c0e96f91e2d53701d1379775547530d298e34af1cc1fe762a97c",
+			"bytes": 1141
+		},
+		{
 			"key": "raw/es/index.md.gz",
 			"digest": "32f3e2fca37e10cbea7bcafb2eb31384e65a8093ed99167d11396e39a8c8f499",
 			"bytes": 1500
@@ -1706,6 +1947,11 @@
 			"bytes": 1459
 		},
 		{
+			"key": "raw/fr/guide/tag-shapes.md.gz",
+			"digest": "28d5f93af0b4bd3531e4106618a1ee9bdebe382e1516383ba011089541e173b6",
+			"bytes": 1200
+		},
+		{
 			"key": "raw/fr/index.md.gz",
 			"digest": "858e2d5e02b33232474123cfaa1bd4e739e3f2e1a60573ee40268c604039a4d3",
 			"bytes": 1573
@@ -1724,6 +1970,11 @@
 			"key": "raw/ja/guide/index.md.gz",
 			"digest": "09073521e155cd0ea7cb444a762ba66e51e058ad68ceeeca2740d87ed3ccd87d",
 			"bytes": 1676
+		},
+		{
+			"key": "raw/ja/guide/tag-shapes.md.gz",
+			"digest": "266f043aa225e5f7ad9b7d2fd26c7351d6229feb2b7195bb13e7856d6cd6912c",
+			"bytes": 1345
 		},
 		{
 			"key": "raw/ja/guide/troubleshooting.md.gz",
@@ -1756,6 +2007,11 @@
 			"bytes": 1368
 		},
 		{
+			"key": "raw/pt-BR/guide/tag-shapes.md.gz",
+			"digest": "2bba0616061fd923c12fc0ac2953730b67230712872346fb55e66a73a77b3786",
+			"bytes": 1116
+		},
+		{
 			"key": "raw/pt-BR/index.md.gz",
 			"digest": "c77fca35a4a5bc2abbe64813cebe019cc01053142361e0db622bfebc83dc21a5",
 			"bytes": 1499
@@ -1776,6 +2032,11 @@
 			"bytes": 1504
 		},
 		{
+			"key": "raw/zh/guide/tag-shapes.md.gz",
+			"digest": "1e367ac055adea18ce3869bd1aba7fb570d9c412cf246a30bcf225c527af1078",
+			"bytes": 1267
+		},
+		{
 			"key": "raw/zh/index.md.gz",
 			"digest": "304c74e32834dc5f20fe1b6d20f87b3f4c82f4143cf242a0248b10fd822813af",
 			"bytes": 1700
@@ -1792,86 +2053,86 @@
 		},
 		{
 			"key": "search/ar.idx.json.gz",
-			"digest": "3762d42ff082e593732f13a04ef9795e77a7eee305f472ad2b9cf50e46d9ccc5",
-			"bytes": 13064
+			"digest": "4160e81c050e839109d4d948c7ef25c14a4cbc55564aa95879a31af7a16b37a2",
+			"bytes": 13812
 		},
 		{
 			"key": "search/en.idx.json.gz",
-			"digest": "2aa089dd58872b4bf22ebdbee7182c1c6fc43afc45b9c32f7d6d398b3cc7e523",
-			"bytes": 10042
+			"digest": "38a2885d75ee3f4e6744ce2f180f9915ba0ff69f16ad4d34e3da7157bdb95750",
+			"bytes": 10582
 		},
 		{
 			"key": "search/es.idx.json.gz",
-			"digest": "f55e28309cf18fab87135cf32c271c70857fc969f20cdc4996a1b9dcc4a55b51",
-			"bytes": 11822
+			"digest": "b25b131a111dbcc28d15a495505fbcc976cc2961ce6b19c3c855ebd327874bb5",
+			"bytes": 12473
 		},
 		{
 			"key": "search/fr.idx.json.gz",
-			"digest": "37921dfc3d11064fee97bd2c188b8c6fb4f069a63c0c4b0b605cf7b8877145f2",
-			"bytes": 12018
+			"digest": "9d54a5393e6a0aef587337a37f0b704e7029fb6ad1d75586d6117278fa729a25",
+			"bytes": 12663
 		},
 		{
 			"key": "search/ja.idx.json.gz",
-			"digest": "749dccac41495f35a17d3106fa04b81d3cbd97aa4fc6bdd309a625704f7e4f30",
-			"bytes": 20887
+			"digest": "63b201770f55143051c2a4fbea8144ac1d3f72eebaa1bf2390d3d51784020912",
+			"bytes": 22235
 		},
 		{
 			"key": "search/pt-BR.idx.json.gz",
-			"digest": "d12d41a8d69def263678791b021fe17d4aebacfc5878c7a65fa5d7478f12318a",
-			"bytes": 11875
+			"digest": "dee1c825d75e182c5c4ff7383672ce537801ff13336ef699ec99642d016b44ef",
+			"bytes": 12522
 		},
 		{
 			"key": "search/zh.idx.json.gz",
-			"digest": "80965c3949cb1bc80a704e58b952576b95a1b44544e51f6cb2d4712187a4dcde",
-			"bytes": 18870
+			"digest": "06d75a63e25bde09a40a91c691252b6eb374b6fcfd54769e88c44bdafb1803bf",
+			"bytes": 20407
 		}
 	],
 	"counts": {
-		"pages": 8,
+		"pages": 9,
 		"locales": 7,
-		"objects": 93,
-		"bytes": 268947
+		"objects": 108,
+		"bytes": 302348
 	},
 	"coverage": {
 		"en": {
-			"pages": 8,
-			"translated": 8,
+			"pages": 9,
+			"translated": 9,
 			"stale": 0,
 			"scaffolded": 0
 		},
 		"zh": {
+			"pages": 6,
+			"translated": 5,
+			"stale": 1,
+			"scaffolded": 0
+		},
+		"ar": {
+			"pages": 7,
+			"translated": 6,
+			"stale": 1,
+			"scaffolded": 0
+		},
+		"es": {
+			"pages": 6,
+			"translated": 4,
+			"stale": 1,
+			"scaffolded": 1
+		},
+		"ja": {
+			"pages": 7,
+			"translated": 6,
+			"stale": 1,
+			"scaffolded": 0
+		},
+		"fr": {
 			"pages": 5,
 			"translated": 4,
 			"stale": 1,
 			"scaffolded": 0
 		},
-		"ar": {
-			"pages": 6,
-			"translated": 5,
-			"stale": 1,
-			"scaffolded": 0
-		},
-		"es": {
-			"pages": 5,
-			"translated": 3,
-			"stale": 1,
-			"scaffolded": 1
-		},
-		"ja": {
-			"pages": 6,
-			"translated": 5,
-			"stale": 1,
-			"scaffolded": 0
-		},
-		"fr": {
-			"pages": 4,
-			"translated": 3,
-			"stale": 1,
-			"scaffolded": 0
-		},
 		"pt-BR": {
-			"pages": 4,
-			"translated": 3,
+			"pages": 5,
+			"translated": 4,
 			"stale": 1,
 			"scaffolded": 0
 		}

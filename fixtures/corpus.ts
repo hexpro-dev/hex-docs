@@ -101,6 +101,12 @@ export const FIXTURE_PAGES: readonly FixturePage[] = [
 		why: 'The deliberately partial page. Four locales have no file at all, which is what `graceful` parity has to publish and what the fallback-implies-noindex rule has to see.',
 	},
 	{
+		slug: 'guide/tag-shapes',
+		locales: ALL_CURRENT,
+		inNav: true,
+		why: 'The figures beside the text: one at the start side with a caption and a list beside it, one at the end side, and a cutout whose text follows its outline. In all seven languages, because each is estimated on its own for the text beside a figure, and because Arabic is where start and end change sides.',
+	},
+	{
 		slug: 'reference/index',
 		locales: ALL_CURRENT,
 		inNav: true,
@@ -184,6 +190,10 @@ export const FIXTURE_ASSETS: readonly { path: string; why: string }[] = [
 	{
 		path: 'assets/nfc-glyph.svg',
 		why: 'A vector asset with no script, no foreignObject, no external reference and no event handler, so `asset-svg-unsafe` has a passing case as well as a failing one. It is the inline image, mid sentence.',
+	},
+	{
+		path: 'assets/key-fob.png',
+		why: 'The one cutout: an RGBA PNG on a transparent ground, so the compiler has an outline to trace. Drawn from geometry by `key-fob.ts`, which says how to remake it, so the outline it gives is the same on every machine.',
 	},
 	{
 		path: 'assets/antenna-band.svg',

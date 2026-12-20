@@ -36,6 +36,7 @@ import {
 	CODE_SCOPES,
 	FIGURE_KINDS,
 	HEADING_ID_SOURCES,
+	OUTLINE_BANDS,
 	STATUS_VALUES,
 	type Block,
 	type BlockType,
@@ -341,14 +342,59 @@ export const tableSchema = z.strictObject({
 	rows: z.array(z.array(tableCellSchema)),
 });
 
-export const figureSchema = z.strictObject({
-	type: z.literal('figure'),
-	kind: z.enum(FIGURE_KINDS).optional(),
-	image: imageSchema,
-	get caption() {
-		return inlineArray().optional();
-	},
-});
+/**
+ * A cutout's outline: the first drawn band and one `[start, end]` per band from there, in
+ * thousandths of the image width.
+ *
+ * Every bound here is one the renderer relies on. A band past the last would put a point
+ * below the image, which a float's shape can only extend, so text would leave a gap under a
+ * cutout that is not there. A start at or past its end is a band with no width, which the
+ * tracer never writes, and a polygon built from it folds back on itself. None of this is a
+ * type: `drift.ts` sees `number` either way, so the constraint sweep holds them.
+ */
+export const figureOutlineSchema = z
+	.strictObject({
+		from: z
+			.int()
+			.min(0)
+			.max(OUTLINE_BANDS - 1),
+		bands: z
+			.array(
+				z
+					.tuple([z.int().min(0).max(1000), z.int().min(0).max(1000)])
+					.refine(([start, end]) => start < end, 'A band starts before it ends.'),
+			)
+			.min(1)
+			.max(OUTLINE_BANDS),
+	})
+	.refine((outline) => outline.from + outline.bands.length <= OUTLINE_BANDS, {
+		message: `An outline has ${OUTLINE_BANDS} bands, so the last one it lists can be no later than that.`,
+		path: ['bands'],
+	});
+
+export const figureSchema = z
+	.strictObject({
+		type: z.literal('figure'),
+		kind: z.enum(FIGURE_KINDS).optional(),
+		image: imageSchema,
+		get caption() {
+			return inlineArray().optional();
+		},
+		outline: figureOutlineSchema.optional(),
+	})
+	// What the parser guarantees, held where a bundle is verified. An outline on anything but
+	// a cutout is a shape the stylesheet never floats and the renderer would still write, and
+	// a cutout without one is a picture the text runs straight over. A caption under a cutout
+	// sits inside the shape the text wraps. Refinements change no inferred type, so `drift.ts`
+	// cannot see these; the constraint sweep holds them.
+	.refine((figure) => (figure.outline !== undefined) === (figure.kind === 'cutout-end'), {
+		message: 'A figure carries an outline exactly when its kind is cutout-end.',
+		path: ['outline'],
+	})
+	.refine((figure) => figure.kind !== 'cutout-end' || figure.caption === undefined, {
+		message: 'A cutout has no caption.',
+		path: ['caption'],
+	});
 
 export const thematicBreakSchema = z.strictObject({ type: z.literal('thematicBreak') });
 

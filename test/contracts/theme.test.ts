@@ -68,6 +68,24 @@ describe('the value chain', () => {
 		expect(tokenValue(accent as never)).toBe('var(--hx-accent, #0b76d9)');
 	});
 
+	test('a figure beside the text has a size of its own, narrower than one in the column', () => {
+		// Two widths, not one. A figure in the column is held to the screenshot scale; one
+		// beside the text has to leave a column of text beside it, which at 20rem would be
+		// about 22 characters of English and 13 of Japanese.
+		const float = THEME_TOKENS.find((token) => token.name === 'float-size');
+		const figure = THEME_TOKENS.find((token) => token.name === 'figure-size');
+		expect(float === undefined ? undefined : tokenValue(float)).toBe('var(--hx-float-size, 16rem)');
+		expect(figure === undefined ? undefined : tokenValue(figure)).toBe(
+			'var(--hx-figure-size, 20rem)',
+		);
+		expect(float?.role).toBe(
+			'The widest a figure beside the text is drawn, and its width when stacked on a phone.',
+		);
+		expect(figure?.role).toBe(
+			'The widest a figure in the column is drawn, a diagram excepted. One width for every figure keeps screenshots at one scale.',
+		);
+	});
+
 	test('the prefix is --hx- everywhere', () => {
 		expect(TOKEN_PREFIX).toBe('--hx-');
 		for (const token of THEME_TOKENS) expect(tokenName(token).startsWith(TOKEN_PREFIX)).toBe(true);

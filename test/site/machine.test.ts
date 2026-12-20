@@ -167,7 +167,10 @@ describe('the outline', () => {
 		expect(outline).toEqual({
 			sections: [
 				{ label: 'Fixture App documentation', slugs: ['index'] },
-				{ label: 'Guide', slugs: ['guide/index', 'guide/first-tag', 'guide/troubleshooting'] },
+				{
+					label: 'Guide',
+					slugs: ['guide/index', 'guide/first-tag', 'guide/troubleshooting', 'guide/tag-shapes'],
+				},
 				{ label: 'Reference', slugs: ['reference/index', 'reference/chip-support'] },
 			],
 			optional: ['reference/api', 'developer/architecture'],
@@ -224,7 +227,7 @@ describe('llms.txt', () => {
 		expect(text).toContain(
 			'- [Scan your first tag](https://docs.example/fixture-app/docs/guide/first-tag.md): ',
 		);
-		expect(text).toContain('- Documentation: version 1.1.0, updated 2026-04-02, 8 pages');
+		expect(text).toContain('- Documentation: version 1.1.0, updated 2026-04-02, 9 pages');
 		expect(text).toContain(`- Licence: CC BY 4.0, ${LICENCE.url}`);
 		const optional = text.slice(text.indexOf('## Optional'));
 		expect(optional).toContain(
@@ -363,7 +366,7 @@ describe('llms-full.txt', () => {
 		]);
 		expect(text).toContain('- Maker: Example (Example Pty Ltd), https://example.com');
 		expect(text).toContain(
-			`- Documentation: version 1.1.0, generated from commit ${bundle.manifest.commit.slice(0, 7)} of 2026-04-02, 8 pages`,
+			`- Documentation: version 1.1.0, generated from commit ${bundle.manifest.commit.slice(0, 7)} of 2026-04-02, 9 pages`,
 		);
 		expect(text).toContain('- Language: en, ja');
 		expect(text).toContain(`- Licence: CC BY 4.0, ${LICENCE.url}`);
@@ -379,10 +382,10 @@ describe('llms-full.txt', () => {
 		expect(delimiters[2]).toContain(
 			'markdown: "https://docs.example/ja/fixture-app/docs/guide/first-tag.md"',
 		);
-		expect(delimiters[7]).toContain(
+		expect(delimiters[8]).toContain(
 			'url: "https://docs.example/fixture-app/docs/developer/architecture"',
 		);
-		expect(delimiters[7]).toContain('language: "en"');
+		expect(delimiters[8]).toContain('language: "en"');
 	});
 
 	test('describes the docs home when the host described nothing, and leaves the facts out', async () => {

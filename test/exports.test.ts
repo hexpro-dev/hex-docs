@@ -56,6 +56,8 @@ import type {
 	DocsPageData,
 	DocsPager,
 	DocsSeo,
+	// src/contracts/ast.ts: the outline a cutout carries
+	FigureOutline,
 	LangAttrs,
 	LangMark,
 	LangOnlyMark,
@@ -119,6 +121,7 @@ const RUNTIME = {
 		'FENCE_OPTIONS',
 		'FENCE_OPTION_PATTERN',
 		'FIGURE_KINDS',
+		'FIGURE_PLACEMENT',
 		'FINDING_CATEGORIES',
 		'FORBIDDEN_FRONT_MATTER_KEYS',
 		'FORBIDDEN_SOURCE_NAMES',
@@ -144,6 +147,7 @@ const RUNTIME = {
 		'NAV_GROUP_ID_PATTERN',
 		'NAV_VERSION',
 		'NORMALISATION_FORMS',
+		'OUTLINE_BANDS',
 		'PAGE_KINDS',
 		'PAGE_ROOT_ANCHOR',
 		'PALETTE',
@@ -153,6 +157,7 @@ const RUNTIME = {
 		'PLURAL_CATEGORIES',
 		'PLURAL_KEYS',
 		'PLURAL_STRINGS',
+		'POSITIONED_FIGURE_KINDS',
 		'PROJECT_ID_PATTERN',
 		'PROTECTED_RULES',
 		'PUBLIC_TREE',
@@ -198,6 +203,7 @@ const RUNTIME = {
 		'UTC_TIMESTAMP_PATTERN',
 		'VECTOR_QUANTISATIONS',
 		'VERSION_LABEL_PATTERN',
+		'WRAPPING_BLOCK_TYPES',
 		'assertIndexCompatible',
 		'assertNever',
 		'assetKey',
@@ -240,6 +246,7 @@ const RUNTIME = {
 		'isNavDoc',
 		'isNavGroup',
 		'isNavLink',
+		'isPositionedFigureKind',
 		'isProtectedRule',
 		'isSectionRoot',
 		'isTextDirective',
@@ -248,6 +255,7 @@ const RUNTIME = {
 		'languageName',
 		'llmsKey',
 		'matchLocale',
+		'misplacedFigureName',
 		'navDepth',
 		'navDocs',
 		'navGroupId',
@@ -413,6 +421,9 @@ describe('the public surface', () => {
 		const host: DocsHostFacts = { describe: () => facts, apps: () => [app] };
 		const agents: Pick<DocsAgentConfig, 'mcp'> = { mcp: '/mcp' };
 		const options: Pick<DocsServerOptions, 'origin' | 'licence'> = { licence };
+		// A cutout's outline is a type a host reading a page body meets, so it is on the surface.
+		const outline: FigureOutline = { from: 0, bands: [[0, 1000]] };
+		expect(outline.bands).toHaveLength(1);
 		expect([host.apps?.().length, agents.mcp, options.licence?.name]).toEqual([
 			1,
 			'/mcp',

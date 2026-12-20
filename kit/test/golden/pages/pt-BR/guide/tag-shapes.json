@@ -1,0 +1,365 @@
+{
+	"ast": 2,
+	"project": "fixture-app",
+	"slug": "guide/tag-shapes",
+	"locale": "pt-BR",
+	"title": "Onde fica a bobina em cada tipo de etiqueta",
+	"description": "Como um adesivo e um chaveiro posicionam a antena, e qual parte de cada um encostar no telefone.",
+	"navTitle": "Formatos de etiqueta",
+	"audience": "user",
+	"pageKind": "howto",
+	"tags": [
+		"scanning"
+	],
+	"toc": false,
+	"headings": [
+		{
+			"id": "adesivos",
+			"depth": 2,
+			"text": "Adesivos"
+		},
+		{
+			"id": "chaveiros",
+			"depth": 2,
+			"text": "Chaveiros"
+		}
+	],
+	"body": [
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Toda etiqueta \u00e9 um chip e uma bobina de fio, e a bobina \u00e9 a parte com que o telefone conversa. O formato da etiqueta decide onde fica a sua bobina, e por isso decide tamb\u00e9m qual parte encostar no telefone."
+				}
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-start",
+			"image": {
+				"type": "image",
+				"src": "assets/b9922ff72601d007f508e4b11a31c7cd3215b8115dfd0ab2da6a584f98bbacb7.png",
+				"alt": "O painel de Leitura com o indicador sem contato aceso, \u00e0 espera de uma etiqueta",
+				"width": 160,
+				"height": 200
+			},
+			"caption": [
+				{
+					"type": "text",
+					"value": "O painel de Leitura \u00e0 espera de uma etiqueta."
+				}
+			]
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Abra o painel de Leitura antes de pegar a etiqueta. O painel liga o r\u00e1dio, e o indicador no canto dele fica aceso enquanto o telefone estiver escutando. Traga a etiqueta por cima, deitada contra a traseira do telefone, e tenha em mente estes pontos:"
+				}
+			]
+		},
+		{
+			"type": "list",
+			"style": "bullet",
+			"tight": true,
+			"children": [
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "Uma etiqueta \u00e9 lida atrav\u00e9s de uma capa de at\u00e9 cerca de 3 mm de espessura, mas n\u00e3o atrav\u00e9s de uma placa de metal nem do \u00edm\u00e3 de uma capa carteira."
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "listItem",
+					"children": [
+						{
+							"type": "paragraph",
+							"children": [
+								{
+									"type": "text",
+									"value": "Uma etiqueta que n\u00e3o respondeu em dois segundos precisa ser movida, e n\u00e3o apertada com mais for\u00e7a."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "adesivos",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Adesivos"
+				}
+			],
+			"aliases": [
+				"stickers"
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "figure-end",
+			"image": {
+				"type": "image",
+				"src": "assets/b832e125091db7ba2f73d2df14ce9ac4e7559e3811283f647930502ace9dada5.svg",
+				"alt": "A traseira de um telefone com a faixa da antena ao longo da borda superior e uma etiqueta encostada nela",
+				"width": 672,
+				"height": 288
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Um adesivo NTAG213 \u00e9 a etiqueta mais fina que existe. A bobina \u00e9 impressa em alum\u00ednio em volta da borda do papel, com o chip numa das pontas, ent\u00e3o quase toda a face serve de alvo. Alinhe o adesivo com a faixa no alto do telefone e a leitura \u00e9 quase imediata."
+				}
+			]
+		},
+		{
+			"type": "heading",
+			"depth": 2,
+			"id": "chaveiros",
+			"idSource": "slug",
+			"children": [
+				{
+					"type": "text",
+					"value": "Chaveiros"
+				}
+			],
+			"aliases": [
+				"key-fobs"
+			]
+		},
+		{
+			"type": "figure",
+			"kind": "cutout-end",
+			"image": {
+				"type": "image",
+				"src": "assets/9f5c98be2909b38ca35440b282eb42c11d2b88ad5232da64acf89fd8a3c7038e.png",
+				"alt": "Um chaveiro de pl\u00e1stico azul com uma argola de a\u00e7o passando pelo furo no alto",
+				"width": 512,
+				"height": 640
+			},
+			"outline": {
+				"from": 2,
+				"bands": [
+					[
+						416,
+						584
+					],
+					[
+						375,
+						625
+					],
+					[
+						349,
+						651
+					],
+					[
+						332,
+						668
+					],
+					[
+						318,
+						682
+					],
+					[
+						310,
+						690
+					],
+					[
+						306,
+						694
+					],
+					[
+						304,
+						696
+					],
+					[
+						304,
+						696
+					],
+					[
+						306,
+						694
+					],
+					[
+						310,
+						690
+					],
+					[
+						291,
+						709
+					],
+					[
+						275,
+						725
+					],
+					[
+						263,
+						737
+					],
+					[
+						253,
+						747
+					],
+					[
+						250,
+						750
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						246,
+						754
+					],
+					[
+						250,
+						750
+					],
+					[
+						257,
+						743
+					],
+					[
+						277,
+						723
+					],
+					[
+						310,
+						690
+					]
+				]
+			}
+		},
+		{
+			"type": "paragraph",
+			"children": [
+				{
+					"type": "text",
+					"value": "Um chaveiro traz o mesmo tipo de chip que um adesivo, selado dentro de uma carca\u00e7a de pl\u00e1stico com uma bobina bem menor. Uma bobina menor capta menos do campo do telefone, ent\u00e3o o chaveiro precisa chegar mais perto do que um adesivo, muitas vezes a menos de um cent\u00edmetro. Encoste a face plana do chaveiro no telefone, e n\u00e3o a lateral, e afaste a argola: uma argola de a\u00e7o sobre a bobina absorve parte do campo que alimenta o chip. Se o telefone continuar sem responder, vire o chaveiro e tente a outra face, porque alguns chaveiros p\u00f5em a bobina mais perto de um dos lados da carca\u00e7a."
+				}
+			]
+		}
+	],
+	"translation": {
+		"state": "current",
+		"sourceUpdated": "2026-01-05T09:00:00Z",
+		"translationUpdated": "2026-02-10T11:30:00Z"
+	},
+	"reading": {
+		"words": 306,
+		"minutes": 2
+	},
+	"snippets": [],
+	"sourceFile": "content/pt-BR/guide/tag-shapes.md"
+}

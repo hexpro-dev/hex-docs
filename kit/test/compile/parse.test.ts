@@ -71,6 +71,7 @@ import {
 	type DirectiveRecord,
 	type FoldedText,
 	type NodeOrigins,
+	type OutlineResult,
 	type ParseServices,
 	type ProseSegment,
 	type RawFinding,
@@ -79,7 +80,7 @@ import {
 } from '../../src/compile/types.js';
 import { createImageResolver, createLinkResolver } from '../../src/compile/links.js';
 import { highlight } from '../../src/compile/highlight/index.js';
-import { probeAsset } from '../../src/compile/assets.js';
+import { probeAsset, traceOutline } from '../../src/compile/assets.js';
 import { sha256Hex } from '../../src/compile/serialise.js';
 import { loadProject } from '../../src/compile/project.js';
 
@@ -180,9 +181,15 @@ function stubServices(overrides: Partial<ParseServices> = {}): ParseServices {
 			lines: code.split('\n').map((line) => ({ tokens: [{ text: line }] })),
 			highlighted: false,
 		}),
+		// Every image traces to the same small outline, so a cutout parses clean unless a test
+		// says otherwise. What the tracer reads from real bytes is `assets.test.ts`'s.
+		traceOutline: () => ({ ok: true, outline: TRACED }),
 		...overrides,
 	};
 }
+
+/** The outline `stubServices` answers every trace with. */
+const TRACED = { from: 4, bands: [[250, 750] as [number, number], [200, 800] as [number, number]] };
 
 interface ParsedBody {
 	blocks: Block[];
@@ -201,6 +208,7 @@ function parseBody(
 		services?: Partial<ParseServices>;
 		config?: DocsProjectConfig;
 		includeDepth?: number;
+		file?: string;
 	} = {},
 ): ParsedBody {
 	const problems: RawFinding[] = [];
@@ -210,7 +218,7 @@ function parseBody(
 	const directives: DirectiveRecord[] = [];
 	const origins: NodeOrigins = new WeakMap();
 	const blocks = parseBlocks(toLines(source), {
-		file: FILE,
+		file: options.file ?? FILE,
 		config: options.config ?? CONFIG,
 		origins,
 		services: stubServices(options.services),
@@ -220,6 +228,7 @@ function parseBody(
 		destinations,
 		directives,
 		includeDepth: options.includeDepth ?? 0,
+		within: undefined,
 	});
 	return { blocks, problems, prose, includes, destinations, directives, origins };
 }
@@ -1238,6 +1247,18 @@ const CONTAINER_SOURCES: Record<ContainerDirectiveName, { source: string[]; prod
 		source: [':::diagram[How far the field reaches]', '![A field diagram](scan.png)', ':::'],
 		produces: 'figure',
 	},
+	'figure-start': {
+		source: [':::figure-start[A sticker]', '![A sticker](scan.png)', ':::', '', 'Beside it.'],
+		produces: 'figure',
+	},
+	'figure-end': {
+		source: [':::figure-end[A sticker]', '![A sticker](scan.png)', ':::', '', 'Beside it.'],
+		produces: 'figure',
+	},
+	'cutout-end': {
+		source: [':::cutout-end', '![A key fob](scan.png)', ':::', '', 'Beside it.'],
+		produces: 'figure',
+	},
 	table: {
 		source: [':::table[Chip support]', '| A | B |', '| --- | --- |', '| 1 | 2 |', ':::'],
 		produces: 'table',
@@ -1533,7 +1554,7 @@ describe('directives that are refused', () => {
 		const problem = onlyProblem(problems);
 		expect(problem.message).toBe('":::diagramm" is not a directive this AST major understands.');
 		expect(problem.remediation).toBe(
-			'Did you mean ":::diagram"? The container directives are note, tip, important, warning, caution, steps, step, figure, diagram and table. The contents are kept as ordinary blocks.',
+			'Did you mean ":::diagram"? The container directives are note, tip, important, warning, caution, steps, step, figure, diagram, figure-start, figure-end, cutout-end and table. The contents are kept as ordinary blocks.',
 		);
 		expect(problem.suggestion).toBe(':::diagram[A caption]');
 		// Kept as ordinary blocks, so the image is a figure at the screenshot width, which the
@@ -1575,6 +1596,264 @@ describe('directives that are refused', () => {
  * them produced was the orphaned close two lines down, which names the wrong line and not
  * the fix. Now the opening line is named too, with the corrected line where there is one.
  */
+describe('figures beside the text', () => {
+	const CUTOUT = (label = '') => [`:::cutout-end${label}`, '![A key fob](scan.png)', ':::'];
+	const after = (lines: string[]) => [...lines, '', 'The text beside it.'].join('\n');
+
+	test('each name is a figure of that kind, and a figure and a bare image carry no kind', () => {
+		for (const kind of ['figure-start', 'figure-end'] as const) {
+			const { blocks, problems, origins } = parseBody(
+				after([`:::${kind}[A sticker, actual size]`, '![A sticker](scan.png)', ':::']),
+			);
+			expect(problems, kind).toEqual([]);
+			const figure = blockOfType(blocks, 0, 'figure');
+			expect(figure.kind).toBe(kind);
+			expect(inlineOfType(figure.caption ?? [], 0, 'text').value).toBe('A sticker, actual size');
+			expect('outline' in figure).toBe(false);
+			expect(originOf(origins, figure)).toBe(`${FILE}:1:1`);
+			expect(blockOfType(blocks, 1, 'paragraph').children).toHaveLength(1);
+		}
+		expect(
+			'kind' in blockOfType(parseBody(':::figure[A]\n![A](scan.png)\n:::').blocks, 0, 'figure'),
+		).toBe(false);
+		expect('kind' in blockOfType(parseBody('![A](scan.png)').blocks, 0, 'figure')).toBe(false);
+	});
+
+	test('a cutout carries the outline traced from its image, and no caption', () => {
+		const traced: string[] = [];
+		const { blocks, problems } = parseBody(after(CUTOUT()), {
+			services: {
+				traceOutline: (src) => {
+					traced.push(src);
+					return { ok: true, outline: { from: 7, bands: [[100, 900]] } };
+				},
+			},
+		});
+		expect(problems).toEqual([]);
+		expect(traced).toEqual(['assets/abc.png']);
+		const figure = blockOfType(blocks, 0, 'figure');
+		expect(figure).toEqual({
+			type: 'figure',
+			kind: 'cutout-end',
+			image: { type: 'image', src: 'assets/abc.png', alt: 'A key fob', width: 320, height: 208 },
+			outline: { from: 7, bands: [[100, 900]] },
+		});
+		// An empty label is no caption, so it is not refused.
+		expect(parseBody(after(CUTOUT('[]'))).problems).toEqual([]);
+	});
+
+	test('a caption on a cutout is refused, and the cutout is kept without it', () => {
+		const { blocks, problems, prose } = parseBody(after(CUTOUT('[A blue key fob]')));
+		const problem = onlyProblem(problems);
+		expect(problem.rule).toBe('unsupported-syntax');
+		expect(`${positionOf(problem)} ${problem.message}`).toBe(
+			`${FILE}:1:1 A cutout has no caption, and this cutout-end has one.`,
+		);
+		expect(problem.remediation).toBe(
+			'Move the words into the paragraph beside it, or open it as ":::figure-end[...]", which draws a caption under the image. Text follows a cutout\'s outline, and a caption under it would sit inside the shape the text wraps. Until then the cutout is drawn without the caption.',
+		);
+		expect(problem.suggestion).toBeNull();
+		const figure = blockOfType(blocks, 0, 'figure');
+		expect(figure.kind).toBe('cutout-end');
+		expect('caption' in figure).toBe(false);
+		expect(figure.outline).toEqual(TRACED);
+		// The words do not ship, so they are not linted as prose either.
+		expect(prose.map((segment) => segment.folded.text)).not.toContain('A blue key fob');
+	});
+
+	test('an image with no outline compiles as a figure-end, with the finding at the opening line', () => {
+		const { blocks, problems } = parseBody(['Before.', '', ...CUTOUT(), '', 'Beside.'].join('\n'), {
+			services: {
+				traceOutline: () => ({
+					ok: false,
+					reason: 'is a JPEG, which has no transparency',
+					asset: 'assets/fob.jpg',
+				}),
+			},
+		});
+		const problem = onlyProblem(problems);
+		expect(problem.rule).toBe('figure-cutout-image');
+		expect(`${positionOf(problem)} ${problem.message}`).toBe(
+			`${FILE}:3:1 The image of this cutout-end, assets/fob.jpg, is a JPEG, which has no transparency.`,
+		);
+		expect(
+			problem.remediation?.startsWith('Export it as a PNG with a transparent background'),
+		).toBe(true);
+		expect(problem.remediation?.endsWith('Until then it is compiled as a figure-end.')).toBe(true);
+		const figure = blockOfType(blocks, 1, 'figure');
+		expect(figure.kind).toBe('figure-end');
+		expect('outline' in figure).toBe(false);
+		expect('caption' in figure).toBe(false);
+	});
+
+	const FIGURE = [':::figure-end[A sticker]', '![A sticker](scan.png)', ':::'];
+	test.each([
+		['a note callout', ['::::note', ...FIGURE, '', 'Beside it.', '::::']],
+		['a list item', ['- An item', '', ...FIGURE.map((text) => `  ${text}`)]],
+		// A step nests one container deeper, so its markers are wider; the figure keeps three.
+		['a step', [':::::steps', '::::step[Hold the tag]', ...FIGURE, '::::', ':::::']],
+		['a quotation', FIGURE.map((text) => `> ${text}`)],
+	] as const)('inside %s it is refused and drawn as an ordinary figure', (within, source) => {
+		const { blocks, problems } = parseBody(source.join('\n'));
+		const problem = onlyProblem(problems);
+		expect(problem.rule).toBe('unsupported-syntax');
+		expect(problem.message).toBe(
+			`A figure-end inside ${within} cannot sit beside the page's text.`,
+		);
+		expect(problem.remediation).toBe(
+			'Move it out to the page, directly above the paragraph it belongs beside, or open it as ":::figure[...]" here. Until then it is drawn as an ordinary figure.',
+		);
+		const found: Block[] = [];
+		const walk = (nodes: readonly Block[]): void => {
+			for (const node of nodes) {
+				if (node.type === 'figure') found.push(node);
+				if ('children' in node && Array.isArray(node.children)) {
+					for (const child of node.children as unknown[]) {
+						const typed = child as { type: string; children?: Block[] };
+						if (typed.type === 'listItem' || typed.type === 'step') walk(typed.children ?? []);
+						else walk([child as Block]);
+					}
+				}
+			}
+		};
+		walk(blocks);
+		expect(found).toHaveLength(1);
+		const drawn = found[0] as Extract<Block, { type: 'figure' }>;
+		expect('kind' in drawn).toBe(false);
+		expect(inlineOfType(drawn.caption ?? [], 0, 'text').value).toBe('A sticker');
+	});
+
+	test('an alert callout names its kind too, and the contents of an unknown container do not', () => {
+		const alert = parseBody(
+			['> [!WARNING]', '> :::cutout-end', '> ![A key fob](scan.png)', '> :::'].join('\n'),
+		);
+		expect(onlyProblem(alert.problems).message).toBe(
+			"A cutout-end inside a warning callout cannot sit beside the page's text.",
+		);
+		// An unknown container keeps its contents at the level it was written at, so a figure
+		// in it is judged where it stands, on the page.
+		const unknown = parseBody(['::::aside', ...CUTOUT(), '', 'Beside it.', '::::'].join('\n'));
+		expect(unknown.problems.map((problem) => problem.message)).toEqual([
+			'":::aside" is not a directive this AST major understands.',
+		]);
+		expect(blockOfType(unknown.blocks, 0, 'figure').kind).toBe('cutout-end');
+	});
+
+	test('in a snippet it is refused and drawn as an ordinary figure', () => {
+		const { blocks, problems } = parseBody(
+			after([':::figure-start[A sticker]', '![A](scan.png)', ':::']),
+			{
+				includeDepth: 1,
+			},
+		);
+		const problem = onlyProblem(problems);
+		expect(problem.message).toBe(
+			'A figure-start in a snippet cannot know which text it will sit beside.',
+		);
+		expect(problem.remediation).toBe(
+			'Put the figure in each page that includes the snippet, directly above the paragraph it belongs beside, or open it as ":::figure[...]" in the snippet. Until then it is drawn as an ordinary figure.',
+		);
+		const figure = blockOfType(blocks, 0, 'figure');
+		expect('kind' in figure).toBe(false);
+		expect(inlineOfType(figure.caption ?? [], 0, 'text').value).toBe('A sticker');
+	});
+
+	test('a snippet included inside a callout gives the page an ordinary figure, reported once', () => {
+		// The include-time parse drops its problems, so the snippet's own lint parse is the one
+		// that reports it, and the page has no finding of its own to add.
+		const front = '---\ntitle: T\ndescription: D.\n---\n\n';
+		const origins: NodeOrigins = new WeakMap();
+		const included = parseDocument(`${front}:::figure-end[A sticker]\n![A](scan.png)\n:::\n`, {
+			file: 'snippets/en/sticker.md',
+			config: CONFIG,
+			origins,
+			includeDepth: 1,
+			services: stubServices(),
+		});
+		expect(included.problems.map((problem) => problem.message)).toEqual([
+			'A figure-end in a snippet cannot know which text it will sit beside.',
+		]);
+		const page = parseDocument(`${front}:::note\n::include[sticker]\n:::\n`, {
+			file: FILE,
+			config: CONFIG,
+			origins,
+			services: stubServices({ resolveInclude: () => ({ ok: true, blocks: included.blocks }) }),
+		});
+		expect(page.problems).toEqual([]);
+		const callout = blockOfType(page.blocks, 0, 'callout');
+		const figure = blockOfType(callout.children, 0, 'figure');
+		expect('kind' in figure).toBe(false);
+	});
+
+	test("a name for a side is offered the name for the page's direction", () => {
+		const refused = (source: string, file: string) =>
+			onlyProblem(parseBody(source, { file }).problems);
+		const figure = ':::figure-right[A sticker]\n![A](scan.png)\n:::\n';
+		const en = refused(figure, 'content/en/guide/index.md');
+		expect(en.message).toBe('":::figure-right" is not a directive this AST major understands.');
+		expect(en.suggestion).toBe(':::figure-end[A sticker]');
+		expect(en.remediation).toBe(
+			'Sides are named for the direction a line runs: start is where a line begins and end is where it finishes. On this left-to-right page right is the end side, so write ":::figure-end[A sticker]". A translation copies the name unchanged and the figure moves to the other side of a page that runs the other way. The container directives are note, tip, important, warning, caution, steps, step, figure, diagram, figure-start, figure-end, cutout-end and table. The contents are kept as ordinary blocks.',
+		);
+		expect(refused(figure, 'content/ar/guide/index.md').suggestion).toBe(
+			':::figure-start[A sticker]',
+		);
+		expect(refused(figure, 'snippets/ar/sticker.md').suggestion).toBe(':::figure-start[A sticker]');
+		const left = ':::figure-left[A sticker]\n![A](scan.png)\n:::\n';
+		expect(refused(left, 'content/en/guide/index.md').suggestion).toBe(
+			':::figure-start[A sticker]',
+		);
+		expect(refused(left, 'content/ar/guide/index.md').suggestion).toBe(':::figure-end[A sticker]');
+		// A file in no locale directory reads left to right.
+		expect(refused(left, 'notes.md').suggestion).toBe(':::figure-start[A sticker]');
+
+		expect(refused(':::cutout-start\n![A](scan.png)\n:::\n', FILE).suggestion).toBeNull();
+		expect(refused(':::tight-end[A fob]\n![A](scan.png)\n:::\n', FILE).suggestion).toBeNull();
+		expect(refused(':::tight-end\n![A](scan.png)\n:::\n', FILE).suggestion).toBe(':::cutout-end');
+		const float = refused(':::float-end[Caption]\n![A](scan.png)\n:::\n', FILE);
+		expect(float.suggestion).toBe(':::figure-end[Caption]');
+		expect(
+			float.remediation?.startsWith('A figure at one side is written figure-start or figure-end.'),
+		).toBe(true);
+		// Kept at the width it was typed, as a near miss is.
+		expect(refused('::::diagram-end[Caption]\n![A](scan.png)\n::::\n', FILE).suggestion).toBe(
+			'::::figure-end[Caption]',
+		);
+	});
+
+	test('a misspelt or mistyped opening is told what is wrong with it, as any container is', () => {
+		// The first finding: a line that opens nothing also leaves its close closing nothing.
+		const message = (source: string) =>
+			parseBody(`${source}\n![A](scan.png)\n:::\n`).problems[0] as RawFinding;
+		expect(message(':::Figure-End[A sticker]').suggestion).toBe(':::figure-end[A sticker]');
+		expect(message(':::figure-end [A sticker]').message).toBe(
+			'This line opens no container: there is a space between the name and its label.',
+		);
+		expect(message(':::figure-endd[A sticker]').suggestion).toBe(':::figure-end[A sticker]');
+	});
+
+	test('one figure beside the text inside another is the nested-figure refusal', () => {
+		const { blocks, problems } = parseBody(
+			['::::figure-end[Outer]', ...CUTOUT(), '::::', '', 'Beside it.'].join('\n'),
+		);
+		expect(onlyProblem(problems).message).toBe(
+			'A figure-end container holds an image, and this one holds a cutout-end container.',
+		);
+		expect(blockOfType(blocks, 0, 'figure').kind).toBe('figure-end');
+	});
+
+	test('a missing image is named by the container that was typed', () => {
+		expect(onlyProblem(parseBody(':::cutout-end\nJust words.\n:::\n').problems).message).toBe(
+			'A cutout-end container holds exactly one image.',
+		);
+	});
+
+	test('a paragraph holding only an image is still an ordinary figure', () => {
+		const { blocks } = parseBody('![A](scan.png)\n\nBeside nothing.');
+		expect('kind' in blockOfType(blocks, 0, 'figure')).toBe(false);
+	});
+});
+
 describe('a container opening that opens nothing', () => {
 	const MALFORMED: [string, string, string | null][] = [
 		[':::Diagram[Caption]', 'directive names are lower case', ':::diagram[Caption]'],
@@ -1674,6 +1953,15 @@ describe('a container opening that opens nothing', () => {
 		// has is a different container name.
 		const figure = parseBody(':::figure[Caption]{.wide}\n![A](scan.png)\n:::\n').problems[0];
 		expect(figure?.remediation).toContain('open it as ":::diagram[...]"');
+		// And at the attribute an author reaches for to put it at one side, the two names that do.
+		expect(figure?.remediation).toContain(
+			'to put it beside the text, open it as ":::figure-start[...]" or ":::figure-end[...]".',
+		);
+		expect(
+			parseBody(':::figure-end[...]{.right}\n![A](scan.png)\n:::\n').problems[0]?.message,
+		).toBe(
+			'This line opens no container: attributes after a directive are not part of this grammar.',
+		);
 		const note = parseBody(':::note[Title]{.wide}\nBody.\n:::\n').problems[0];
 		expect(note?.message).toBe(
 			'This line opens no container: attributes after a directive are not part of this grammar.',
@@ -2600,21 +2888,29 @@ function sweepEnglishCorpus(appRoot: string): Map<string, SweptDocument> {
 	const project = loadProject(appRoot);
 
 	const assets = new Map<string, { src: string; width: number; height: number }>();
+	const bytesOf = new Map<string, { path: string; bytes: Uint8Array }>();
 	for (const [path, asset] of project.assets) {
 		const probe = probeAsset(asset.bytes, path);
 		if (!probe.ok) continue;
-		assets.set(path, {
-			src: assetKey(sha256Hex(asset.bytes), probe.asset.ext),
-			width: probe.asset.width,
-			height: probe.asset.height,
-		});
+		const src = assetKey(sha256Hex(asset.bytes), probe.asset.ext);
+		assets.set(path, { src, width: probe.asset.width, height: probe.asset.height });
+		bytesOf.set(src, { path, bytes: asset.bytes });
 	}
+	// The real tracer over the corpus's own bytes, so a cutout in it is claimed with the
+	// outline the build would give it.
+	const traceReal = (src: string): OutlineResult => {
+		const found = bytesOf.get(src);
+		if (found === undefined) return { ok: false, reason: 'is not an asset', asset: src };
+		const traced = traceOutline(found.bytes);
+		return traced.ok ? traced : { ...traced, asset: found.path };
+	};
 
 	const nullServices: ParseServices = {
 		resolveLink: () => ({ ok: false, message: '', remediation: null }),
 		resolveInclude: () => ({ ok: true, blocks: [] }),
 		resolveImage: () => ({ ok: false, message: '', remediation: null }),
 		highlight: () => ({ lines: [], highlighted: false }),
+		traceOutline: (src) => ({ ok: false, reason: 'is not traced here', asset: src }),
 	};
 
 	const redirects = new Map<string, string>();
@@ -2646,6 +2942,7 @@ function sweepEnglishCorpus(appRoot: string): Map<string, SweptDocument> {
 			resolveLink: createLinkResolver(document.file, targets),
 			resolveImage: createImageResolver(document.file, targets),
 			highlight,
+			traceOutline: traceReal,
 			resolveInclude: (id) => {
 				const snippet = project.snippets.get(id)?.get('en');
 				if (snippet === undefined) {

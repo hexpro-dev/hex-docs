@@ -140,6 +140,34 @@ export const RULE_DEFINITIONS = {
 			},
 		],
 	},
+	'figure-wrap-text': {
+		id: 'figure-wrap-text',
+		category: 'structure',
+		defaultSeverity: 'error',
+		title: 'Follow a figure beside the text with the paragraph it sits beside.',
+		consequence:
+			'Only paragraphs and lists wrap beside a figure at one side. A heading, table, code fence, callout, quotation, procedure, thematic break or another figure starts below it, so a figure followed by one of them, or by nothing, has an empty column beside it and the page reads as if something failed to load. An error rather than a warning, because that is true in every language and at every width where the figure floats.',
+		examples: [
+			{
+				bad: ':::figure-end[A sticker tag.]\n![A round sticker tag](../../../assets/scan-screen.png)\n:::\n\n## Next section',
+				good: ':::figure-end[A sticker tag.]\n![A round sticker tag](../../../assets/scan-screen.png)\n:::\n\nThe coil around the edge is the antenna.\n\n## Next section',
+			},
+		],
+	},
+	'figure-wrap-length': {
+		id: 'figure-wrap-length',
+		category: 'structure',
+		defaultSeverity: 'warning',
+		title: 'Give a figure beside the text enough text to stand beside.',
+		consequence:
+			"The text beside a figure at one side stops at the next heading, table or callout, which starts below the figure. When the text is much shorter than the figure is tall, the column beside the lower part of the figure is left empty. A warning rather than an error, because the length is an estimate, made for the full 42rem column in the page's own language.",
+		examples: [
+			{
+				bad: ':::figure-end[A sticker tag.]\n![A round sticker tag](../../../assets/scan-screen.png)\n:::\n\nHold it still.\n\n## Next section',
+				good: `:::figure-end[A sticker tag.]\n![A round sticker tag](../../../assets/scan-screen.png)\n:::\n\n${'The coil around the edge is the antenna, and the chip sits at its centre. '.repeat(6)}\n\n## Next section`,
+			},
+		],
+	},
 	'page-size': {
 		id: 'page-size',
 		category: 'structure',
@@ -165,6 +193,14 @@ export const RULE_DEFINITIONS = {
 			{ bad: 'The threshold is $$x > 3$$.', good: 'The threshold is `x > 3`.' },
 			{ bad: ':::aside[Note]\nText.\n:::', good: ':::note[Note]\nText.\n:::' },
 			{ bad: '## Write :more[the first] record', good: '## Write the first record' },
+			{
+				bad: ':::figure-right[A sticker tag.]\n![A round sticker tag](../../../assets/scan-screen.png)\n:::',
+				good: ':::figure-end[A sticker tag.]\n![A round sticker tag](../../../assets/scan-screen.png)\n:::',
+			},
+			{
+				bad: ':::tight-end\n![A key fob](../../../assets/scan-screen.png)\n:::',
+				good: ':::figure-end\n![A key fob](../../../assets/scan-screen.png)\n:::',
+			},
 		],
 	},
 
@@ -667,6 +703,20 @@ export const RULE_DEFINITIONS = {
 			{
 				bad: '<svg><script>fetch("/admin")</script></svg>',
 				good: '<svg><path d="M7 8.5a6 6 0 0 1 0 7" /></svg>',
+			},
+		],
+	},
+	'figure-cutout-image': {
+		id: 'figure-cutout-image',
+		category: 'assets',
+		defaultSeverity: 'error',
+		title: 'Draw a cutout from a PNG with a transparent background.',
+		consequence:
+			"The text beside a cutout follows an outline the compiler reads from the image's transparent pixels. A file it cannot read one from has no outline to follow, so the cutout is compiled as a figure-end, wrapping its rectangle.",
+		examples: [
+			{
+				bad: ':::cutout-end\n![A key fob](../../../assets/scan-screen.png)\n:::',
+				good: ':::figure-end\n![A key fob](../../../assets/scan-screen.png)\n:::',
 			},
 		],
 	},

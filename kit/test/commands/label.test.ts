@@ -55,7 +55,7 @@ const KIT_VERSION = '@hex-pro/docs-kit@0.0.1';
 const BUCKET = 'a-bucket-that-is-not-real';
 
 /** A sha that is in the fixture's version table, and one that is not. */
-const LABELLED_COMMIT = '20d10e3908ab7639f91b27da0e2ff4bc51c3b651';
+const LABELLED_COMMIT = '2ac28ff09438d705535ba5ecc3175cbfa8f45ba6';
 const NEW_COMMIT = '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c';
 
 /** Every environment variable `awsConfigured` and `bucketOf` read, cleared by default. */

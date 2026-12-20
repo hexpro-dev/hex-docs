@@ -75,9 +75,12 @@ alertmessage
 all
 allowed
 allows
+almost
 alone
 alpha
 already
+also
+aluminium
 always
 an
 and
@@ -127,6 +130,7 @@ b
 back
 background
 badge
+band
 banner
 bar
 batch
@@ -152,6 +156,7 @@ blocks
 both
 boundary
 branches
+bring
 broke
 budget
 buffer
@@ -210,10 +215,13 @@ circle
 classic
 clear
 close
+closer
 closes
 closing
 code
 codec
+coil
+collects
 colour
 column
 com
@@ -324,6 +332,7 @@ elapsed
 else
 embedding
 empty
+end
 ended
 ends
 energy
@@ -353,6 +362,7 @@ expose
 exposes
 extension
 extra
+face
 factory
 fail
 failed
@@ -389,6 +399,8 @@ fixture_tag_log
 fixturectl
 flat
 float
+fob
+fobs
 for
 force
 foreground
@@ -471,6 +483,7 @@ init
 inlay
 inside
 installed
+instant
 instead
 intent
 internal
@@ -529,6 +542,7 @@ listed
 listening
 listing
 lists
+lit
 little
 live
 lives
@@ -547,7 +561,9 @@ looks
 lose
 lost
 lostconnection
+lying
 machine
+magnet
 magsafe
 mailto
 main
@@ -582,6 +598,7 @@ middle
 mifare
 migration
 mime
+mind
 mirrored
 misbehaves
 missing
@@ -597,6 +614,7 @@ most
 move
 moved
 moves
+moving
 ms
 much
 my
@@ -606,6 +624,7 @@ names
 narrow
 ndef
 near
+nearer
 need
 needs
 neither
@@ -665,6 +684,7 @@ our
 ours
 out
 output
+outside
 over
 overview
 overwrite
@@ -679,6 +699,7 @@ page
 pages
 pair
 panel
+paper
 part
 partial
 parts
@@ -702,14 +723,17 @@ phase
 phone
 photo
 phrase
+pick
 picking
 place
 plain
+plastic
 plate
 platform
 plays
 plus
 point
+points
 poll
 polling
 pollingoption
@@ -802,6 +826,7 @@ reports
 resizes
 resizing
 resolved
+respond
 rest
 restarted
 resting
@@ -821,6 +846,7 @@ ringvertex
 risking
 ro
 roughly
+round
 route
 row
 run
@@ -842,6 +868,7 @@ scanpulse
 scans
 scheme
 screen
+sealed
 seamless
 second
 seconds
@@ -865,8 +892,11 @@ setup
 several
 shader
 shaders
+shape
+shapes
 share
 sheet
+shell
 ships
 short
 shortcuts
@@ -874,6 +904,7 @@ shorten
 should
 shown
 shows
+side
 sides
 silent
 simulator
@@ -894,6 +925,7 @@ small
 smaller
 smoothstep
 so
+soaks
 sold
 some
 someone
@@ -918,9 +950,11 @@ station
 status
 stay
 stays
+steel
 step
 steps
 sticker
+stickers
 still
 stop
 stops
@@ -983,8 +1017,10 @@ there
 therefore
 these
 they
+thick
 thin
 thinner
+thinnest
 third
 this
 three
@@ -1088,6 +1124,7 @@ wi
 widget
 will
 window
+wire
 with
 within
 without

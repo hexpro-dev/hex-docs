@@ -20,6 +20,7 @@ import {
 	calloutKindOf,
 	figureKindOf,
 	isContainerDirective,
+	misplacedFigureName,
 	parseFenceInfo,
 	parseHighlightLines,
 	sectionNumberAnchor,
@@ -241,6 +242,125 @@ describe('directives', () => {
 		expect(figureKindOf('figure')).toBeUndefined();
 		expect(figureKindOf('Diagram')).toBeUndefined();
 		expect(figureKindOf('note')).toBeUndefined();
+	});
+
+	test('the container names are the thirteen, in the order the refusals list them', () => {
+		expect(CONTAINER_DIRECTIVE_NAMES).toEqual([
+			'note',
+			'tip',
+			'important',
+			'warning',
+			'caution',
+			'steps',
+			'step',
+			'figure',
+			'diagram',
+			'figure-start',
+			'figure-end',
+			'cutout-end',
+			'table',
+		]);
+		for (const kind of ['figure-start', 'figure-end', 'cutout-end'] as const) {
+			expect(figureKindOf(kind)).toBe(kind);
+		}
+	});
+
+	describe('a misplaced figure name is offered the name for the page it is on', () => {
+		const SIDES =
+			'Sides are named for the direction a line runs: start is where a line begins and end is where it finishes.';
+		const CUTOUT =
+			'A cutout sits at the end side, which is the right of a left-to-right page and the left of a right-to-left one.';
+
+		test.each([
+			['figure-left', 'ltr', ':::figure-start', 'left is the start side'],
+			['float-left', 'ltr', ':::figure-start', 'left is the start side'],
+			['image-left', 'ltr', ':::figure-start', 'left is the start side'],
+			['figure-right', 'ltr', ':::figure-end', 'right is the end side'],
+			['float-right', 'ltr', ':::figure-end', 'right is the end side'],
+			['image-right', 'ltr', ':::figure-end', 'right is the end side'],
+			['figure-left', 'rtl', ':::figure-end', 'left is the end side'],
+			['float-left', 'rtl', ':::figure-end', 'left is the end side'],
+			['image-left', 'rtl', ':::figure-end', 'left is the end side'],
+			['figure-right', 'rtl', ':::figure-start', 'right is the start side'],
+			['float-right', 'rtl', ':::figure-start', 'right is the start side'],
+			['image-right', 'rtl', ':::figure-start', 'right is the start side'],
+		] as const)('%s on a %s page is %s', (name, direction, suggestion, side) => {
+			const advice = misplacedFigureName(name, direction);
+			expect(advice?.suggestion).toBe(suggestion);
+			expect(advice?.reason.startsWith(SIDES)).toBe(true);
+			expect(advice?.reason).toContain(
+				`On this ${direction === 'ltr' ? 'left-to-right' : 'right-to-left'} page ${side}, so write "${suggestion}".`,
+			);
+		});
+
+		test.each(['ltr', 'rtl'] as const)('logical near misses, on a %s page', (direction) => {
+			for (const [name, kind] of [
+				['float-start', 'figure-start'],
+				['float-end', 'figure-end'],
+				['square-start', 'figure-start'],
+				['square-end', 'figure-end'],
+			] as const) {
+				expect(misplacedFigureName(name, direction)).toEqual({
+					suggestion: `:::${kind}`,
+					reason: 'A figure at one side is written figure-start or figure-end.',
+				});
+			}
+			for (const [name, kind] of [
+				['diagram-start', 'figure-start'],
+				['diagram-end', 'figure-end'],
+			] as const) {
+				expect(misplacedFigureName(name, direction)?.suggestion).toBe(`:::${kind}`);
+				expect(misplacedFigureName(name, direction)?.reason).toMatch(
+					/^A diagram is drawn across the column and never beside text\./,
+				);
+			}
+			for (const name of ['cutout', 'tight', 'tight-end']) {
+				expect(misplacedFigureName(name, direction)).toEqual({
+					suggestion: ':::cutout-end',
+					reason: CUTOUT,
+				});
+			}
+		});
+
+		test('a cutout at the start side has no name to offer, on either page', () => {
+			for (const name of ['cutout-start', 'tight-start']) {
+				expect(misplacedFigureName(name, 'ltr')).toEqual({
+					suggestion: null,
+					reason:
+						'Text follows a cutout\'s outline only at the end side, where lines end unevenly anyway; at the start side every line would begin at a different place. Write ":::cutout-end" for a cutout, which sits on the right of this page, or ":::figure-start[...]" for a figure on the left with text wrapping its rectangle.',
+				});
+				expect(misplacedFigureName(name, 'rtl')?.reason).toContain(
+					'which sits on the left of this page, or ":::figure-start[...]" for a figure on the right',
+				);
+			}
+			// A physical side is the start on one page and the end on the other.
+			expect(misplacedFigureName('cutout-left', 'ltr')?.suggestion).toBeNull();
+			expect(misplacedFigureName('cutout-right', 'ltr')?.suggestion).toBe(':::cutout-end');
+			expect(misplacedFigureName('cutout-left', 'rtl')?.suggestion).toBe(':::cutout-end');
+			expect(misplacedFigureName('cutout-right', 'rtl')?.suggestion).toBeNull();
+			expect(misplacedFigureName('cutout-right', 'ltr')?.reason).toBe(CUTOUT);
+		});
+
+		test("the suggestion is the whole line, and a cutout drops nobody's caption", () => {
+			const written = { colons: '::::', label: 'A sticker' };
+			expect(misplacedFigureName('float-end', 'ltr', written)?.suggestion).toBe(
+				'::::figure-end[A sticker]',
+			);
+			expect(misplacedFigureName('figure-right', 'rtl', written)?.suggestion).toBe(
+				'::::figure-start[A sticker]',
+			);
+			expect(misplacedFigureName('tight-end', 'ltr', written)?.suggestion).toBeNull();
+			expect(misplacedFigureName('tight-end', 'ltr', { colons: ':::', label: '' })).toEqual({
+				suggestion: null,
+				reason: CUTOUT,
+			});
+		});
+
+		test('anything else is not a figure name', () => {
+			for (const name of ['aside', 'figure', 'figure-end', 'cutout-end', 'left', 'tight-ish']) {
+				expect(misplacedFigureName(name, 'ltr')).toBeUndefined();
+			}
+		});
 	});
 
 	test('a container label is followed by nothing, attributes included', () => {

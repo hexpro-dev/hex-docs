@@ -359,9 +359,9 @@ describe('a link resolves against the source locale', () => {
 			0,
 		);
 		expect(compared).toBe(declared);
-		expect(compared).toBe(30);
+		expect(compared).toBe(36);
 		// Two empty lists compare equal, so the pairs are worth nothing without this: a
-		// resolver that refused every internal link would agree with itself on all 30.
+		// resolver that refused every internal link would agree with itself on all 36.
 		expect(slugs).toBe(68);
 	});
 
@@ -476,11 +476,12 @@ describe('every reference the corpus contains', () => {
 		expect(failures).toEqual([]);
 
 		// Derived: one document per declared page locale and per declared snippet locale.
-		expect(documents.length).toBe(51);
+		expect(documents.length).toBe(58);
 		// Every kind appears, so the sweep is not one kind repeated. The counts are the
 		// corpus's own and a page added to it moves them on purpose.
 		expect(kinds).toEqual({ internal: 87, anchor: 13, external: 17, mailto: 15 });
-		expect(images).toBe(24);
+		// Three figures on the page beside the text, in each of its seven languages, add 21.
+		expect(images).toBe(45);
 	});
 });
 

@@ -26,6 +26,7 @@ import {
 	versionEntrySchema,
 } from '../../src/contracts/config.schema.js';
 import { checkRowSchema, findingSchema } from '../../src/contracts/diagnostics.schema.js';
+import { figureOutlineSchema, figureSchema } from '../../src/contracts/ast.schema.js';
 
 /**
  * The constraints whose loss would ship something wrong.
@@ -130,6 +131,31 @@ const VALID = {
 		reading: { words: 1, minutes: 1 },
 		snippets: [],
 		sourceFile: 'content/en/index.md',
+	},
+	figureOutline: { from: 5, bands: [[300, 700]] },
+	cutout: {
+		type: 'figure',
+		kind: 'cutout-end',
+		image: {
+			type: 'image',
+			src: `assets/${DIGEST}.png`,
+			alt: 'A key fob',
+			width: 512,
+			height: 640,
+		},
+		outline: { from: 5, bands: [[300, 700]] },
+	},
+	squareFigure: {
+		type: 'figure',
+		kind: 'figure-end',
+		image: {
+			type: 'image',
+			src: `assets/${DIGEST}.png`,
+			alt: 'A sticker',
+			width: 512,
+			height: 512,
+		},
+		caption: [{ type: 'text', value: 'A sticker' }],
 	},
 	searchIndex: {
 		kind: SEARCH_INDEX_KIND,
@@ -529,6 +555,104 @@ const ROWS: Row[] = [
 		'ast',
 		AST_VERSION + 1,
 		'an index from another AST major',
+	],
+	// A cutout's outline. Each bound is one the renderer's polygon depends on.
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'from',
+		48,
+		'a band past the last puts the shape below the image',
+	],
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'from',
+		-1,
+		'a band above the first puts the shape above the image',
+	],
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'bands',
+		[],
+		'an outline with no band is no shape at all',
+	],
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'bands',
+		[[700, 300]],
+		'a band that ends before it starts folds the polygon back on itself',
+	],
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'bands',
+		[[400, 400]],
+		'a band with no width is one the tracer never writes',
+	],
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'bands',
+		[[0, 1001]],
+		'a band past the image edge is wider than the picture',
+	],
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'bands',
+		Array.from({ length: 44 }, () => [0, 1000]),
+		'from plus the bands runs past the forty-eighth band',
+	],
+	[
+		'figureOutline',
+		figureOutlineSchema,
+		VALID.figureOutline,
+		'bands',
+		[[0.5, 1000]],
+		'thousandths are whole numbers, so two builds write the same bytes',
+	],
+	// A figure's kind, and what a cutout carries and does not.
+	[
+		'figure',
+		figureSchema,
+		VALID.squareFigure,
+		'kind',
+		'figure-right',
+		'a side is start or end, never left or right',
+	],
+	[
+		'figure',
+		figureSchema,
+		VALID.squareFigure,
+		'outline',
+		VALID.figureOutline,
+		'an outline on a square figure is a shape nothing floats',
+	],
+	[
+		'figure',
+		figureSchema,
+		VALID.cutout,
+		'outline',
+		undefined,
+		'a cutout with no outline lets text run over the picture',
+	],
+	[
+		'figure',
+		figureSchema,
+		VALID.cutout,
+		'caption',
+		[{ type: 'text', value: 'A key fob' }],
+		'a caption under a cutout sits inside the shape the text wraps',
 	],
 	[
 		'manifest',

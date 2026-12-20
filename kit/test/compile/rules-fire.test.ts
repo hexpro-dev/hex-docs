@@ -27,6 +27,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { deflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { materialiseCorpus, REJECTED_ROOT, SITE_ROOT } from '../../../fixtures/index.js';
@@ -114,11 +115,22 @@ function services(): ParseServices {
 			href === 'chip-support.md'
 				? { ok: true, link: { type: 'link', kind: 'internal', slug: 'reference/chip-support' } }
 				: { ok: false, message: `"${href}" resolves to no page.`, remediation: null },
-		resolveImage: () => ({ ok: true, src: `assets/${'a'.repeat(64)}.png`, width: 10, height: 10 }),
+		// An image named for its size, `fob-256x320.png`, is that size, so the cases that
+		// estimate how tall a figure stands can say how tall it is. Anything else is 10 by 10.
+		resolveImage: (src) => {
+			const size = /-(\d+)x(\d+)\.png$/.exec(src);
+			return {
+				ok: true,
+				src: `assets/${'a'.repeat(64)}.png`,
+				width: size === null ? 10 : Number(size[1]),
+				height: size === null ? 10 : Number(size[2]),
+			};
+		},
 		resolveInclude: (id) =>
 			id === 'safety-note'
 				? { ok: true, blocks: [] }
 				: { ok: false, message: `There is no snippet "${id}".`, remediation: null },
+		traceOutline: () => ({ ok: true, outline: { from: 0, bands: [[0, 1000]] } }),
 	};
 }
 
@@ -167,6 +179,136 @@ function page(body: string, front: Record<string, string> = {}): RawFinding[] {
 		...Object.values(PROSE_RULES).flatMap((rule) => rule(output.parsed.prose, context)),
 	];
 }
+
+// ---------------------------------------------------------------------------
+// Images a cutout cannot be traced from
+// ---------------------------------------------------------------------------
+
+const be32 = (value: number): number[] => [
+	(value >>> 24) & 0xff,
+	(value >>> 16) & 0xff,
+	(value >>> 8) & 0xff,
+	value & 0xff,
+];
+
+function pngChunk(type: string, data: Uint8Array): Buffer {
+	return Buffer.concat([
+		Buffer.from(be32(data.length)),
+		Buffer.from(type, 'latin1'),
+		data,
+		Buffer.alloc(4),
+	]);
+}
+
+/**
+ * A PNG with real image data, `width` pixels of one sample row repeated. The header can claim
+ * an interlace or a size the data does not have, which is what three of the refusals are.
+ */
+function pngOf(options: {
+	width: number;
+	height: number;
+	colourType: number;
+	channels: number;
+	sample: number[];
+	interlace?: number;
+	rows?: number;
+}): Buffer {
+	const row = Buffer.from([
+		0,
+		...Array.from({ length: options.width }, () => options.sample).flat(),
+	]);
+	const data = deflateSync(
+		Buffer.concat(Array.from({ length: options.rows ?? options.height }, () => row)),
+	);
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		pngChunk(
+			'IHDR',
+			Buffer.from([
+				...be32(options.width),
+				...be32(options.height),
+				8,
+				options.colourType,
+				0,
+				0,
+				options.interlace ?? 0,
+			]),
+		),
+		pngChunk('IDAT', data),
+		pngChunk('IEND', Buffer.alloc(0)),
+	]);
+}
+
+/**
+ * One file per way a cutout's image can have no outline, each one an asset the bundle
+ * publishes, so the refusal is the tracer's and not the probe's. The JPEG, WebP and AVIF are
+ * the smallest headers the probe reads a size from; the SVG is the corpus's own glyph.
+ */
+const CUTOUT_REFUSALS: readonly (readonly [name: string, bytes: Buffer, reason: string])[] = [
+	[
+		'fob.jpg',
+		// SOI, a baseline frame header for an 8 by 8 image, an empty scan, EOI.
+		Buffer.from([
+			0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0a, 8, 0, 8, 0, 8, 1, 0x11, 0x00, 0xff, 0xda, 0x00, 0x02,
+			0xff, 0xd9,
+		]),
+		'is a JPEG, which has no transparency',
+	],
+	[
+		'fob.webp',
+		// RIFF, WEBP, and a lossless frame header for an 8 by 8 image, padded to an even length.
+		Buffer.concat([
+			Buffer.from('RIFF', 'latin1'),
+			Buffer.from([18, 0, 0, 0]),
+			Buffer.from('WEBPVP8L', 'latin1'),
+			// The 14-bit sizes less one, little endian: 7 | (7 << 14) is 0x0001c007.
+			Buffer.from([5, 0, 0, 0, 0x2f, 0x07, 0xc0, 0x01, 0x00, 0]),
+		]),
+		"is a WebP, and a cutout's outline is read from PNG pixels only",
+	],
+	[
+		'fob.svg',
+		readFileSync(join(SITE_ROOT, 'assets', 'nfc-glyph.svg')),
+		"is an SVG, and a cutout's outline is read from PNG pixels only",
+	],
+	[
+		'fob-rgb.png',
+		readFileSync(join(SITE_ROOT, 'assets', 'scan-screen.png')),
+		'is a PNG with no alpha channel and no transparent colour',
+	],
+	[
+		'fob-opaque.png',
+		pngOf({ width: 4, height: 4, colourType: 6, channels: 4, sample: [10, 20, 30, 255] }),
+		'is a PNG with no pixel below half opacity, so its outline would be its rectangle',
+	],
+	[
+		'fob-clear.png',
+		pngOf({ width: 4, height: 4, colourType: 6, channels: 4, sample: [10, 20, 30, 0] }),
+		'is a PNG with no pixel at or above half opacity, so there is nothing to wrap',
+	],
+	[
+		'fob-interlaced.png',
+		pngOf({
+			width: 4,
+			height: 4,
+			colourType: 6,
+			channels: 4,
+			sample: [10, 20, 30, 255],
+			interlace: 1,
+		}),
+		'is an interlaced PNG',
+	],
+	[
+		'fob-huge.png',
+		pngOf({ width: 2049, height: 4, colourType: 6, channels: 4, sample: [10, 20, 30, 255] }),
+		'is 2049 by 4 pixels, and a cutout is traced from an image at most 2048 pixels on each side',
+	],
+	[
+		'fob-short.png',
+		pngOf({ width: 4, height: 4, colourType: 6, channels: 4, sample: [10, 20, 30, 255], rows: 2 }),
+		'has image data that does not match its header',
+	],
+];
 
 interface Case {
 	/** What is wrong, in the words a reader of a failure would want. */
@@ -429,6 +571,173 @@ const CASES: readonly Case[] = [
 					'::::',
 				].join('\n'),
 			),
+	},
+	{
+		name: 'a figure beside the text with nothing beside it, and one whose text stops short',
+		rules: ['figure-wrap-text', 'figure-wrap-length'],
+		arms: [
+			...(
+				[
+					['a heading', '## Next'],
+					['a table', '| A | B |\n| --- | --- |\n| 1 | 2 |'],
+					['a code fence', '```text\nout\n```'],
+					['a callout', ':::note\nMind it.\n:::'],
+					['a quotation', '> Quoted.'],
+					['a procedure', '::::steps\n:::step[Hold]\nStill.\n:::\n::::'],
+					['a thematic break', '---'],
+					['a figure', '![A screen](scan.png)'],
+				] as const
+			).map(([what]) => ({
+				rule: 'figure-wrap-text' as const,
+				matches: new RegExp(`^This figure-end has nothing beside it: the next block is ${what},`),
+				why: `A figure followed by ${what}, which starts below it and leaves the column beside the figure empty.`,
+			})),
+			{
+				rule: 'figure-wrap-text',
+				matches: /^This cutout-end has nothing beside it: it is the last block on the page\.$/,
+				why: 'A figure that ends the page, with nothing at all after it.',
+			},
+			{
+				rule: 'figure-wrap-length',
+				matches:
+					/^This figure-start stands about 10 lines tall, and the text beside it fills about 1 before the heading that starts below it\.$/,
+				why: 'A 256px figure beside one short line and a heading, the shape the layout prototype measured leaving over a hundred pixels of empty column in every language.',
+			},
+		],
+		run: () =>
+			page(
+				[
+					'## Section',
+					'',
+					...[
+						'## Next',
+						'| A | B |\n| --- | --- |\n| 1 | 2 |',
+						'```text\nout\n```',
+						':::note\nMind it.\n:::',
+						'> Quoted.',
+						'::::steps\n:::step[Hold]\nStill.\n:::\n::::',
+						'---',
+						'![A screen](scan.png)',
+					].flatMap((next) => [
+						':::figure-end[A sticker]',
+						'![A sticker](sticker-256x256.png)',
+						':::',
+						'',
+						next,
+						'',
+					]),
+					':::figure-start',
+					'![A sticker](sticker-256x256.png)',
+					':::',
+					'',
+					'Hold it still.',
+					'',
+					'## Last',
+					'',
+					':::cutout-end',
+					'![A key fob](fob-256x256.png)',
+					':::',
+				].join('\n'),
+			),
+	},
+	{
+		name: 'every way a figure beside the text can be put where it cannot sit',
+		// Each arm leaves a figure on the page that cannot do what its name says: inside
+		// something else, in a snippet, with a caption a cutout cannot draw, or named for a
+		// side this grammar does not have. Each compiles to something that reads correctly, so
+		// with the branch deleted the page would publish with nothing said.
+		rules: [],
+		arms: [
+			{
+				rule: 'unsupported-syntax',
+				matches: /^A figure-end inside a note callout cannot sit beside the page's text\.$/,
+				why: 'Inside a callout, where there is no text of the page beside it.',
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /^A figure-start in a snippet cannot know which text it will sit beside\.$/,
+				why: 'In a snippet, which cannot know what follows it on the page that includes it.',
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /^A cutout has no caption, and this cutout-end has one\.$/,
+				why: 'A caption under a cutout, which would sit inside the shape the text wraps.',
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /^":::figure-right" is not a directive/,
+				why: 'A physical side, which means the start of an Arabic page and the end of an English one.',
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches: /^":::tight-end" is not a directive/,
+				why: "Word's name for a cutout.",
+			},
+		],
+		run: () =>
+			built((repo) => {
+				write(
+					repo,
+					'snippets/en/sticker.md',
+					'---\ntitle: Sticker\n---\n\n:::figure-start[A sticker]\n![A sticker](../../assets/scan-screen.png)\n:::\n',
+				);
+				const path = site(repo, 'content/en/guide/troubleshooting.md');
+				writeFileSync(
+					path,
+					`${readFileSync(path, 'utf8')}\n${[
+						'::::note',
+						':::figure-end[A sticker]',
+						'![A sticker](../../../assets/scan-screen.png)',
+						':::',
+						'::::',
+						'',
+						':::cutout-end[A key fob]',
+						'![A key fob](../../../assets/scan-screen.png)',
+						':::',
+						'',
+						'Beside it.',
+						'',
+						':::figure-right[A sticker]',
+						'![A sticker](../../../assets/scan-screen.png)',
+						':::',
+						'',
+						':::tight-end',
+						'![A key fob](../../../assets/scan-screen.png)',
+						':::',
+						'',
+					].join('\n')}`,
+				);
+			}),
+	},
+	{
+		name: 'a cutout drawn from every kind of image that has no outline to read',
+		rules: ['figure-cutout-image'],
+		arms: CUTOUT_REFUSALS.map(([name, , reason]) => ({
+			rule: 'figure-cutout-image' as const,
+			matches: new RegExp(
+				`^The image of this cutout-end, assets/${name.replace('.', '\\.')}, ${reason.replace(/[.()]/g, '\\$&')}\\.$`,
+			),
+			why: `A cutout of ${name}, which ${reason}.`,
+		})),
+		run: () =>
+			built((repo) => {
+				for (const [name, bytes] of CUTOUT_REFUSALS)
+					writeFileSync(site(repo, `assets/${name}`), bytes);
+				const path = site(repo, 'content/en/guide/troubleshooting.md');
+				writeFileSync(
+					path,
+					`${readFileSync(path, 'utf8')}\n${CUTOUT_REFUSALS.map(([name]) =>
+						[
+							':::cutout-end',
+							`![A key fob](../../../assets/${name})`,
+							':::',
+							'',
+							'Beside it.',
+							'',
+						].join('\n'),
+					).join('\n')}`,
+				);
+			}),
 	},
 	{
 		name: 'a figure container around a snippet that holds one of its own',
@@ -1080,5 +1389,132 @@ describe('every rule fires', () => {
 		}
 		const shared = [...owners].filter(([, names]) => names.length > 1);
 		expect(shared).toEqual([]);
+	});
+});
+
+describe('figure-wrap-length measures what a reader sees', () => {
+	/**
+	 * One body compiled as a page in a locale, with only the two wrap rules kept. The image is
+	 * named for its size, as in `services`, and nothing else on the page is measured.
+	 */
+	function beside(body: string, locale: 'en' | 'ar' | 'ja'): string[] {
+		const text = `---\ntitle: A page\ndescription: One sentence about the page.\n---\n\n${body}\n`;
+		const output = compilePage({
+			config: CONFIG,
+			slug: 'reference/example',
+			locale,
+			document: {
+				file: `content/${locale}/reference/example.md`,
+				repoPath: `docs/site/content/${locale}/reference/example.md`,
+				locale,
+				id: 'reference/example',
+				text,
+			},
+			services: services(),
+			translation: { state: 'source', sourceUpdated: '2026-01-05T09:00:00Z' },
+		});
+		return pageFindings({
+			config: CONFIG,
+			page: output.page,
+			parsed: output.parsed,
+			file: output.page.sourceFile,
+			locale,
+		})
+			.filter(
+				(finding) => finding.rule === 'figure-wrap-text' || finding.rule === 'figure-wrap-length',
+			)
+			.map((finding) => `${finding.rule}: ${finding.message}`);
+	}
+
+	const figure = (size = '256x256', caption = '') => [
+		`:::figure-end${caption === '' ? '' : `[${caption}]`}`,
+		`![A sticker](sticker-${size}.png)`,
+		':::',
+		'',
+	];
+	/** A paragraph of exactly `columns` display columns. */
+	const words = (columns: number, unit = 'word '): string =>
+		unit.repeat(Math.ceil(columns / unit.length)).slice(0, columns);
+
+	/*
+	 * A 256px square figure stands 6 + 256 = 262px, beside a column of 672 - 256 - 24 = 392px.
+	 * English sets floor(392 * 0.102) = 39 columns a line, 27.2px apart, and four lines of
+	 * empty column, 108.8px, are allowed: five lines, 136px, leave 126px and warn, and six,
+	 * 163.2px, leave 98.8px and do not. Arabic sets 47 columns a line 34px apart, so three
+	 * lines warn and four do not. Japanese sets 50 columns, 25 characters, 30.4px apart, so
+	 * four lines warn and five do not.
+	 */
+	test('either side of the four-line threshold, in English, Arabic and Japanese', () => {
+		expect(beside([...figure(), words(195)].join('\n'), 'en')).toEqual([
+			'figure-wrap-length: This figure-end stands about 10 lines tall, and the text beside it fills about 5 before the page ends.',
+		]);
+		expect(beside([...figure(), words(196)].join('\n'), 'en')).toEqual([]);
+
+		const arabic = '\u0627\u0644\u0646\u0635 ';
+		expect(beside([...figure(), words(141, arabic)].join('\n'), 'ar')).toEqual([
+			'figure-wrap-length: This figure-end stands about 8 lines tall, and the text beside it fills about 3 before the page ends.',
+		]);
+		expect(beside([...figure(), words(142, arabic)].join('\n'), 'ar')).toEqual([]);
+
+		// A CJK character is two columns, so 100 of them are 200 columns, four lines.
+		const japanese = '\u3042';
+		expect(beside([...figure(), japanese.repeat(100)].join('\n'), 'ja')).toEqual([
+			'figure-wrap-length: This figure-end stands about 9 lines tall, and the text beside it fills about 4 before the page ends.',
+		]);
+		expect(beside([...figure(), japanese.repeat(101)].join('\n'), 'ja')).toEqual([]);
+		// The same 101 characters in Latin are 101 columns, three English lines.
+		expect(beside([...figure(), 'a'.repeat(101)].join('\n'), 'ja')).toHaveLength(1);
+	});
+
+	test('a list counts, each item at its indent, and with the space between items', () => {
+		// One 195-column item is ceil(195 / 37) = 6 lines at the list's indent, where the same
+		// words as a paragraph are 5 and warn.
+		expect(beside([...figure(), `- ${words(195)}`].join('\n'), 'en')).toEqual([]);
+		// Three short items are three lines and two gaps of 16px: 113.6px, short of 153.2px.
+		expect(beside([...figure(), '- One.', '- Two.', '- Three.'].join('\n'), 'en')).toEqual([
+			'figure-wrap-length: This figure-end stands about 10 lines tall, and the text beside it fills about 4 before the page ends.',
+		]);
+		// And a paragraph after a list, with a gap of its own.
+		expect(beside([...figure(), '- One.', '- Two.', '', words(80)].join('\n'), 'en')).toEqual([]);
+	});
+
+	test('a callout ends the run, and is named as what starts below it', () => {
+		expect(
+			beside([...figure(), words(195), '', ':::note', words(400), ':::'].join('\n'), 'en'),
+		).toEqual([
+			'figure-wrap-length: This figure-end stands about 10 lines tall, and the text beside it fills about 5 before the callout that starts below it.',
+		]);
+	});
+
+	test('a caption adds its lines to the height of the figure', () => {
+		// 31 columns of caption is two lines at 29 columns a caption line, 8 + 2 * 27.2 *
+		// 0.875 = 55.6px, so the figure stands 317.6px and six lines of text no longer reach.
+		expect(beside([...figure('256x256', words(31)), words(196)].join('\n'), 'en')).toEqual([
+			'figure-wrap-length: This figure-end stands about 12 lines tall, and the text beside it fills about 6 before the page ends.',
+		]);
+	});
+
+	test('an image narrower than the float size is measured at its own width, never stretched', () => {
+		// 128px square stands 134px, and one line of text leaves 106.8px, under four lines.
+		// Stretched to 256px it would stand 262px and warn.
+		expect(beside([...figure('128x128'), 'One line.'].join('\n'), 'en')).toEqual([]);
+		// And a 512px export is drawn at 256px: half its height.
+		expect(beside([...figure('512x512'), words(196)].join('\n'), 'en')).toEqual([]);
+	});
+
+	test('the length is not estimated for a figure with nothing beside it at all', () => {
+		expect(beside([...figure(), '## Next', '', words(400)].join('\n'), 'en')).toEqual([
+			'figure-wrap-text: This figure-end has nothing beside it: the next block is a heading, which starts below it.',
+		]);
+	});
+
+	test('the estimate stops once the text reaches the foot of the figure', () => {
+		// Enough text, then a short table: nothing is empty beside the figure.
+		expect(
+			beside(
+				[...figure(), words(240), '', '| A | B |', '| --- | --- |', '| 1 | 2 |'].join('\n'),
+				'en',
+			),
+		).toEqual([]);
 	});
 });

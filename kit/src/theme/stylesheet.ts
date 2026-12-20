@@ -50,6 +50,13 @@
  */
 
 import { PALETTE, SCOPE_COLOUR as SCOPES, paletteValue } from '../../../src/contracts/palette.js';
+import {
+	FIGURE_PLACEMENT,
+	POSITIONED_FIGURE_KINDS,
+	WRAPPING_BLOCK_TYPES,
+	type WrappingBlockType,
+} from '../../../src/contracts/ast.js';
+import type { Locale } from '../../../src/contracts/locales.js';
 import { THEME_TOKENS, tokenValue } from '../../../src/contracts/theme.js';
 
 /** The path this writes, relative to the repository root. */
@@ -74,6 +81,183 @@ export function t(name: string): string {
 	throw new Error(
 		`No theme token or palette colour named "${name}". The stylesheet may only name values the contract declares, which is what stops a rule spelling a fallback chain its own way.`,
 	);
+}
+
+/**
+ * The narrowest prose column a figure beside the text floats in. Narrower, and on paper, it
+ * is drawn as a centred figure instead.
+ *
+ * A literal, because a container condition cannot read a custom property, so it is declared
+ * once here and exported for the paint check and the documentation to quote. 40rem is where
+ * the column beside a 16rem figure still holds about 37 characters of English, 42 of Arabic
+ * and 22 of Japanese or Chinese, measured on hex-web's fonts; at 32rem it would be 24 and 15.
+ * The desktop grid reaches it from a viewport of about 1247px and the phone layout from about
+ * 676px, and in rem it moves with a reader's larger default font or zoom.
+ */
+export const POSITIONED_MIN_COLUMN = '40rem';
+
+/**
+ * The selector each block type that sits beside a figure is written as, as a direct child of
+ * the prose column. Every other child clears a float, so the selector that says which is
+ * derived from \`WRAPPING_BLOCK_TYPES\` through this table, and the lint rule that refuses a
+ * figure with nothing beside it reads the same list.
+ */
+export const WRAPPING_BLOCK_SELECTORS: Record<WrappingBlockType, string> = {
+	paragraph: 'p',
+	list: '.hx-list',
+};
+
+/** One attribute selector for a figure kind, or an \`:is()\` of several. */
+function figureKinds(kinds: readonly string[]): string {
+	const attributes = kinds.map((kind) => `[data-figure='${kind}']`);
+	return attributes.length === 1 ? (attributes[0] as string) : `:is(${attributes.join(', ')})`;
+}
+
+/**
+ * The rules that put a figure beside the text, built from the AST's own lists so a kind added
+ * there floats to the side its placement says without anybody writing a selector.
+ *
+ * Exported with its inputs as parameters so a test can run it with a kind the contract does not
+ * have yet and see the kind arrive in every rule it belongs in. The defaults are the contract.
+ */
+export function positionedRules(
+	kinds: readonly string[] = POSITIONED_FIGURE_KINDS,
+	placement: Readonly<
+		Record<string, { side: 'start' | 'end'; wrap: 'box' | 'outline' }>
+	> = FIGURE_PLACEMENT,
+	wrapping: readonly WrappingBlockType[] = WRAPPING_BLOCK_TYPES,
+): string {
+	const placed = (test: (place: { side: string; wrap: string }) => boolean): string[] =>
+		kinds.filter((kind) => {
+			const place = placement[kind];
+			return place !== undefined && test(place);
+		});
+	const figure = (selected: readonly string[]): string =>
+		`.hx-root .hx-prose > .hx-figure${figureKinds(selected)}`;
+	const all = figure(kinds);
+	const starts = placed((place) => place.side === 'start');
+	const outlines = placed((place) => place.wrap === 'outline');
+	const wraps = wrapping.map((type) => WRAPPING_BLOCK_SELECTORS[type]).join(', ');
+
+	const floated = [
+		`\t${all} {\n\t\tfloat: inline-end;\n\t\tmargin-block: 0.375rem 2rem;\n\t\tmargin-inline: 1.5rem 0;\n\t}`,
+		...(starts.length === 0
+			? []
+			: [`\t${figure(starts)} {\n\t\tfloat: inline-start;\n\t\tmargin-inline: 0 1.5rem;\n\t}`]),
+		...(outlines.length === 0
+			? []
+			: [`\t${figure(outlines)} {\n\t\tmargin-inline: 1rem 0;\n\t\tshape-margin: 1rem;\n\t}`]),
+		...(starts.length === 0
+			? []
+			: [
+					`\t${figure(starts)} ~ ${WRAPPING_BLOCK_SELECTORS.list} {\n\t\tdisplay: flow-root;\n\t\tmargin-block-end: 0;\n\t}`,
+				]),
+	];
+	const unframed =
+		outlines.length === 0
+			? ''
+			: `/*
+ * A cutout is a picture on a transparent ground, and the text beside it follows its outline,
+ * so it has no frame: a border would draw the rectangle the wrap exists to get away from. The
+ * image is a block already, so the figure's border box is exactly the drawn picture, which is
+ * the box the outline's percentages are of.
+ */
+${figure(outlines)} > .hx-image {
+	border: 0;
+	border-radius: 0;
+}
+
+`;
+	const printed = [
+		`\t${all} {\n\t\tfloat: none;\n\t\tmargin-block: 0 1rem;\n\t\tmargin-inline: auto;\n\t\tbreak-inside: avoid;\n\t}`,
+		...(starts.length === 0
+			? []
+			: [
+					`\t${figure(starts)} ~ ${WRAPPING_BLOCK_SELECTORS.list} {\n\t\tdisplay: block;\n\t\tmargin-block-end: 1rem;\n\t}`,
+				]),
+	];
+
+	return `/*
+ * A figure beside the text: \`figure-start\`, \`figure-end\` and \`cutout-end\`. Each is drawn at
+ * most the float size wide, never stretched, because the base figure rule's \`fit-content\`
+ * still holds, and the same cap applies when it is stacked as a centred figure on a phone, so
+ * a figure meant for one side never grows to the column's 20rem when it loses its side.
+ *
+ * Every rule here is on a direct child of the prose column. The parser lets a figure beside the
+ * text stand nowhere else, and a host that renders a body outside \`.hx-prose\` gets centred
+ * figures at the figure size, never a stray float.
+ */
+${all} {
+	max-inline-size: min(100%, ${t('float-size')});
+}
+
+${unframed}/*
+ * The prose column is a container only on a page that holds a figure beside the text, which
+ * the renderer marks with \`data-positioned\`. Every other page is therefore unchanged by
+ * construction, not by measurement. Its width comes from the article, never from its content,
+ * in both the three-column grid and the phone layout, so inline-size containment cannot
+ * shrink it, and the only counter style containment scopes is the procedure's, which is reset
+ * inside each procedure anyway.
+ */
+.hx-root .hx-prose[data-positioned] {
+	container: hx-prose / inline-size;
+}
+
+/*
+ * Only text sits beside a float. A heading, table, fence, callout, quotation, procedure,
+ * thematic break or another figure starts below it, so two figures never sit side by side and
+ * a heading never begins halfway down a picture. Derived from \`WRAPPING_BLOCK_TYPES\`, which
+ * \`figure-wrap-text\` reads too.
+ */
+.hx-root .hx-prose[data-positioned] > :not(${wraps}) {
+	clear: both;
+}
+
+/*
+ * A float that overhangs the end of the prose would hang into the pager. This clears it, so the
+ * prose ends below the figure and the pager keeps its usual distance; with nothing overhanging
+ * it gets no clearance and every margin collapses as it did. A pseudo-element rather than
+ * \`display: flow-root\` on the column, which would stop the first and last child's margins
+ * collapsing on every page that holds a figure beside the text.
+ */
+.hx-root .hx-prose[data-positioned]::after {
+	content: '';
+	display: block;
+	clear: both;
+}
+
+/*
+ * Floated only where the column beside the figure still holds a readable line; below
+ * \`POSITIONED_MIN_COLUMN\` it stays a centred figure. Logical floats and margins, so the same
+ * source puts \`figure-end\` on the right of an English page and on the left of an Arabic one,
+ * and an English fallback inside an Arabic shell floats like English because the article's
+ * direction is the one that counts. The top sits 0.375rem down so the image lines up with the
+ * first line's capitals, the gap towards the text is 1.5rem, and the end margin of 2rem puts a
+ * block that clears it where a heading would sit anyway.
+ *
+ * A cutout's text comes nearer, 1rem out from the outline the renderer writes as an inline
+ * \`shape-outside\`. Under a \`style-src\` that refuses inline styles the shape is dropped and
+ * the cutout wraps its rectangle plus that margin: square, never text over the picture.
+ *
+ * A list after a start figure becomes its own formatting context, so its markers and indent
+ * start at the figure's edge rather than in the gap beside it, which is the side its markers
+ * are on. Its end margin is zeroed because the last item's paragraph margin no longer
+ * collapses through it, which leaves the space after the list as it was. Lists beside an end
+ * figure keep following a cutout's outline.
+ */
+@container hx-prose (min-width: ${POSITIONED_MIN_COLUMN}) {
+${floated.join('\n\n')}
+}
+
+/*
+ * Paper has no column to float into reliably: floated, a figure that did not fit the sheet took
+ * the block that clears it to the next one. In print every figure beside the text is a centred
+ * figure that does not break, and the list rule is undone. After the container block, so it
+ * wins at the same specificity.
+ */
+@media print {
+${printed.join('\n\n')}
+}`;
 }
 
 /** Every code scope, as one rule each, generated from the palette's own map. */
@@ -722,6 +906,8 @@ const PROSE = `/*
 	font-size: 0.875rem;
 	margin-block-start: 0.5rem;
 }
+
+${positionedRules()}
 
 /* A scrollable region needs a visible boundary as well as a tab stop and a name. */
 .hx-root .hx-scroll {
@@ -1904,6 +2090,45 @@ const MORE = `/*
 	}
 }`;
 
+/** A theme token's literal fallback, which is what a page with no overrides draws. */
+function fallbackOf(name: string): string {
+	const token = THEME_TOKENS.find((entry) => entry.name === name);
+	if (token === undefined) throw new Error(`No theme token named "${name}".`);
+	return token.fallback;
+}
+
+/**
+ * The body type each script is set in: its locales, its line height, and its font size where
+ * that differs from the body's. The \`:lang()\` rules below are written from this table, and
+ * \`figure-wrap-length\` in \`kit/src/compile/lint/page.ts\` reads it to estimate how tall the
+ * text beside a figure stands, so the estimate cannot keep a line height the page no longer
+ * draws. Latin is the body's own type, the \`leading\` and \`font-size\` tokens, and has no rule
+ * of its own.
+ */
+export const SCRIPT_TYPE = {
+	latin: {
+		locales: ['en', 'es', 'fr', 'pt-BR'],
+		lineHeight: fallbackOf('leading'),
+		fontSize: fallbackOf('font-size'),
+	},
+	cjk: { locales: ['ja', 'zh'], lineHeight: '1.9', fontSize: fallbackOf('font-size') },
+	arabic: { locales: ['ar'], lineHeight: '2', fontSize: '1.0625rem' },
+} as const satisfies Record<
+	string,
+	{ locales: readonly Locale[]; lineHeight: string; fontSize: string }
+>;
+
+export type Script = keyof typeof SCRIPT_TYPE;
+
+/** One script's \`:lang()\` rule, stating its font size only where it is not the body's. */
+function scriptRule(script: Exclude<Script, 'latin'>): string {
+	const type = SCRIPT_TYPE[script];
+	const selectors = type.locales.map((locale) => `.hx-root:lang(${locale})`).join(',\n');
+	const size =
+		type.fontSize === SCRIPT_TYPE.latin.fontSize ? '' : `\n\tfont-size: ${type.fontSize};`;
+	return `${selectors} {\n\tline-height: ${type.lineHeight};${size}\n\tfont-synthesis-weight: auto;\n}`;
+}
+
 const SCRIPTS = `/*
  * Script-dependent typography.
  *
@@ -1916,17 +2141,9 @@ const SCRIPTS = `/*
  * covers 400 to 700 and wrong for a system CJK face with no bold cut: a Japanese h3 then
  * renders at body weight and the heading hierarchy disappears.
  */
-.hx-root:lang(ja),
-.hx-root:lang(zh) {
-	line-height: 1.9;
-	font-synthesis-weight: auto;
-}
+${scriptRule('cjk')}
 
-.hx-root:lang(ar) {
-	line-height: 2;
-	font-size: 1.0625rem;
-	font-synthesis-weight: auto;
-}`;
+${scriptRule('arabic')}`;
 
 const MOTION = `/*
  * The motion gate is the media query and only the media query. It needs no JavaScript and

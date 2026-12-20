@@ -512,20 +512,100 @@ export interface Table {
 }
 
 /**
- * What a figure is, when it is not a screen.
+ * What a figure is, or where it sits, when it is not a screenshot in the column.
  *
  * Every figure is drawn at the `figure-size` token, which keeps every screenshot at one
  * scale. A diagram has no scale to keep: it is drawn for the column, its labels are sized
  * for the column, and at 20rem a diagram 672px across shrinks its text to half the body
  * size. `diagram` draws at the reading measure instead.
  *
+ * The other three put a figure beside the text, at most the `float-size` token wide, with
+ * the paragraphs and lists after it wrapping round it: `figure-start` and `figure-end` wrap
+ * its rectangle and keep its border and caption, and `cutout-end` wraps the outline of a
+ * picture on a transparent background and has neither. Start and end are the sides a line
+ * begins and finishes on, so one source line puts a figure on the right of an English page
+ * and on the left of an Arabic one, and a translation copies it unchanged. A cutout sits at
+ * the end side only: at the start every line would begin somewhere new.
+ *
  * Declared as a list for the reason `CALLOUT_KINDS` is: the source spelling is derived
  * from it (`:::diagram[Caption]`, in `CONTAINER_DIRECTIVE_NAMES`), so a kind added here
  * is a directive the parser recognises without anybody remembering to add it there.
  */
-export const FIGURE_KINDS = ['diagram'] as const;
+export const FIGURE_KINDS = ['diagram', 'figure-start', 'figure-end', 'cutout-end'] as const;
 
 export type FigureKind = (typeof FIGURE_KINDS)[number];
+
+/**
+ * The figure kinds drawn beside the text rather than in the column.
+ *
+ * `satisfies` rather than a type annotation, so a kind written here and missing from
+ * `FIGURE_KINDS` fails the typecheck instead of being a placement nothing can produce.
+ */
+export const POSITIONED_FIGURE_KINDS = [
+	'figure-start',
+	'figure-end',
+	'cutout-end',
+] as const satisfies readonly FigureKind[];
+
+export type PositionedFigureKind = (typeof POSITIONED_FIGURE_KINDS)[number];
+
+/**
+ * Where each positioned kind sits and what the text beside it wraps: its rectangle, or the
+ * outline traced from its pixels. The stylesheet generator builds its selectors from this,
+ * so a kind cannot float to a side its name does not say.
+ */
+export const FIGURE_PLACEMENT: Record<
+	PositionedFigureKind,
+	{ side: 'start' | 'end'; wrap: 'box' | 'outline' }
+> = {
+	'figure-start': { side: 'start', wrap: 'box' },
+	'figure-end': { side: 'end', wrap: 'box' },
+	'cutout-end': { side: 'end', wrap: 'outline' },
+};
+
+const POSITIONED_SET: ReadonlySet<string> = new Set<string>(POSITIONED_FIGURE_KINDS);
+
+export function isPositionedFigureKind(kind: FigureKind | undefined): kind is PositionedFigureKind {
+	return kind !== undefined && POSITIONED_SET.has(kind);
+}
+
+/**
+ * The block types that sit beside a figure at one side. Every other block clears it and
+ * starts below it.
+ *
+ * One list, read by the stylesheet generator for the selector that clears a float and by
+ * the lint rule that refuses a positioned figure with nothing beside it, so a third type
+ * cannot be allowed to wrap in one and not the other. Paragraphs and lists, because a line
+ * of prose reads the same at any width and a heading, table, fence or callout does not.
+ */
+export const WRAPPING_BLOCK_TYPES = ['paragraph', 'list'] as const satisfies readonly BlockType[];
+
+export type WrappingBlockType = (typeof WRAPPING_BLOCK_TYPES)[number];
+
+/** How many equal horizontal bands a cutout's outline is traced in. */
+export const OUTLINE_BANDS = 48;
+
+/**
+ * The outline of a cutout's picture, traced from its PNG when the page is compiled.
+ *
+ * The image is cut into `OUTLINE_BANDS` equal horizontal bands, and each band holding a
+ * pixel at half opacity or more records the first and last such column, in thousandths of
+ * the image's width. Empty bands above the first drawn one and below the last are left
+ * out, so text may run across transparent padding as it does round a tight-wrapped picture
+ * in a word processor. An empty band between two drawn ones takes the union of its
+ * neighbours, so the outline is one closed shape and text never slips into a gap between
+ * two parts of an object.
+ *
+ * Relative units, so the shape scales with the image at whatever width it is drawn. Both
+ * edges are traced, and the image never mirrors, so one outline serves a float on either
+ * side of a page in either direction.
+ */
+export interface FigureOutline {
+	/** The first band, 0 to 47, that holds a drawn pixel. */
+	from: number;
+	/** One [start, end] per band from `from` to the last drawn band, in thousandths of the image width, start < end. */
+	bands: [number, number][];
+}
 
 /**
  * A block-level image with an optional caption. The compiler promotes a paragraph
@@ -536,18 +616,25 @@ export type FigureKind = (typeof FIGURE_KINDS)[number];
 export interface Figure {
 	type: 'figure';
 	/**
-	 * Absent for a screenshot or anything else drawn at the figure size, which is every
-	 * figure but a diagram. Only an author's `:::diagram` sets it: image shape cannot
-	 * decide, because a landscape crop of a phone screen is as wide as a diagram and has
-	 * to stay at the screenshot scale.
+	 * Absent for a screenshot or anything else drawn at the figure size in the column.
+	 * Only an author's container sets it: `:::diagram` for an image drawn for the column,
+	 * `:::figure-start`, `:::figure-end` and `:::cutout-end` for one beside the text. Image
+	 * shape cannot decide, because a landscape crop of a phone screen is as wide as a
+	 * diagram and has to stay at the screenshot scale.
 	 *
-	 * Optional, so `AST_VERSION` does not move. A renderer from before the field draws a
-	 * diagram at the figure size, which is smaller than intended and still the right image
-	 * with the right caption.
+	 * Optional, so `AST_VERSION` does not move. A renderer from before the field draws every
+	 * kind as an ordinary centred figure: a diagram smaller than intended, a figure meant for
+	 * one side in the middle of the column, always the right image with the right caption.
 	 */
 	kind?: FigureKind;
 	image: ImageNode;
 	caption?: Inline[];
+	/**
+	 * Present exactly when `kind` is `cutout-end`, which never carries a caption. The
+	 * renderer turns it into the shape the text beside the cutout wraps. A renderer from
+	 * before the field ignores it.
+	 */
+	outline?: FigureOutline;
 }
 
 export interface ThematicBreak {

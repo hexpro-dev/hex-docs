@@ -244,7 +244,7 @@ describe('running twice into the same directory', () => {
 		expect(output.rows.find((row) => row.id === 'build-objects')?.examined).toBe(
 			data.counts.objects + 1,
 		);
-		expect(data.counts.pages).toBe(8);
+		expect(data.counts.pages).toBe(9);
 		expect(data.counts.locales).toBe(7);
 	});
 });

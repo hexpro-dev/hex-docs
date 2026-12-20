@@ -16,7 +16,7 @@
 	"versions": [
 		{
 			"label": "1.1.0",
-			"commit": "20d10e3908ab7639f91b27da0e2ff4bc51c3b651",
+			"commit": "2ac28ff09438d705535ba5ecc3175cbfa8f45ba6",
 			"released": "2026-04-08",
 			"default": true,
 			"digest": "3f1c0a2b9d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8"
@@ -36,6 +36,7 @@
 		"guide/index",
 		"guide/first-tag",
 		"guide/troubleshooting",
+		"guide/tag-shapes",
 		"reference/index",
 		"reference/chip-support",
 		"reference/api",

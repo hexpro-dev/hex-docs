@@ -85,7 +85,7 @@ const KIT_VERSION = '@hex-pro/docs-kit@0.0.1';
 const PROJECT = 'fixture-app';
 const SITE = 'apps/front';
 /** The sha `fixtures/site/fixture-app.docs.json` marks default. */
-const DEFAULT_COMMIT = '20d10e3908ab7639f91b27da0e2ff4bc51c3b651';
+const DEFAULT_COMMIT = '2ac28ff09438d705535ba5ecc3175cbfa8f45ba6';
 
 let scratch: string;
 let corpus: string;

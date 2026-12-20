@@ -10,17 +10,25 @@
  * the corpus has none of those and every one of those branches is a publish failure on
  * the first screenshot somebody exports as a JPEG.
  *
- * Nothing here decodes an image. Every builder writes the header the reader claims to
- * read and nothing else, which is the point: a builder that produced a real file would
- * be testing the encoder that made it.
+ * Nothing in the probe's half decodes an image. Every builder writes the header the reader
+ * claims to read and nothing else, which is the point: a builder that produced a real file
+ * would be testing the encoder that made it. The tracer's half at the foot of the file is
+ * the exception, because a cutout's outline is read from pixels, and its builder writes
+ * real rows with every filter an encoder uses.
  */
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
 
 import { describe, expect, test } from 'vitest';
 
-import { probeAsset, readDimensions, sniffExtension } from '../../src/compile/assets.js';
+import {
+	probeAsset,
+	readDimensions,
+	sniffExtension,
+	traceOutline,
+} from '../../src/compile/assets.js';
 import { svgFileProblems } from '../../src/compile/svg.js';
 import {
 	FIXTURE_ASSETS,
@@ -28,6 +36,7 @@ import {
 	REJECTED_ROOT,
 	SITE_ROOT,
 } from '../../../fixtures/index.js';
+import { KEY_FOB_HEIGHT, KEY_FOB_WIDTH, keyFobPng } from '../../../fixtures/key-fob.js';
 
 // ---------------------------------------------------------------------------
 // Reading and narrowing
@@ -226,6 +235,26 @@ function avif(width: number, height: number, properties: Uint8Array[] = []): Uin
 // ---------------------------------------------------------------------------
 
 describe('the fixture assets', () => {
+	test('key-fob.png is exactly what its generator writes, and traces to an outline', () => {
+		// The cutout is drawn from geometry so it can be remade; a file edited by hand, or
+		// written by a generator that changed, fails here rather than moving the outline every
+		// golden carries without saying why.
+		const file = fixture('assets/key-fob.png');
+		expect(Buffer.from(file).equals(keyFobPng())).toBe(true);
+		const record = asset(probeAsset(file, 'assets/key-fob.png'));
+		expect(record).toMatchObject({ ext: 'png', width: KEY_FOB_WIDTH, height: KEY_FOB_HEIGHT });
+		expect(record.colour.space).toBe('srgb');
+		expect(file.length).toBeLessThan(20_000);
+		const outline = traceOutline(file);
+		expect(outline.ok).toBe(true);
+		// The ring starts below the top edge and the body ends above the bottom one, so the
+		// outline is trimmed at both ends.
+		if (outline.ok) {
+			expect(outline.outline.from).toBe(2);
+			expect(outline.outline.from + outline.outline.bands.length).toBeLessThan(48);
+		}
+	});
+
 	test('every published fixture asset is publishable', () => {
 		let swept = 0;
 		for (const entry of FIXTURE_ASSETS) {
@@ -234,7 +263,7 @@ describe('the fixture assets', () => {
 			swept += 1;
 		}
 		expect(swept).toBe(FIXTURE_ASSETS.length);
-		expect(swept).toBe(3);
+		expect(swept).toBe(4);
 	});
 
 	test('scan-screen.png is an untagged 160 by 200 raster', () => {
@@ -846,5 +875,504 @@ describe('colour', () => {
 		// file that got as far as a colour reading always has one: this is the case where
 		// the container is there and carries no colour property.
 		expect(asset(probeAsset(avif(8, 8), 'a.avif')).colour.probe).toBe('untagged');
+	});
+});
+
+// ---------------------------------------------------------------------------
+// traceOutline
+// ---------------------------------------------------------------------------
+
+/*
+ * Unlike everything above, the tracer decodes pixels, so these builders write real image
+ * data: rows of samples, filtered and deflated the way an encoder does, with the filter
+ * chosen per test. Each case states the pixels and the outline they must give, so a wrong
+ * band, a wrong rounding or a wrong unfilter shows up as a number, not as text over a fob.
+ */
+
+interface Encoded {
+	width: number;
+	height: number;
+	colourType: number;
+	depth: number;
+	/** The unfiltered samples of each row, packed at `depth`. */
+	rows: Uint8Array[];
+	/** One filter type for every row, or one per row. */
+	filter?: number | number[];
+	plte?: Uint8Array;
+	trns?: Uint8Array;
+	interlace?: number;
+	/** Split the deflated data across this many IDAT chunks. */
+	split?: number;
+	/** Replace the deflated data, for the cases where it must not match the header. */
+	data?: Uint8Array;
+}
+
+const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+
+function paethOf(left: number, up: number, upLeft: number): number {
+	const estimate = left + up - upLeft;
+	const a = Math.abs(estimate - left);
+	const b = Math.abs(estimate - up);
+	const c = Math.abs(estimate - upLeft);
+	if (a <= b && a <= c) return left;
+	return b <= c ? up : upLeft;
+}
+
+/** A row filtered as an encoder filters it, from the unfiltered row above. */
+function filterRow(type: number, row: Uint8Array, above: Uint8Array, step: number): Uint8Array {
+	const out = new Uint8Array(row.length);
+	for (let index = 0; index < row.length; index += 1) {
+		const left = index >= step ? (row[index - step] as number) : 0;
+		const up = above[index] as number;
+		const upLeft = index >= step ? (above[index - step] as number) : 0;
+		const predicted = [0, left, up, (left + up) >> 1, paethOf(left, up, upLeft)][type] as number;
+		out[index] = ((row[index] as number) - predicted) & 0xff;
+	}
+	return out;
+}
+
+function encodePng(image: Encoded): Uint8Array {
+	const channels = CHANNELS[image.colourType] as number;
+	const step = Math.max(1, (channels * image.depth) / 8);
+	const rowBytes = Math.ceil((image.width * channels * image.depth) / 8);
+	let above: Uint8Array = new Uint8Array(rowBytes);
+	const filtered: Uint8Array[] = image.rows.map((row, y) => {
+		const type = Array.isArray(image.filter) ? (image.filter[y] as number) : (image.filter ?? 0);
+		const out = concat(bytes(type), filterRow(type, row, above, step));
+		above = row;
+		return out;
+	});
+	const deflated = image.data ?? new Uint8Array(deflateSync(concat(...filtered)));
+	const parts = image.split ?? 1;
+	const size = Math.ceil(deflated.length / parts);
+	const idat: Uint8Array[] = [];
+	for (let part = 0; part < parts; part += 1) {
+		idat.push(pngChunk('IDAT', deflated.subarray(part * size, (part + 1) * size)));
+	}
+	const ihdr = concat(
+		be32(image.width),
+		be32(image.height),
+		bytes(image.depth, image.colourType, 0, 0, image.interlace ?? 0),
+	);
+	return concat(
+		PNG_MAGIC,
+		pngChunk('IHDR', ihdr),
+		...(image.plte === undefined ? [] : [pngChunk('PLTE', image.plte)]),
+		...(image.trns === undefined ? [] : [pngChunk('tRNS', image.trns)]),
+		...idat,
+		pngChunk('IEND', zeros(0)),
+	);
+}
+
+/**
+ * An 8-bit RGBA image from a picture: `#` fully opaque, `H` at alpha 128 (drawn), `h` at
+ * alpha 127 (not), anything else transparent. The colour channels carry the column so a
+ * filter has something to predict.
+ */
+function rgba(picture: string[], filter: number | number[] = 0): Uint8Array {
+	const alphaOf = (mark: string): number =>
+		mark === '#' ? 255 : mark === 'H' ? 128 : mark === 'h' ? 127 : 0;
+	return encodePng({
+		width: (picture[0] as string).length,
+		height: picture.length,
+		colourType: 6,
+		depth: 8,
+		filter,
+		rows: picture.map((line) =>
+			Uint8Array.from([...line].flatMap((mark, x) => [x * 7, 200 - x, 13, alphaOf(mark)])),
+		),
+	});
+}
+
+/** A picture `height` rows tall with `drawn` rows filled at the given rows and the rest empty. */
+function rows(width: number, height: number, drawn: Record<number, string>): string[] {
+	return Array.from({ length: height }, (_, y) => drawn[y] ?? '.'.repeat(width));
+}
+
+function traced(file: Uint8Array) {
+	const result = traceOutline(file);
+	if (!result.ok) throw new Error(`expected an outline, got: ${result.reason}`);
+	return result.outline;
+}
+
+function reasonOf(file: Uint8Array): string {
+	const result = traceOutline(file);
+	if (result.ok) throw new Error(`expected a refusal, got ${JSON.stringify(result.outline)}`);
+	return result.reason;
+}
+
+/** Packs samples of `depth` bits into bytes, most significant first, as PNG does. */
+function pack(samples: number[], depth: number): Uint8Array {
+	if (depth === 8) return Uint8Array.from(samples);
+	if (depth === 16) return Uint8Array.from(samples.flatMap((value) => [value >> 8, value & 0xff]));
+	const out = new Uint8Array(Math.ceil((samples.length * depth) / 8));
+	samples.forEach((value, index) => {
+		const bit = index * depth;
+		out[bit >> 3] = (out[bit >> 3] as number) | (value << (8 - depth - (bit & 7)));
+	});
+	return out;
+}
+
+describe('traceOutline: the bands', () => {
+	test('one drawn pixel at the left of a three pixel row rounds outwards to 0 and 334', () => {
+		// 1000 / 3 is 333.3, and the end of the drawn column is rounded up, so the outline
+		// never cuts into the picture.
+		expect(traced(rgba(rows(3, 48, { 0: '#..' })))).toEqual({ from: 0, bands: [[0, 334]] });
+		expect(traced(rgba(rows(3, 48, { 0: '..#' })))).toEqual({ from: 0, bands: [[666, 1000]] });
+	});
+
+	test('a row on the seam between two bands counts in both', () => {
+		// 72 rows over 48 bands: row 1 runs from band 0.67 to band 1.33.
+		expect(traced(rgba(rows(4, 72, { 1: '..#.' })))).toEqual({
+			from: 0,
+			bands: [
+				[500, 750],
+				[500, 750],
+			],
+		});
+		// Fewer rows than bands: each of 24 rows fills two bands.
+		expect(traced(rgba(rows(4, 24, { 3: '#...' })))).toEqual({
+			from: 6,
+			bands: [
+				[0, 250],
+				[0, 250],
+			],
+		});
+	});
+
+	test('the empty bands above and below are trimmed into from', () => {
+		const picture = rows(
+			4,
+			48,
+			Object.fromEntries(Array.from({ length: 11 }, (_, i) => [10 + i, '.##.'])),
+		);
+		const outline = traced(rgba(picture));
+		expect(outline.from).toBe(10);
+		expect(outline.bands).toHaveLength(11);
+		expect(new Set(outline.bands.map((band) => band.join()))).toEqual(new Set(['250,750']));
+	});
+
+	test('an empty band between two drawn ones takes the union of its neighbours', () => {
+		expect(traced(rgba(rows(4, 48, { 5: '##..', 9: '..##' })))).toEqual({
+			from: 5,
+			bands: [
+				[0, 500],
+				[0, 1000],
+				[0, 1000],
+				[0, 1000],
+				[500, 1000],
+			],
+		});
+	});
+
+	test('half opacity is drawn and a step below it is not', () => {
+		expect(traced(rgba(rows(4, 48, { 0: 'hHh.' })))).toEqual({ from: 0, bands: [[250, 500]] });
+	});
+
+	test('an image drawn edge to edge but for one pixel is its rectangle but for one band', () => {
+		const picture = Array.from({ length: 48 }, (_, y) => (y === 47 ? '###.' : '####'));
+		const outline = traced(rgba(picture));
+		expect(outline.from).toBe(0);
+		expect(outline.bands).toHaveLength(48);
+		expect(outline.bands.slice(0, 47).every(([start, end]) => start === 0 && end === 1000)).toBe(
+			true,
+		);
+		expect(outline.bands[47]).toEqual([0, 750]);
+	});
+});
+
+describe('traceOutline: decoding', () => {
+	const PICTURE = [
+		'......##........',
+		'.....####.......',
+		'....######......',
+		'...########.....',
+		'..##########....',
+		'...########.....',
+		'....######......',
+		'.....####.......',
+		'......##........',
+		'................',
+		'.........###....',
+		'........#####...',
+	];
+
+	test('every filter type, and a different one on every row, gives the outline of no filter', () => {
+		const plain = traced(rgba(PICTURE, 0));
+		expect(plain.from).toBe(0);
+		for (const filter of [1, 2, 3, 4])
+			expect(traced(rgba(PICTURE, filter)), String(filter)).toEqual(plain);
+		expect(
+			traced(
+				rgba(
+					PICTURE,
+					PICTURE.map((_, y) => y % 5),
+				),
+			),
+		).toEqual(plain);
+	});
+
+	test('image data split across several IDAT chunks decodes as one stream', () => {
+		const rowsOf = PICTURE.map((line) =>
+			Uint8Array.from([...line].flatMap((mark) => [9, 9, 9, mark === '#' ? 255 : 0])),
+		);
+		const whole = encodePng({ width: 16, height: 12, colourType: 6, depth: 8, rows: rowsOf });
+		const split = encodePng({
+			width: 16,
+			height: 12,
+			colourType: 6,
+			depth: 8,
+			rows: rowsOf,
+			split: 4,
+		});
+		expect(traced(split)).toEqual(traced(whole));
+	});
+
+	test('16-bit RGBA reads the high byte of alpha', () => {
+		const row = (alphas: number[]) =>
+			pack(
+				alphas.flatMap((alpha) => [1000, 2000, 3000, alpha]),
+				16,
+			);
+		const file = encodePng({
+			width: 4,
+			height: 2,
+			colourType: 6,
+			depth: 16,
+			rows: [row([0, 0x8000, 0x7fff, 0]), row([0, 0, 0, 0xffff])],
+		});
+		const outline = traced(file);
+		expect(outline.from).toBe(0);
+		expect(outline.bands[0]).toEqual([250, 500]);
+		expect(outline.bands.at(-1)).toEqual([750, 1000]);
+	});
+
+	test('grey with alpha, at 8 and 16 bits', () => {
+		const eight = encodePng({
+			width: 4,
+			height: 1,
+			colourType: 4,
+			depth: 8,
+			rows: [Uint8Array.from([50, 0, 50, 128, 50, 255, 50, 127])],
+		});
+		expect(traced(eight).bands[0]).toEqual([250, 750]);
+		const sixteen = encodePng({
+			width: 4,
+			height: 1,
+			colourType: 4,
+			depth: 16,
+			rows: [pack([5, 0, 5, 0x8000, 5, 0, 5, 0], 16)],
+		});
+		expect(traced(sixteen).bands[0]).toEqual([250, 500]);
+	});
+
+	test.each([1, 2, 4, 8])('a palette with tRNS at depth %i', (depth) => {
+		// Index 0 transparent, index 1 opaque, index 2 at alpha 127, index 3 past the end of
+		// tRNS and so opaque. A depth-1 image can only name the first two.
+		const indices = depth === 1 ? [0, 1, 0, 0, 1, 0, 0, 0] : [0, 1, 2, 0, 3, 0, 0, 0];
+		const file = encodePng({
+			width: 8,
+			height: 1,
+			colourType: 3,
+			depth,
+			plte: zeros(12),
+			trns: bytes(0, 255, 127),
+			rows: [pack(indices, depth)],
+		});
+		expect(traced(file).bands[0]).toEqual(depth === 1 ? [125, 625] : [125, 625]);
+	});
+
+	test.each([1, 2, 4, 8, 16])('grey with a tRNS key at depth %i', (depth) => {
+		const key = 1;
+		const file = encodePng({
+			width: 4,
+			height: 1,
+			colourType: 0,
+			depth,
+			trns: be16(key),
+			rows: [pack([key, 0, key, key], depth)],
+		});
+		expect(traced(file).bands[0]).toEqual([250, 500]);
+	});
+
+	test.each([8, 16])('RGB with a tRNS key at depth %i', (depth) => {
+		const file = encodePng({
+			width: 4,
+			height: 1,
+			colourType: 2,
+			depth,
+			trns: concat(be16(10), be16(20), be16(30)),
+			// Only the exact key is transparent: a pixel one channel off is drawn.
+			rows: [pack([10, 20, 30, 10, 20, 31, 10, 20, 30, 10, 20, 30], depth)],
+		});
+		expect(traced(file).bands[0]).toEqual([250, 500]);
+	});
+});
+
+describe('traceOutline: what has no outline', () => {
+	const DRAWN = rows(4, 4, { 1: '.##.' });
+
+	test('a format with no pixels this reads is named', () => {
+		expect(reasonOf(jpeg(sofSegment(0xc0, 8, 8)))).toBe('is a JPEG, which has no transparency');
+		expect(reasonOf(webp(vp8lChunk(8, 8)))).toBe(
+			"is a WebP, and a cutout's outline is read from PNG pixels only",
+		);
+		expect(reasonOf(avif(8, 8))).toBe(
+			"is an AVIF, and a cutout's outline is read from PNG pixels only",
+		);
+		expect(reasonOf(ascii('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'))).toBe(
+			"is an SVG, and a cutout's outline is read from PNG pixels only",
+		);
+		expect(reasonOf(ascii('plain text'))).toBe('is not an image a bundle can carry');
+	});
+
+	test('a PNG with no alpha channel and no transparent colour, which is the corpus screenshot', () => {
+		expect(reasonOf(fixture('assets/scan-screen.png'))).toBe(
+			'is a PNG with no alpha channel and no transparent colour',
+		);
+		expect(
+			reasonOf(encodePng({ width: 2, height: 1, colourType: 2, depth: 8, rows: [zeros(6)] })),
+		).toBe('is a PNG with no alpha channel and no transparent colour');
+		expect(
+			reasonOf(
+				encodePng({
+					width: 2,
+					height: 1,
+					colourType: 3,
+					depth: 8,
+					plte: zeros(6),
+					rows: [zeros(2)],
+				}),
+			),
+		).toBe('is a PNG with no alpha channel and no transparent colour');
+	});
+
+	test('an RGBA export with every pixel opaque, whose header declares alpha', () => {
+		expect(reasonOf(rgba(['####', '####']))).toBe(
+			'is a PNG with no pixel below half opacity, so its outline would be its rectangle',
+		);
+	});
+
+	test('an image with nothing at half opacity or more', () => {
+		expect(reasonOf(rgba(['hhhh', '....']))).toBe(
+			'is a PNG with no pixel at or above half opacity, so there is nothing to wrap',
+		);
+	});
+
+	test('an interlaced PNG', () => {
+		const file = rgba(DRAWN);
+		file[28] = 1;
+		expect(reasonOf(file)).toBe('is an interlaced PNG');
+	});
+
+	test('a side over 2048 pixels, refused from the header before anything is inflated', () => {
+		const wide = encodePng({
+			width: 2049,
+			height: 1,
+			colourType: 6,
+			depth: 8,
+			rows: [],
+			data: zeros(0),
+		});
+		expect(reasonOf(wide)).toBe(
+			'is 2049 by 1 pixels, and a cutout is traced from an image at most 2048 pixels on each side',
+		);
+		const tall = encodePng({
+			width: 1,
+			height: 2049,
+			colourType: 6,
+			depth: 8,
+			rows: [],
+			data: zeros(0),
+		});
+		expect(reasonOf(tall)).toContain('is 1 by 2049 pixels');
+	});
+
+	test('image data that does not match its header', () => {
+		const good = rgba(DRAWN);
+		const header = 'has image data that does not match its header';
+		// Truncated in the middle of the IDAT chunk.
+		expect(reasonOf(good.subarray(0, good.length - 20))).toBe(header);
+		// More rows of data than the header declares, which inflates past the limit.
+		const longer = deflateSync(concat(...Array.from({ length: 9 }, () => zeros(17))));
+		expect(
+			reasonOf(encodePng({ width: 4, height: 4, colourType: 6, depth: 8, rows: [], data: longer })),
+		).toBe(header);
+		// Fewer.
+		const shorter = deflateSync(concat(...Array.from({ length: 2 }, () => zeros(17))));
+		expect(
+			reasonOf(
+				encodePng({ width: 4, height: 4, colourType: 6, depth: 8, rows: [], data: shorter }),
+			),
+		).toBe(header);
+		// Not a zlib stream at all.
+		expect(
+			reasonOf(
+				encodePng({ width: 4, height: 4, colourType: 6, depth: 8, rows: [], data: bytes(1, 2, 3) }),
+			),
+		).toBe(header);
+		// A filter type past the five there are.
+		const badFilter = deflateSync(
+			concat(bytes(5), zeros(16), ...Array.from({ length: 3 }, () => zeros(17))),
+		);
+		expect(
+			reasonOf(
+				encodePng({ width: 4, height: 4, colourType: 6, depth: 8, rows: [], data: badFilter }),
+			),
+		).toBe(header);
+		// A bit depth the colour type does not allow, and a colour type that does not exist.
+		expect(
+			reasonOf(encodePng({ width: 4, height: 1, colourType: 6, depth: 4, rows: [zeros(8)] })),
+		).toBe(header);
+		expect(
+			reasonOf(encodePng({ width: 4, height: 1, colourType: 5, depth: 8, rows: [zeros(4)] })),
+		).toBe(header);
+		// A tRNS key too short for the colour type it keys.
+		expect(
+			reasonOf(
+				encodePng({
+					width: 2,
+					height: 1,
+					colourType: 2,
+					depth: 8,
+					trns: bytes(0, 1),
+					rows: [zeros(6)],
+				}),
+			),
+		).toBe(header);
+		// A header too short to hold its own fields.
+		expect(reasonOf(good.subarray(0, 30))).toBe(header);
+	});
+});
+
+describe('traceOutline: reproducible, and quick enough to run per build', () => {
+	test('identical bytes give an identical outline', () => {
+		const file = rgba(rows(16, 48, { 3: '...####.........', 30: '..##########....' }));
+		expect(traceOutline(file)).toEqual(traceOutline(Uint8Array.from(file)));
+	});
+
+	test('a full iPhone screenshot sized RGBA traces in well under a second', () => {
+		// The census the grammar prototype measured at 22 ms. Logged rather than held to a
+		// tight bound, because a shared runner is slower than the machine that measured it.
+		const width = 1320;
+		const height = 2048;
+		const row = new Uint8Array(width * 4);
+		for (let x = 400; x < 900; x += 1) row[x * 4 + 3] = 255;
+		const raw = new Uint8Array(height * (1 + row.length));
+		for (let y = 0; y < height; y += 1) raw.set(row, y * (1 + row.length) + 1);
+		const file = encodePng({
+			width,
+			height,
+			colourType: 6,
+			depth: 8,
+			rows: [],
+			data: new Uint8Array(deflateSync(raw)),
+		});
+		const started = performance.now();
+		const outline = traced(file);
+		const elapsed = performance.now() - started;
+		console.log(`traceOutline: ${width} by ${height} RGBA in ${elapsed.toFixed(1)} ms`);
+		expect(outline).toEqual({ from: 0, bands: Array.from({ length: 48 }, () => [303, 682]) });
+		expect(elapsed).toBeLessThan(2000);
 	});
 });

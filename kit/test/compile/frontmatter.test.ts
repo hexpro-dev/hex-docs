@@ -39,8 +39,8 @@ describe('the corpus, read by both readers', () => {
 		// nothing would leave every `test.each` below registering no tests at all and the
 		// suite would pass green with the two readers never once compared. A page added to
 		// the corpus is meant to be a deliberate edit here.
-		expect(markdown).toHaveLength(51);
-		expect(pages).toHaveLength(39);
+		expect(markdown).toHaveLength(58);
+		expect(pages).toHaveLength(46);
 		expect(snippets).toHaveLength(12);
 	});
 

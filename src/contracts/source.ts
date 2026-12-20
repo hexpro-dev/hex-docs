@@ -28,6 +28,7 @@ import {
 	type FigureKind,
 	type StatusValue,
 } from './ast.js';
+import type { Direction } from './locales.js';
 import { SLUG_SEGMENT_PATTERN } from './slug.js';
 
 // ---------------------------------------------------------------------------
@@ -219,7 +220,7 @@ export function sectionNumberAnchor(number: string): string {
  * remark-directive that line is a paragraph, so every titled container in the corpus
  * would have compiled to nothing under the extension whose spelling was being cited.
  *
- * For `figure`, `diagram` and `table` the label is the caption, parsed as inline
+ * For `figure`, every figure kind and `table` the label is the caption, parsed as inline
  * markdown. A caption written as the container's last paragraph instead would be
  * ambiguous with the prose that follows a table, and the ambiguity would only show up as
  * a missing sentence on a published page.
@@ -256,7 +257,10 @@ export const LEAF_DIRECTIVE_PATTERN = /^::([a-z][a-z0-9-]*)\[([^\]]*)\][ \t]*$/;
  * `diagram` is a figure kind rather than a node of its own: `:::diagram[Caption]` is
  * `:::figure[Caption]` drawn at the reading measure. A name rather than an attribute on
  * `figure`, because a name is the one thing this grammar already has a way to say and to
- * refuse by name, and an attribute list would be a second grammar for one bit.
+ * refuse by name, and an attribute list would be a second grammar for one bit. The figures
+ * beside the text are kinds for the same reason: `:::figure-end[Caption]` says where the
+ * figure sits in the one place an author already writes what it is, and a misspelt side is
+ * refused by name like any other container.
  */
 export const CONTAINER_DIRECTIVE_NAMES = [
 	...CALLOUT_KINDS,
@@ -374,6 +378,92 @@ export function calloutKindOf(name: string): CalloutKind | undefined {
  */
 export function figureKindOf(name: string): FigureKind | undefined {
 	return FIGURE_KINDS.find((kind) => kind === name);
+}
+
+/** What `misplacedFigureName` says about a name, for the refusal of an unknown container. */
+export interface MisplacedFigureName {
+	/** The whole corrected opening line, or `null` where applying one would lose something. */
+	suggestion: string | null;
+	/** Why, and what to write instead, as the start of the refusal's remediation. */
+	reason: string;
+}
+
+/** The side a physical name means on a page running in each direction. */
+const PHYSICAL_SIDE: Record<'left' | 'right', Record<Direction, 'start' | 'end'>> = {
+	left: { ltr: 'start', rtl: 'end' },
+	right: { ltr: 'end', rtl: 'start' },
+};
+
+/** The physical side each logical side is on a page running in each direction. */
+const LOGICAL_SIDE: Record<'start' | 'end', Record<Direction, 'left' | 'right'>> = {
+	start: { ltr: 'left', rtl: 'right' },
+	end: { ltr: 'right', rtl: 'left' },
+};
+
+const DIRECTION_NAMES: Record<Direction, string> = {
+	ltr: 'left-to-right',
+	rtl: 'right-to-left',
+};
+
+/**
+ * Names an author reaches for when placing a figure, each with the name that means it.
+ *
+ * Every one is an unknown container and is refused as one, with its contents kept as
+ * ordinary blocks: this only decides what the refusal suggests. A physical side is mapped
+ * through the page's direction, because a suggestion is applied verbatim by agents and
+ * `figure-right` on an Arabic page means the start side. A cutout at the start side has
+ * no name to suggest, because none exists: a start-side cutout would begin every line at
+ * a different place, and offering `figure-start` would silently trade the outline for a
+ * rectangle.
+ *
+ * `written` is the opening as typed, its colons and its label, so the suggestion is the
+ * whole line. A suggestion naming `cutout-end` is withheld when the line has a label,
+ * because a cutout has no caption and applying it would drop the author's words.
+ */
+export function misplacedFigureName(
+	name: string,
+	direction: Direction,
+	written: { colons: string; label: string | undefined } = { colons: ':::', label: undefined },
+): MisplacedFigureName | undefined {
+	const line = (kind: FigureKind): string =>
+		`${written.colons}${kind}${written.label === undefined ? '' : `[${written.label}]`}`;
+	const cutout = (): MisplacedFigureName => ({
+		suggestion: written.label === undefined ? line('cutout-end') : null,
+		reason:
+			'A cutout sits at the end side, which is the right of a left-to-right page and the left of a right-to-left one.',
+	});
+	const startCutout = (): MisplacedFigureName => ({
+		suggestion: null,
+		reason: `Text follows a cutout's outline only at the end side, where lines end unevenly anyway; at the start side every line would begin at a different place. Write ":::cutout-end" for a cutout, which sits on the ${LOGICAL_SIDE.end[direction]} of this page, or ":::figure-start[...]" for a figure on the ${LOGICAL_SIDE.start[direction]} with text wrapping its rectangle.`,
+	});
+
+	const physical = /^(figure|float|image|cutout)-(left|right)$/.exec(name);
+	if (physical !== null) {
+		const typed = physical[2] as 'left' | 'right';
+		const side = PHYSICAL_SIDE[typed][direction];
+		if (physical[1] === 'cutout') return side === 'end' ? cutout() : startCutout();
+		const kind: FigureKind = side === 'start' ? 'figure-start' : 'figure-end';
+		return {
+			suggestion: line(kind),
+			reason: `Sides are named for the direction a line runs: start is where a line begins and end is where it finishes. On this ${DIRECTION_NAMES[direction]} page ${typed} is the ${side} side, so write "${line(kind)}". A translation copies the name unchanged and the figure moves to the other side of a page that runs the other way.`,
+		};
+	}
+
+	const logical = /^(float|square|diagram)-(start|end)$/.exec(name);
+	if (logical !== null) {
+		const kind: FigureKind = logical[2] === 'start' ? 'figure-start' : 'figure-end';
+		return {
+			suggestion: line(kind),
+			reason:
+				logical[1] === 'diagram'
+					? 'A diagram is drawn across the column and never beside text. A figure at one side is drawn at most 16rem wide whatever it shows, so write figure-start or figure-end.'
+					: 'A figure at one side is written figure-start or figure-end.',
+		};
+	}
+
+	if (name === 'cutout' || name === 'tight' || name === 'tight-end') return cutout();
+	if (name === 'cutout-start' || name === 'tight-start') return startCutout();
+	return undefined;
 }
 
 // ---------------------------------------------------------------------------
