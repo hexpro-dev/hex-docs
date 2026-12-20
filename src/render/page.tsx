@@ -41,6 +41,7 @@ import {
 	type RefObject,
 } from 'react';
 
+import { isPositionedFigureKind } from '../contracts/ast.js';
 import type { DocsByline } from '../contracts/host.js';
 import type { Locale } from '../contracts/locales.js';
 import { directionOf } from '../contracts/locales.js';
@@ -363,7 +364,24 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 						/>
 					</div>
 
-					<div className="hx-prose">{renderBlocks(page.body, context)}</div>
+					{/*
+					 * Marked when the body holds a figure beside the text, which is what makes the
+					 * column a container the stylesheet floats figures in. Top level only, because
+					 * the parser allows those figures nowhere else. Absent rather than empty on every
+					 * other page, so their markup is what it always was.
+					 */}
+					<div
+						className="hx-prose"
+						data-positioned={
+							page.body.some(
+								(block) => block.type === 'figure' && isPositionedFigureKind(block.kind),
+							)
+								? ''
+								: undefined
+						}
+					>
+						{renderBlocks(page.body, context)}
+					</div>
 
 					{props.chrome?.pageFooter}
 

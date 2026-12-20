@@ -59,6 +59,16 @@ const BODIES: { locale: Locale; slug: string; why: string }[] = [
 		why: 'Right to left, with Latin identifiers inside Arabic sentences, which is what the bidi isolation is for.',
 	},
 	{
+		locale: 'en',
+		slug: 'guide/tag-shapes',
+		why: 'The figures beside the text: one at the start side with a caption, one at the end, and a cutout whose outline is written as its shape.',
+	},
+	{
+		locale: 'ar',
+		slug: 'guide/tag-shapes',
+		why: 'The same figures in Arabic, where the markup is identical and only the direction moves them, so this is the one that says the renderer writes nothing physical.',
+	},
+	{
 		locale: 'ja',
 		slug: 'reference/chip-support',
 		why: 'The same matrix in Japanese: status labels are read from the reader locale, not from the content.',
