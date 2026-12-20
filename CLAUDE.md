@@ -2587,6 +2587,142 @@ wants the full measure exports at 672 CSS pixels or more (1344 for a sharp raste
 rule warns on a narrow one, because the measure is a host token and the compiler cannot know
 it.
 
+## Figures beside the text (`:::figure-start`, `:::figure-end`, `:::cutout-end`)
+
+Three more figure kinds put an image at one side of the column, at most the `float-size`
+token wide (16rem), with the paragraphs and lists after it wrapping round it: `figure-start`
+and `figure-end` wrap the image's rectangle and keep a figure's border and caption,
+`cutout-end` wraps the outline of a picture on a transparent background and has neither.
+They exist so a page reads like a web page rather than a column of text. Behind text, in
+front of text and Word's "through" are left out on purpose. They are `FIGURE_KINDS` values,
+so they are container names, the renderer writes them as `data-figure`, and `AST_VERSION` and
+`MANIFEST_VERSION` stay where they were: an older renderer draws each as an ordinary centred
+figure.
+
+### Sides are start and end
+
+One source line puts `figure-end` on the right of an English page and on the left of an
+Arabic one, and a translation copies it unchanged. The floats and margins are logical, and the
+article's direction decides, so an English fallback inside an Arabic shell floats as English.
+`figure-left`, `figure-right`, `float-*`, `square-*`, `diagram-start`, `diagram-end`, `cutout`,
+`tight` and `tight-end` are refused by `misplacedFigureName` in `src/contracts/source.ts`
+before the edit-distance suggestion runs, because a physical side means a different logical
+one by the page's direction and a suggestion is applied verbatim by agents. The direction is
+the locale directory's. A cutout sits at the end side only: at the start every line would
+begin somewhere new. `cutout-start` is refused with no suggestion, and adding it later is one
+more name in `FIGURE_KINDS` and `FIGURE_PLACEMENT`.
+
+### The outline is traced at compile time, not fetched
+
+`traceOutline` in `kit/src/compile/assets.ts` decodes the PNG with `node:zlib` alone (every
+colour type, depth and filter, IDAT split anywhere) and records 48 horizontal bands, a pixel
+counting as drawn at half opacity or more, each band's first and last drawn column in
+thousandths rounded outwards. Empty bands above and below are trimmed into `from`; an empty
+band between two drawn ones takes their union, so the outline is one closed shape. The
+renderer's `outlinePolygon` turns that into an inline `shape-outside: polygon(...)
+border-box`, which scales with the drawn image in every engine.
+
+The alternative, `shape-outside: url(<the image>)`, was measured both ways in the prototypes:
+Chrome sizes a shape image to the drawn image on an `img` and to the file's natural size on
+anything else, so a 400px fob drawn at 256px on a `figure` had text running over it. It also
+needs the image same-origin or CORS, and re-wraps the text when the image arrives. The polygon
+needs none of that and lands in the golden JSON, where a test can read it.
+
+`ParseServices.traceOutline` takes the bundle key, and only the build's implementation has
+bytes (memoised per digest). Its refusal carries the asset's path because the parser holds
+only the key. A file no outline can be read from (not a PNG, interlaced, no alpha and no
+`tRNS`, no pixel below half opacity, none at or above it, over 2048 pixels a side, or data
+that does not match the header) is `figure-cutout-image` and compiles as a `figure-end`. The
+cap refuses a full iPhone screenshot, 1320 by 2868; a cutout is drawn at 256 CSS pixels, so
+768 is the most a reader gains from. Traced at the cap, 1320 by 2048, it takes about 40ms.
+
+Under a `style-src` without `'unsafe-inline'` the attribute is dropped. Measured with real
+policies in Chrome: under hex-web's, twelve lines beside the fixture fob, all twelve inside the
+image's box and none over a drawn band, the nearest exactly 16px out; under `style-src 'self'`
+the shape computes `none`, no line enters the box, and the nearest is 79px out. Square, never
+text over the picture.
+
+### Where they may stand
+
+Only at the top level of a page body. `BlockContext.within` names what a recursion is inside
+(a callout, a step, a list item, a quotation), and a positioned kind there, or in a snippet
+(`includeDepth > 0`), is `unsupported-syntax` and compiles as an ordinary figure, caption
+kept. The include-time parse drops its problems, so a snippet's is reported once, from its own
+lint parse. A caption on a cutout is refused and not folded at all, so its words are not
+linted as prose that ships. The renderer marks `.hx-prose` with `data-positioned` only for a
+top-level positioned figure, and every rule in the stylesheet is on `.hx-prose > .hx-figure`,
+so a host rendering a body outside the column gets centred figures, never a stray float.
+
+### The stylesheet
+
+The rules float a figure only inside `@container hx-prose (min-width: 40rem)`, the container
+being `.hx-prose[data-positioned]`, so every other page is unchanged by construction.
+`POSITIONED_MIN_COLUMN` is a literal because a container condition cannot read a custom
+property. Measured in the prototypes under hex-web's host CSS, floats begin at a viewport of
+about 1247px on the desktop grid and about 676px in the phone layout; between, and on paper,
+each is a centred figure at most 16rem wide.
+Every direct child of the column that is not a paragraph or a list clears a float, derived
+from `WRAPPING_BLOCK_TYPES` through `WRAPPING_BLOCK_SELECTORS`; `figure-wrap-text` reads the
+same list. A list after a start figure becomes `flow-root`, so its markers start at the
+figure's edge. The selectors are built from `POSITIONED_FIGURE_KINDS` and `FIGURE_PLACEMENT`
+by `positionedRules`, which a test runs with a fourth kind.
+
+The specification behind this assumed the container would not change how the column lays out
+when nothing floats. It does: a size container has layout containment, so the column is a
+formatting context of its own. Measured in Chrome, it contains its floats with no help, and
+the margins of its first and last child stay inside it, so on a page with a figure beside the
+text the last paragraph's 1rem sits above the pager's 3rem instead of collapsing into it. The
+clearing `::after` the specification called for is kept as the second guard, for a column that
+stops being its own context; deleting it alone changes nothing a browser draws, which is why
+the mutation that proves `float-contained` also moves the container to the article.
+
+The stylesheet test split selector lists at every comma, which cut `:is(a, b)` and
+`:not(p, .hx-list)` into parts that do not start with the root. It splits at top-level commas
+now, and checks that a list with an unscoped part is still caught.
+
+### The two lint rules that read the text beside a figure
+
+`figure-wrap-text` is an error: a positioned figure followed by anything but a paragraph or a
+list, or by nothing, has an empty column beside it in every language at every width it floats.
+`figure-wrap-length` is a warning: the figure's height (6px, the image at its own width up to
+256px, and a caption at 0.875 of the body line) against the text estimated beside it, display
+columns over measured columns a line (0.102 a pixel for Latin, 0.120 Arabic, 0.130 CJK, beside
+a 16rem figure at the 42rem measure on hex-web's fonts), with 16px between blocks and list
+items and a list item's 24px indent. It warns past four body lines of empty column. The line
+heights are `SCRIPT_TYPE` in the stylesheet generator, which the `:lang()` rules are now
+written from, so the estimate cannot keep a line height the page no longer draws. The rule
+count is 46.
+
+### The fixture page, and the proof that nothing else moved
+
+`guide/tag-shapes` holds all three kinds and a list beside the start figure, in seven
+languages, with no finding in any. Its cutout is `key-fob.png`, drawn from geometry by
+`fixtures/key-fob.ts` so it can be remade byte for byte; a test holds the committed file to
+the generator and the compiled outline to a fresh trace.
+
+Proved against hex-nfc's docs tree at ce72405, compiled by `origin/main` (ab7007e), by this
+branch before this work (07d1909) and by this work: every bundle object (1149), the manifest,
+all 371 page bodies through `renderBlocks` and all 364 routable pages through `DocsPage` came
+out byte for byte the same, and the lint envelope was empty on all three, the only difference
+being `passing`, 43 to 46, which counts the rules. Over the fixture tree, the same against
+07d1909 for every page but `guide/tag-shapes`, bodies and shells included; the search
+indexes and the manifest's records for that page are the only other things that moved. The
+older kit reads the new page's markers as unknown containers. `docs.css` only grew.
+
+### The paint probes
+
+`float-side-ltr`, `float-side-rtl`, `float-fallback-dir`, `float-switch`, `float-clear`,
+`float-list`, `float-contained`, `cutout-lines` and `positioned-print`, each failed by a
+stylesheet edit in `test/paint.test.ts`. Two of the pairings are not the obvious ones. The
+fallback probe is failed by a physical float mirrored on the root's `dir`, which is right for
+an Arabic page and wrong for the English fallback inside one; a bare `float: right` fails only
+the Arabic probe. `cutout-lines` justifies the paragraph before measuring, so every line ends
+where the float lets it and the gap measured is the shape's margin, not wherever a last word
+stopped; with `shape-margin` deleted the nearest line is within a pixel of the outline, and
+with the shape dropped (an important `shape-outside: none`, standing for a strict policy) no
+line enters the image's box. The cutout fragment is built from `CUTOUT`, which a test holds
+equal to the outline the fixture page compiles to.
+
 ## Code style
 
 Tabs. TypeScript strict, `verbatimModuleSyntax`, ES2022 / ESNext / bundler. Prettier with
