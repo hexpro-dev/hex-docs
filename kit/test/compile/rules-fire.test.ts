@@ -390,6 +390,73 @@ const CASES: readonly Case[] = [
 			),
 	},
 	{
+		name: 'a figure container around a snippet that holds one of its own',
+		// Built rather than compiled as one page, because the include resolver in the build
+		// is the path that lost it: a snippet is parsed on its own and only its blocks come
+		// back, so a check that looked for the inner container among the page's own records
+		// passed a snippet's diagram inside a page's figure with no finding.
+		rules: [],
+		arms: [
+			{
+				rule: 'unsupported-syntax',
+				matches:
+					/^A figure container holds an image, and this one holds a diagram container, from snippets\/en\/antenna-drawing\.md\.$/,
+				why: "A snippet's diagram inside a page's figure, drawn at the screenshot width with the snippet's caption gone.",
+			},
+			{
+				rule: 'unsupported-syntax',
+				matches:
+					/^A diagram container holds an image, and this one holds a figure container, from snippets\/en\/scan-figure\.md\.$/,
+				why: "A snippet's figure inside a page's diagram, whose caption the diagram dropped.",
+			},
+		],
+		run: () =>
+			built((repo) => {
+				const container = (name: string, image: string) =>
+					[
+						'---',
+						`title: A snippet holding a ${name}`,
+						'---',
+						'',
+						`:::${name}[The snippet's own caption]`,
+						image,
+						':::',
+						'',
+					].join('\n');
+				write(
+					repo,
+					'snippets/en/antenna-drawing.md',
+					container('diagram', '![Where the antenna sits](../../assets/antenna-band.svg)'),
+				);
+				write(
+					repo,
+					'snippets/en/scan-figure.md',
+					container('figure', '![The Scan sheet](../../assets/scan-screen.png)'),
+				);
+				write(
+					repo,
+					'content/en/guide/wrapped.md',
+					[
+						'---',
+						'title: Containers around snippets',
+						'description: A page whose containers wrap snippets that bring their own.',
+						'---',
+						'',
+						'## Section',
+						'',
+						':::figure[The page caption]',
+						'::include[antenna-drawing]',
+						':::',
+						'',
+						':::diagram[The page caption]',
+						'::include[scan-figure]',
+						':::',
+						'',
+					].join('\n'),
+				);
+			}),
+	},
+	{
 		name: 'a table cell wide enough to set the height of its row',
 		rules: ['table-cell-width'],
 		arms: [

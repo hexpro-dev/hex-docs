@@ -486,6 +486,21 @@ export function parseBlocks(lines: readonly SourceLine[], context: BlockContext)
 }
 
 /**
+ * Every figure `promoteFigure` made, which is to say every figure that is not a container.
+ *
+ * A figure container refuses a figure inside it unless the figure is in here, so it can
+ * tell a bare image from a nested container by the node alone. The records a container
+ * leaves in `BlockContext.directives` cannot: a snippet is parsed by a `parseDocument` of
+ * its own and hands back only its blocks, so a `:::diagram` arriving through `::include`
+ * left no record on the including page and was drawn as the outer figure, at the
+ * screenshot width, with its caption gone. A set of the figures that may be nested rather
+ * than of those that may not, so a figure made any other way is refused, not let through.
+ * Weak, and written once per node when it is made, so a node shared by two pages or two
+ * builds reads the same in both.
+ */
+const PROMOTED_FIGURES = new WeakSet<Figure>();
+
+/**
  * A paragraph holding nothing but an image becomes a figure.
  *
  * The promotion is a compile-time decision on purpose. Left to the renderer it would be
@@ -499,6 +514,7 @@ function promoteFigure(paragraph: Paragraph, context: BlockContext): Block {
 	const only = meaningful[0];
 	if (meaningful.length !== 1 || only === undefined || only.type !== 'image') return paragraph;
 	const figure: Figure = { type: 'figure', image: only };
+	PROMOTED_FIGURES.add(figure);
 	const origin = context.origins.get(paragraph);
 	if (origin !== undefined) context.origins.set(figure, origin);
 	return figure;
@@ -1006,22 +1022,21 @@ function directiveBlocks(
 		// A figure container inside another. Both compile to a figure, and the outer one
 		// takes the inner one's image, so the inner caption and the inner kind vanished with
 		// no finding: a `:::diagram` wrapped in a `:::figure` was drawn at the screenshot
-		// width, which is exactly the silent fallback the marker exists to rule out. The
-		// child is recognised by the record its own container left, because a figure a
-		// container produced and one promoted from a bare image are otherwise the same node.
-		const nested = context.directives.find(
-			(record): record is ContainerRecord =>
-				record.kind === 'container' &&
-				record.node !== undefined &&
-				record.node.type === 'figure' &&
-				children.includes(record.node),
+		// width, which is exactly the silent fallback the marker exists to rule out. Any
+		// figure child that is not a promoted bare image is a container, written here or
+		// brought in by a snippet (see `PROMOTED_FIGURES`). Its name is its kind, or
+		// `figure` for none, because a figure kind is the container name that makes it.
+		const nested = children.find(
+			(child): child is Figure => child.type === 'figure' && !PROMOTED_FIGURES.has(child),
 		);
 		if (nested !== undefined) {
+			const from = context.origins.get(nested)?.file;
+			const snippet = from !== undefined && from !== context.file ? from : undefined;
 			problem(
 				'unsupported-syntax',
 				start,
-				`A ${name} container holds an image, and this one holds a ${nested.name} container.`,
-				`Keep one container and remove the other. Until then the page draws the outer ${name} and drops the inner one's caption and width.`,
+				`A ${name} container holds an image, and this one holds a ${nested.kind ?? 'figure'} container${snippet === undefined ? '' : `, from ${snippet}`}.`,
+				`Keep one container and remove the other${snippet === undefined ? '' : ', here or in the snippet'}. Until then the page draws the outer ${name} and drops the inner one's caption and width.`,
 			);
 		}
 		// Two ways to hold more than an image, and only the first used to be reported. A

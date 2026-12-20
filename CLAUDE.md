@@ -2535,8 +2535,15 @@ rather than a hand-written sentence. The edit distance moved out of `commands/pa
 A figure container inside another was refused by nothing: the outer one took the inner one's
 image and the inner caption vanished. With a kind that is the silent fallback the marker
 exists to rule out, a diagram wrapped in a figure drawn at the screenshot width, so it is
-an error now. The child is recognised by the `ContainerRecord` its container left, because a
-figure a container produced and one promoted from a bare image are otherwise the same node.
+an error now, and the finding names the snippet when the inner container came from one.
+A figure a container produced and one promoted from a bare image are otherwise the same
+node, so `promoteFigure` puts every figure it makes in a `WeakSet`, and any other figure
+child is the nested container. The first version looked for the `ContainerRecord` the inner
+container left instead, and missed every container a snippet brought in: a snippet is parsed
+by a `parseDocument` of its own and hands back only its blocks, so `:::figure` around
+`::include[x]`, with a `:::diagram` in the snippet, compiled with no finding to a figure at
+the screenshot width without the snippet's caption. The set lists what may be nested rather
+than what may not, so a figure made some third way is refused rather than let through.
 
 ### The paint probes, and what the breaks showed
 

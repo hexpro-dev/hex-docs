@@ -166,7 +166,8 @@ phone, centred, with the same border and caption:
 - Misspelt or misplaced, it is an `unsupported-syntax` error naming the fix, never a figure at
   the screenshot width: `:::diagramm` is offered `:::diagram`, `:::Diagram[...]`,
   `:::diagram [...]`, `:::diagram Caption` and `:::figure[...]{.wide}` are each named with the
-  corrected line, and a diagram inside a figure (or a figure inside a diagram) is refused.
+  corrected line, and a diagram inside a figure (or a figure inside a diagram) is refused,
+  including one a snippet brings in through `::include`.
 
 ## 4. Check before claiming it is done
 

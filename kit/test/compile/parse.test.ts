@@ -1473,6 +1473,61 @@ describe('directives that are refused', () => {
 		expect(parseBody(':::diagram[Outer]\n![A](scan.png)\n:::').problems).toEqual([]);
 	});
 
+	test('a figure container brought in by an include is refused too, in either order', () => {
+		// A snippet is parsed on its own and hands back only its blocks, so the records its
+		// containers left never reach the page. Looking for the nested container among the
+		// page's records let a snippet's diagram inside a page's figure through with no
+		// finding, drawn at the screenshot width with the snippet's caption gone.
+		const front = '---\ntitle: T\ndescription: D.\n---\n\n';
+		const snippetFile = 'snippets/en/drawing.md';
+		const page = (outer: string, snippet: string) => {
+			const origins: NodeOrigins = new WeakMap();
+			return parseDocument(`${front}:::${outer}[Outer]\n::include[drawing]\n:::\n`, {
+				file: FILE,
+				config: CONFIG,
+				origins,
+				services: stubServices({
+					resolveInclude: () => ({
+						ok: true,
+						blocks: parseDocument(`${front}${snippet}\n`, {
+							file: snippetFile,
+							config: CONFIG,
+							origins,
+							includeDepth: 1,
+							services: stubServices(),
+						}).blocks,
+					}),
+				}),
+			});
+		};
+
+		const inFigure = page('figure', ':::diagram[Inner]\n![A](scan.png)\n:::');
+		const figure = onlyProblem(inFigure.problems);
+		expect(figure.message).toBe(
+			`A figure container holds an image, and this one holds a diagram container, from ${snippetFile}.`,
+		);
+		expect(figure.remediation).toBe(
+			"Keep one container and remove the other, here or in the snippet. Until then the page draws the outer figure and drops the inner one's caption and width.",
+		);
+		// The page's own line, which is where the two containers meet.
+		expect(positionOf(figure)).toBe(`${FILE}:6:1`);
+		expect('kind' in blockOfType(inFigure.blocks, 0, 'figure')).toBe(false);
+
+		const inDiagram = page('diagram', ':::figure[Inner]\n![A](scan.png)\n:::');
+		expect(onlyProblem(inDiagram.problems).message).toBe(
+			`A diagram container holds an image, and this one holds a figure container, from ${snippetFile}.`,
+		);
+		expect(blockOfType(inDiagram.blocks, 0, 'figure').kind).toBe('diagram');
+
+		// The control: a snippet that is one bare image is what a container around an
+		// include is for, and it takes the page's caption and kind with no finding.
+		const bare = page('diagram', '![A](scan.png)');
+		expect(bare.problems).toEqual([]);
+		const drawn = blockOfType(bare.blocks, 0, 'figure');
+		expect(drawn.kind).toBe('diagram');
+		expect(inlineOfType(drawn.caption ?? [], 0, 'text').value).toBe('Outer');
+	});
+
 	test('a misspelt container name is offered the name it was nearest, with the line corrected', () => {
 		const { blocks, problems } = parseBody(':::diagramm[A caption]\n![A](scan.png)\n:::\n');
 		const problem = onlyProblem(problems);
