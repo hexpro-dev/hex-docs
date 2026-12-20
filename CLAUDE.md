@@ -2668,13 +2668,16 @@ figure's edge. The selectors are built from `POSITIONED_FIGURE_KINDS` and `FIGUR
 by `positionedRules`, which a test runs with a fourth kind.
 
 The specification behind this assumed the container would not change how the column lays out
-when nothing floats. It does: a size container has layout containment, so the column is a
-formatting context of its own. Measured in Chrome, it contains its floats with no help, and
-the margins of its first and last child stay inside it, so on a page with a figure beside the
-text the last paragraph's 1rem sits above the pager's 3rem instead of collapsing into it. The
-clearing `::after` the specification called for is kept as the second guard, for a column that
-stops being its own context; deleting it alone changes nothing a browser draws, which is why
-the mutation that proves `float-contained` also moves the container to the article.
+when nothing floats. It does: a size container establishes an independent formatting context,
+so the column is a formatting context of its own. Measured in Chrome, it contains its floats
+with no help, and the margins of its first and last child stay inside it, so on a page with a
+figure beside the text the last paragraph's 1rem sits above the pager's 3rem instead of
+collapsing into it. That is not layout containment, which `container-type` does not apply: a
+fixed or absolute child of the column is placed against the viewport, measured in Chrome, so
+the column is not their containing block. The clearing `::after` the specification called for
+is kept as the second guard, for a column that stops being its own context; deleting it alone
+changes nothing a browser draws, which is why the mutation that proves `float-contained` also
+moves the container to the article.
 
 The stylesheet test split selector lists at every comma, which cut `:is(a, b)` and
 `:not(p, .hx-list)` into parts that do not start with the root. It splits at top-level commas

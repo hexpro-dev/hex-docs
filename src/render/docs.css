@@ -615,12 +615,14 @@
  * shrink it, and the only counter style containment scopes is the procedure's, which is reset
  * inside each procedure anyway.
  *
- * A size container also has layout containment, so the column becomes a formatting context of
- * its own. That contains its floats, which is what keeps a figure taller than the text after it
- * out of the pager. It also stops the margins of the column's first and last child collapsing
- * through it, measured in Chrome: a page that ends in a paragraph keeps that paragraph's 1rem
- * inside the column, above the pager's own 3rem. Only a page with a figure beside the text is
- * drawn that way.
+ * A size container also establishes an independent formatting context, so the column is a
+ * formatting context of its own. That is not layout containment, which container-type does not
+ * apply: measured in Chrome, a fixed or absolute child of the column is placed against the
+ * viewport, not the column. The formatting context contains the column's floats, which is what
+ * keeps a figure taller than the text after it out of the pager. It also stops the margins of
+ * the column's first and last child collapsing through it, measured in Chrome: a page that ends
+ * in a paragraph keeps that paragraph's 1rem inside the column, above the pager's own 3rem. Only
+ * a page with a figure beside the text is drawn that way.
  */
 .hx-root .hx-prose[data-positioned] {
 	container: hx-prose / inline-size;

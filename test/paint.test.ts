@@ -787,11 +787,12 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 		{
 			name: 'a float hanging out of the end of the prose',
 			// Two guards keep it in, and this takes both away. The column is a size container, and
-			// a size container has layout containment, so it holds its floats however the clearing
-			// pseudo-element reads; deleting that alone changes nothing a browser draws. Moved to
-			// the article, the container still floats every figure on a page, and the column is an
-			// ordinary block again, which only the pseudo-element was left to clear. The bare
-			// columns the switch probe measures have no article, so it sees the move too.
+			// a size container establishes an independent formatting context (not layout
+			// containment), so it holds its floats however the clearing pseudo-element reads;
+			// deleting that alone changes nothing a browser draws. Moved to the article, the
+			// container still floats every figure on a page, and the column is an ordinary block
+			// again, which only the pseudo-element was left to clear. The bare columns the switch
+			// probe measures have no article, so it sees the move too.
 			edit: (css) =>
 				once(
 					once(
