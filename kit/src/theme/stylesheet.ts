@@ -198,6 +198,13 @@ ${unframed}/*
  * in both the three-column grid and the phone layout, so inline-size containment cannot
  * shrink it, and the only counter style containment scopes is the procedure's, which is reset
  * inside each procedure anyway.
+ *
+ * A size container also has layout containment, so the column becomes a formatting context of
+ * its own. That contains its floats, which is what keeps a figure taller than the text after it
+ * out of the pager. It also stops the margins of the column's first and last child collapsing
+ * through it, measured in Chrome: a page that ends in a paragraph keeps that paragraph's 1rem
+ * inside the column, above the pager's own 3rem. Only a page with a figure beside the text is
+ * drawn that way.
  */
 .hx-root .hx-prose[data-positioned] {
 	container: hx-prose / inline-size;
@@ -214,11 +221,11 @@ ${unframed}/*
 }
 
 /*
- * A float that overhangs the end of the prose would hang into the pager. This clears it, so the
- * prose ends below the figure and the pager keeps its usual distance; with nothing overhanging
- * it gets no clearance and every margin collapses as it did. A pseudo-element rather than
- * \`display: flow-root\` on the column, which would stop the first and last child's margins
- * collapsing on every page that holds a figure beside the text.
+ * A float that overhangs the end of the prose would hang into the pager. The container above
+ * already contains it, so this is the second of two guards: it clears the float inside the
+ * column whatever the column's formatting context, so moving the container off the column, to
+ * the article say, does not let the picture drop beside the pager. With nothing overhanging
+ * it gets no clearance and adds no height.
  */
 .hx-root .hx-prose[data-positioned]::after {
 	content: '';

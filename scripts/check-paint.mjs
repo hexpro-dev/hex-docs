@@ -161,6 +161,79 @@ const MEASURE = 672;
 /** The figure size in CSS pixels, 20rem: the widest a screenshot may be drawn. */
 const FIGURE_SIZE = 320;
 
+/** The float size in CSS pixels, 16rem: the widest a figure beside the text may be drawn. */
+const FLOAT_SIZE = 256;
+
+/**
+ * The narrowest prose column a figure beside the text floats in, 40rem, in CSS pixels. A number
+ * here rather than read from the stylesheet, for the reason `MIN_INSET` gives; the generator's
+ * `POSITIONED_MIN_COLUMN` is the same value, and `test/paint.test.ts` holds the two together.
+ */
+export const POSITIONED_MIN_COLUMN_PX = 640;
+
+/**
+ * The space a cutout's text keeps from its outline is 1rem, `shape-margin`. A line that comes
+ * nearer than this to a drawn band has lost the margin, so the probe allows some rounding and
+ * no more: with the margin gone the nearest line is within a pixel or two of the picture.
+ */
+const CUTOUT_CLEARANCE = 12;
+
+/**
+ * The outline the corpus's key fob traces to, as `guide/tag-shapes` carries it.
+ * `test/paint.test.ts` holds it equal to the compiled page, so the probe measures text against
+ * the shape the compiler really writes, and builds `FRAGMENTS.cutout` from it through the
+ * renderer.
+ */
+export const CUTOUT = {
+	from: 2,
+	bands: [
+		[416, 584],
+		[375, 625],
+		[349, 651],
+		[332, 668],
+		[318, 682],
+		[310, 690],
+		[306, 694],
+		[304, 696],
+		[304, 696],
+		[306, 694],
+		[310, 690],
+		[291, 709],
+		[275, 725],
+		[263, 737],
+		[253, 747],
+		[250, 750],
+		...Array.from({ length: 25 }, () => [246, 754]),
+		[250, 750],
+		[257, 743],
+		[277, 723],
+		[310, 690],
+	],
+};
+
+/**
+ * `outlinePolygon` from `src/render/outline.ts`, which this file cannot import because it runs
+ * on node with no TypeScript. `test/paint.test.ts` renders the same outline through the real
+ * renderer and asserts the fragment below is what comes out, so the two cannot drift.
+ *
+ * @param {{ from: number, bands: number[][] }} outline
+ */
+function polygonOf(outline) {
+	/** @param {number} band */
+	const top = (band) => `${Number(((band * 100) / 48).toFixed(3))}%`;
+	const points = [];
+	outline.bands.forEach(([start], index) => {
+		points.push(`${start / 10}% ${top(outline.from + index)}`);
+		points.push(`${start / 10}% ${top(outline.from + index + 1)}`);
+	});
+	for (let index = outline.bands.length - 1; index >= 0; index -= 1) {
+		const end = /** @type {number[]} */ (outline.bands[index])[1];
+		points.push(`${end / 10}% ${top(outline.from + index + 1)}`);
+		points.push(`${end / 10}% ${top(outline.from + index)}`);
+	}
+	return `polygon(${points.join(', ')}) border-box`;
+}
+
 /**
  * How far down a 390 by 900 phone viewport the first paragraph may start: 24rem, which leaves
  * most of the first screen for reading under a 64px host header, the search and Pages row and
@@ -238,6 +311,20 @@ export const FRAGMENTS = {
 		'<figure class="hx-figure" data-figure="diagram"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0001.svg" alt="The field around a phone, drawn to scale" width="1344" height="640" loading="lazy" decoding="async"/><figcaption>How far the field reaches</figcaption></figure>',
 	narrowDiagram:
 		'<figure class="hx-figure" data-figure="diagram"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0002.svg" alt="A tag antenna and its chip" width="480" height="240" loading="lazy" decoding="async"/><figcaption>A tag, opened</figcaption></figure>',
+	/**
+	 * Figures beside the text, each at the largest it may be drawn: a start figure with a
+	 * caption 256 by 320, an end figure 256 by 192 from a 2x export, and the corpus cutout at
+	 * the 256 by 320 it is drawn at from its 512 by 640 file, carrying its outline as the
+	 * renderer writes it.
+	 */
+	figureStart:
+		'<figure class="hx-figure" data-figure="figure-start"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0003.png" alt="The Scan sheet, waiting for a tag" width="256" height="320" loading="lazy" decoding="async"/><figcaption>The Scan sheet, waiting</figcaption></figure>',
+	figureEnd:
+		'<figure class="hx-figure" data-figure="figure-end"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0004.png" alt="A round sticker tag" width="512" height="384" loading="lazy" decoding="async"/></figure>',
+	cutout: `<figure class="hx-figure" data-figure="cutout-end" style="shape-outside:${polygonOf(CUTOUT)}"><img class="hx-image" src="/_docs/fixture-app/1.1.0/assets/0005.png" alt="A blue plastic key fob with a steel ring through the hole at its top" width="512" height="640" loading="lazy" decoding="async"/></figure>`,
+	/** A list as a start figure has one beside it: markers on the figure's side. */
+	besideList:
+		'<ul class="hx-list hx-tight"><li><p>A tag reads through a case up to about 3 mm thick.</p></li><li><p>A tag that has not answered within two seconds needs moving rather than pressing harder.</p></li></ul>',
 	status:
 		'<p>Writing an NTAG424 DNA is <span class="hx-status hx-status-half" data-status="partial" role="img" aria-label="Partial"></span> on iOS 18.2.</p>',
 	longToken:
@@ -323,10 +410,14 @@ const PAGER_LABEL = '\u0635\u0641\u062d\u0627\u062a \u0623\u062e\u0631\u0649';
  * parameter because the title is one of the holders a long identifier turns up in and the
  * line breaker that reaches it is inherited from the docs root rather than stated on it.
  *
- * @param {{ prose: string, head?: string, foot?: string, tree?: string, dir?: 'ltr' | 'rtl', article?: string, current?: boolean, links?: number, mark?: number, tocLinks?: number, pages?: string, title?: string }} parts
+ * `positioned` marks the prose column the way `DocsPage` does when the body holds a figure
+ * beside the text, which is what makes it the container those figures float in.
+ *
+ * @param {{ prose: string, positioned?: boolean, head?: string, foot?: string, tree?: string, dir?: 'ltr' | 'rtl', article?: string, current?: boolean, links?: number, mark?: number, tocLinks?: number, pages?: string, title?: string }} parts
  */
 const shell = ({
 	prose,
+	positioned = false,
 	head = '',
 	foot = '',
 	tree = '',
@@ -339,7 +430,7 @@ const shell = ({
 	pages = 'Pages',
 	title = 'Scan your first tag',
 }) =>
-	`<div class="hx-root" dir="${dir}">${FRAGMENTS.skip}<div class="hx-layout"><nav id="hx-tree" class="hx-tree" aria-label="Documentation"><button type="button" class="hx-search-trigger" disabled="">Search</button>${tree}<details class="hx-tree-disclosure"><summary class="hx-tree-summary">${pages}</summary></details><ol class="hx-tree-list">${treeRows(links, mark)}</ol></nav><article id="hx-content" class="hx-article" tabindex="-1"${article}>${head}<h1 id="hx-title" class="hx-title">${title}</h1><div class="hx-prose">${prose}</div>${foot}</article><div class="hx-foot"><nav id="hx-toc" class="hx-toc" aria-label="On this page"><p class="hx-toc-heading">On this page</p><details class="hx-toc-disclosure"><summary class="hx-toc-summary"><span class="hx-toc-where"><span class="hx-toc-summary-label">On this page</span><span class="hx-toc-here"></span></span></summary></details><ol class="hx-toc-list">${tocRows(tocLinks, current)}</ol></nav><a class="hx-foot-pages" href="#hx-tree">${pages}</a></div></div></div>`;
+	`<div class="hx-root" dir="${dir}">${FRAGMENTS.skip}<div class="hx-layout"><nav id="hx-tree" class="hx-tree" aria-label="Documentation"><button type="button" class="hx-search-trigger" disabled="">Search</button>${tree}<details class="hx-tree-disclosure"><summary class="hx-tree-summary">${pages}</summary></details><ol class="hx-tree-list">${treeRows(links, mark)}</ol></nav><article id="hx-content" class="hx-article" tabindex="-1"${article}>${head}<h1 id="hx-title" class="hx-title">${title}</h1><div class="hx-prose"${positioned ? ' data-positioned=""' : ''}>${prose}</div>${foot}</article><div class="hx-foot"><nav id="hx-toc" class="hx-toc" aria-label="On this page"><p class="hx-toc-heading">On this page</p><details class="hx-toc-disclosure"><summary class="hx-toc-summary"><span class="hx-toc-where"><span class="hx-toc-summary-label">On this page</span><span class="hx-toc-here"></span></span></summary></details><ol class="hx-toc-list">${tocRows(tocLinks, current)}</ol></nav><a class="hx-foot-pages" href="#hx-tree">${pages}</a></div></div></div>`;
 
 /**
  * The tree's rows, with the one at `mark` marked as the current page.
@@ -1150,6 +1241,185 @@ const DIAGRAMS = `(async () => {
  */
 const BARE_DIAGRAM = `<div class="hx-root"><div class="hx-prose" style="inline-size: 1200px">${FRAGMENTS.diagram}</div></div>`;
 
+/**
+ * Every image on the page given a source that loads at the size its attributes declare, as
+ * `DIAGRAMS` does and for its reason, then awaited. A statement list for the start of an async
+ * expression.
+ */
+const LOAD_IMAGES = `await Promise.all([...document.querySelectorAll('.hx-image')].map((image) => {
+		const width = image.getAttribute('width');
+		const height = image.getAttribute('height');
+		image.loading = 'eager';
+		image.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '"><rect width="100%" height="100%" fill="#78716c"/></svg>');
+		return image.decode();
+	}));`;
+
+/** Text long enough to stand beside a figure 320px tall at the measure, in a few paragraphs. */
+const BESIDE =
+	'<p>Every tag is a chip and a coil of wire, and the coil is the part the phone talks to. The shape of a tag decides where its coil sits, so it also decides which part of the tag to hold against the phone. A sticker spreads its coil round the outside of the paper, so almost the whole face works as a target, while a fob winds a much smaller coil inside a plastic shell and has to come closer. Hold the flat face of the fob against the phone rather than its edge, and keep the ring out of the way: a steel ring lying across the coil soaks up some of the field the chip runs on. If the phone still does not respond, turn the fob over and try the other face, because some fobs set their coil nearer one side of the shell. A card puts its coil round its edge, like a sticker, and reads from anywhere on its face once it is flat against the back of the phone and inside the band where the antenna sits.</p>';
+
+/** One line of text, which ends well above the foot of any figure beside it. */
+const SHORT = '<p>Hold it still until the phone responds.</p>';
+
+/**
+ * Where each figure beside the text sits in its prose column, measured from the column's own
+ * edges, with its computed float and width.
+ */
+const FLOATS = `(async () => {
+	${LOAD_IMAGES}
+	const column = document.querySelector('.hx-article .hx-prose');
+	const prose = column.getBoundingClientRect();
+	const box = (kind) => {
+		const figure = column.querySelector('.hx-figure[data-figure="' + kind + '"]');
+		const drawn = figure.getBoundingClientRect();
+		return { left: drawn.left - prose.left, right: prose.right - drawn.right, width: drawn.width, float: getComputedStyle(figure).float };
+	};
+	return JSON.stringify({
+		prose: prose.width,
+		rtl: getComputedStyle(column).direction === 'rtl',
+		start: box('figure-start'),
+		end: box('figure-end'),
+	});
+})()`;
+
+/**
+ * A figure beside the text in two bare columns, one either side of the width figures start
+ * floating at, each with its float and its distance from both of the column's edges.
+ */
+const SWITCH = `(async () => {
+	${LOAD_IMAGES}
+	return JSON.stringify([...document.querySelectorAll('.hx-prose[data-positioned]')].map((column) => {
+		const figure = column.querySelector('.hx-figure');
+		const prose = column.getBoundingClientRect();
+		const drawn = figure.getBoundingClientRect();
+		return { column: prose.width, float: getComputedStyle(figure).float, start: drawn.left - prose.left, end: prose.right - drawn.right, width: drawn.width };
+	}));
+})()`;
+
+const switchColumn = (width) =>
+	`<div class="hx-root"><div class="hx-prose" data-positioned="" style="inline-size: ${width}px">${FRAGMENTS.figureEnd}${BESIDE}</div></div>`;
+
+/**
+ * For each figure in the article, the distance from the foot of its border box to the top of
+ * the block after the paragraph beside it, which is the block that has to clear it.
+ */
+const CLEARED = `(async () => {
+	${LOAD_IMAGES}
+	return JSON.stringify([...document.querySelectorAll('.hx-article .hx-prose > .hx-figure')].map((figure) => {
+		const block = figure.nextElementSibling.nextElementSibling;
+		return {
+			block: block.tagName.toLowerCase() + '.' + block.className,
+			float: getComputedStyle(figure).float,
+			gap: block.getBoundingClientRect().top - figure.getBoundingClientRect().bottom,
+		};
+	}));
+})()`;
+
+/** How far the list beside a start figure begins past the figure, along the line. */
+const LISTED = `(async () => {
+	${LOAD_IMAGES}
+	const figure = document.querySelector('.hx-article .hx-figure[data-figure="figure-start"]');
+	const list = document.querySelector('.hx-article .hx-prose > .hx-list');
+	const drawn = figure.getBoundingClientRect();
+	const listed = list.getBoundingClientRect();
+	const rtl = getComputedStyle(list).direction === 'rtl';
+	return JSON.stringify({
+		float: getComputedStyle(figure).float,
+		past: rtl ? drawn.left - listed.right : listed.left - drawn.right,
+		beside: listed.top < drawn.bottom,
+	});
+})()`;
+
+/** Whether the prose column ends below a figure that overhangs its last paragraph. */
+const CONTAINED = `(async () => {
+	${LOAD_IMAGES}
+	const column = document.querySelector('.hx-article .hx-prose');
+	const figure = column.querySelector('.hx-figure');
+	const last = column.lastElementChild.getBoundingClientRect();
+	const drawn = figure.getBoundingClientRect();
+	return JSON.stringify({
+		float: getComputedStyle(figure).float,
+		overhang: drawn.bottom - last.bottom,
+		below: column.getBoundingClientRect().bottom - drawn.bottom,
+	});
+})()`;
+
+/**
+ * Every line of the justified paragraph beside the cutout, against the outline the cutout
+ * carries. Justified, so each line ends where the float lets it, which is the edge being
+ * measured, rather than wherever its last word happened to stop. A line is beside a band when
+ * their heights overlap, and its distance is to the band's start edge, the one facing the
+ * text on a left-to-right page. Lines beside the transparent padding above and below the
+ * outline may run over it, as text does round a tight-wrapped picture.
+ */
+const CUTOUT_LINES = `(async () => {
+	${LOAD_IMAGES}
+	const outline = ${JSON.stringify(CUTOUT)};
+	const figure = document.querySelector('.hx-article .hx-figure[data-figure="cutout-end"]');
+	const paragraph = figure.nextElementSibling;
+	paragraph.style.textAlign = 'justify';
+	const box = figure.getBoundingClientRect();
+	const range = document.createRange();
+	range.selectNodeContents(paragraph);
+	const lines = new Map();
+	for (const rect of range.getClientRects()) {
+		if (rect.width === 0) continue;
+		const key = Math.round(rect.top);
+		const line = lines.get(key);
+		if (line === undefined) lines.set(key, { top: rect.top, bottom: rect.bottom, right: rect.right });
+		else line.right = Math.max(line.right, rect.right);
+	}
+	const band = box.height / 48;
+	let beside = 0;
+	let entered = 0;
+	let over = 0;
+	let nearest = Infinity;
+	for (const line of lines.values()) {
+		if (line.bottom <= box.top || line.top >= box.bottom) continue;
+		beside += 1;
+		if (line.right > box.left + 0.5) entered += 1;
+		outline.bands.forEach(([start], index) => {
+			const top = box.top + (outline.from + index) * band;
+			if (line.bottom <= top || line.top >= top + band) return;
+			const gap = box.left + (start / 1000) * box.width - line.right;
+			if (gap < 0) over += 1;
+			nearest = Math.min(nearest, gap);
+		});
+	}
+	return JSON.stringify({
+		float: getComputedStyle(figure).float,
+		width: box.width,
+		beside,
+		entered,
+		over,
+		nearest: Number.isFinite(nearest) ? Math.round(nearest * 10) / 10 : null,
+	});
+})()`;
+
+/** Every figure beside the text, with its float and whether it sits centred in its column. */
+const PRINTED = `(async () => {
+	${LOAD_IMAGES}
+	const column = document.querySelector('.hx-article .hx-prose').getBoundingClientRect();
+	return JSON.stringify([...document.querySelectorAll('.hx-article .hx-prose > .hx-figure')].map((figure) => {
+		const drawn = figure.getBoundingClientRect();
+		return {
+			kind: figure.dataset.figure,
+			float: getComputedStyle(figure).float,
+			start: drawn.left - column.left,
+			end: column.right - drawn.right,
+		};
+	}));
+})()`;
+
+/** Every figure beside the text, each followed by text, as `guide/tag-shapes` lays them out. */
+const POSITIONED_PAGE =
+	FRAGMENTS.figureStart +
+	BESIDE +
+	FRAGMENTS.besideList +
+	'<h2 id="stickers" class="hx-heading">Stickers</h2>' +
+	FRAGMENTS.figureEnd +
+	BESIDE;
+
 export const PROBES = [
 	{
 		id: 'baseline',
@@ -1275,6 +1545,95 @@ export const PROBES = [
 		body: hosted(shell({ prose: FRAGMENTS.figure + FRAGMENTS.diagram + FRAGMENTS.narrowDiagram })),
 		expression: DIAGRAMS,
 		why: 'On a phone the column is narrower than the measure, so a diagram takes the whole of it.',
+	},
+	{
+		id: 'float-side-ltr',
+		host: HOST_BASE,
+		body: hosted(shell({ prose: POSITIONED_PAGE, positioned: true })),
+		expression: FLOATS,
+		why: 'A figure-end sits against the end of the column, the right of an English page, and a figure-start against its start, at most the float size wide.',
+	},
+	{
+		id: 'float-side-rtl',
+		host: HOST_BASE,
+		body: hosted(shell({ prose: POSITIONED_PAGE, positioned: true, dir: 'rtl' })),
+		expression: FLOATS,
+		why: 'In Arabic the same source puts a figure-end on the left and a figure-start on the right, because start and end follow the direction a line runs.',
+	},
+	{
+		id: 'float-fallback-dir',
+		host: HOST_BASE,
+		body: hosted(
+			shell({
+				prose: POSITIONED_PAGE,
+				positioned: true,
+				dir: 'rtl',
+				article: ' lang="en" dir="ltr"',
+			}),
+		),
+		expression: FLOATS,
+		why: "An English page served inside an Arabic shell reads left to right, so its figures float as English ones do: the article's direction decides, not the root's.",
+	},
+	{
+		id: 'float-switch',
+		host: HOST_BASE,
+		body: switchColumn(POSITIONED_MIN_COLUMN_PX - 2) + switchColumn(POSITIONED_MIN_COLUMN_PX + 2),
+		expression: SWITCH,
+		why: 'A figure beside the text floats only where the column is 40rem or wider, which leaves a readable line beside it in every language; narrower, it is a centred figure.',
+	},
+	{
+		id: 'float-clear',
+		host: HOST_BASE,
+		body: hosted(
+			shell({
+				prose:
+					FRAGMENTS.figureEnd +
+					SHORT +
+					'<h2 id="next" class="hx-heading">Next section</h2>' +
+					FRAGMENTS.figureEnd +
+					SHORT +
+					FRAGMENTS.tokenTable,
+				positioned: true,
+			}),
+		),
+		expression: CLEARED,
+		why: 'Only text sits beside a figure. A heading or a table after one short paragraph starts below the figure, the space above a heading clear of it, rather than halfway down the picture.',
+	},
+	{
+		id: 'float-list',
+		host: HOST_BASE,
+		body: hosted(
+			shell({ prose: FRAGMENTS.figureStart + FRAGMENTS.besideList + BESIDE, positioned: true }),
+		),
+		expression: LISTED,
+		why: "A list beside a start figure begins at the figure's edge, so its markers sit beside the picture and not in the gap under it.",
+	},
+	{
+		id: 'float-contained',
+		host: HOST_BASE,
+		body: hosted(shell({ prose: SHORT + FRAGMENTS.figureEnd + SHORT, positioned: true })),
+		expression: CONTAINED,
+		why: 'A figure taller than the text after it, at the end of a page, ends inside the prose column, so the pager keeps its distance below it rather than sitting beside the picture.',
+	},
+	{
+		id: 'cutout-lines',
+		host: HOST_BASE,
+		body: hosted(shell({ prose: FRAGMENTS.cutout + BESIDE + BESIDE, positioned: true })),
+		expression: CUTOUT_LINES,
+		why: "The text beside a cutout follows the picture's outline 1rem out from it: no line runs over a drawn band, and some come into the image's box where its corners are transparent.",
+	},
+	{
+		id: 'positioned-print',
+		host: HOST_BASE,
+		mediaType: 'print',
+		body: hosted(
+			shell({
+				prose: POSITIONED_PAGE + FRAGMENTS.cutout + BESIDE,
+				positioned: true,
+			}),
+		),
+		expression: PRINTED,
+		why: 'On paper every figure beside the text is a centred figure: floated, one that did not fit the sheet took the block clearing it to the next one.',
 	},
 	{
 		id: 'gutter-phone',
@@ -1956,6 +2315,182 @@ export async function run(root = ROOT) {
 }
 
 /**
+ * What the probes of figures beside the text measured, as problems, one per probe that found
+ * any, each naming the probe first so a mutation can say which it expects.
+ *
+ * @param {(id: string) => any} read
+ * @param {(id: string) => string} why
+ * @returns {string[]}
+ */
+function positionedProblems(read, why) {
+	/** @type {string[]} */
+	const problems = [];
+	/** @param {number} value */
+	const at = (value) => `${Math.round(value * 100) / 100}px`;
+	/**
+	 * @param {string} id
+	 * @param {string[]} found
+	 */
+	const report = (id, found) => {
+		if (found.length > 0)
+			problems.push(`The ${id} probe found ${found.join(', and ')}. ${why(id)}`);
+	};
+
+	for (const [id, rtl] of /** @type {[string, boolean][]} */ ([
+		['float-side-ltr', false],
+		['float-side-rtl', true],
+		['float-fallback-dir', false],
+	])) {
+		const drawn = read(id);
+		if (drawn === undefined) continue;
+		/** @type {string[]} */
+		const found = [];
+		if (drawn.prose < POSITIONED_MIN_COLUMN_PX) {
+			found.push(`a prose column ${at(drawn.prose)} wide, too narrow for the probe to see a float`);
+		}
+		if (drawn.rtl !== rtl) {
+			found.push(`a column running ${drawn.rtl ? 'right to left' : 'left to right'}`);
+		}
+		const sides = /** @type {const} */ ([
+			[
+				'figure-start',
+				drawn.start,
+				rtl ? 'right' : 'left',
+				rtl ? drawn.start.right : drawn.start.left,
+			],
+			['figure-end', drawn.end, rtl ? 'left' : 'right', rtl ? drawn.end.left : drawn.end.right],
+		]);
+		for (const [kind, box, side, gap] of sides) {
+			if (box.float === 'none' || Math.abs(gap) > 0.5) {
+				found.push(
+					`a ${kind} ${at(gap)} from the ${side} of the column with float ${box.float}, where it belongs against that edge`,
+				);
+			}
+			if (box.width > FLOAT_SIZE + 0.5) {
+				found.push(`a ${kind} drawn ${at(box.width)} wide, past the float size`);
+			}
+		}
+		report(id, found);
+	}
+
+	const switched = read('float-switch');
+	if (switched !== undefined) {
+		/** @type {string[]} */
+		const found = [];
+		for (const column of switched) {
+			const floats = column.column >= POSITIONED_MIN_COLUMN_PX;
+			if (floats && column.float === 'none') {
+				found.push(`a figure not floated in a ${at(column.column)} column`);
+			}
+			if (!floats && column.float !== 'none') {
+				found.push(`a figure floated ${column.float} in a ${at(column.column)} column`);
+			}
+			if (!floats && Math.abs(column.start - column.end) > 1) {
+				found.push(
+					`a figure ${at(column.start)} from the start of a ${at(column.column)} column and ${at(column.end)} from its end, where it is centred`,
+				);
+			}
+			if (column.width > FLOAT_SIZE + 0.5) {
+				found.push(
+					`a figure ${at(column.width)} wide in a ${at(column.column)} column, past the float size`,
+				);
+			}
+		}
+		if (switched.length !== 2) found.push(`${switched.length} columns, where there are two`);
+		report('float-switch', found);
+	}
+
+	const cleared = read('float-clear');
+	if (cleared !== undefined) {
+		/** @type {string[]} */
+		const found = [];
+		for (const figure of cleared) {
+			if (figure.float === 'none') found.push(`a figure not floated before a ${figure.block}`);
+			if (Math.abs(figure.gap - 32) > 1) {
+				found.push(
+					`a ${figure.block} starting ${at(figure.gap)} below the foot of the figure before it, where it clears it by 32px`,
+				);
+			}
+		}
+		report('float-clear', found);
+	}
+
+	const listed = read('float-list');
+	if (listed !== undefined) {
+		/** @type {string[]} */
+		const found = [];
+		if (listed.float === 'none' || listed.beside !== true) {
+			found.push(
+				`a start figure with float ${listed.float} and the list beside it ${listed.beside}`,
+			);
+		}
+		if (listed.past < 23.5) {
+			found.push(
+				`a list starting ${at(listed.past)} past the start figure, where its markers are under it`,
+			);
+		}
+		report('float-list', found);
+	}
+
+	const contained = read('float-contained');
+	if (contained !== undefined) {
+		/** @type {string[]} */
+		const found = [];
+		if (contained.float === 'none' || contained.overhang <= 0) {
+			found.push(
+				`a figure with float ${contained.float} overhanging the last paragraph by ${at(contained.overhang)}, so nothing was there to contain`,
+			);
+		}
+		if (contained.below < 31.5) {
+			found.push(
+				`the prose column ending ${at(contained.below)} below the figure, where it ends past the figure's 32px end margin`,
+			);
+		}
+		report('float-contained', found);
+	}
+
+	const lines = read('cutout-lines');
+	if (lines !== undefined) {
+		/** @type {string[]} */
+		const found = [];
+		if (lines.float === 'none' || Math.abs(lines.width - FLOAT_SIZE) > 0.5) {
+			found.push(`a cutout ${at(lines.width)} wide with float ${lines.float}`);
+		}
+		if (lines.beside < 8) found.push(`${lines.beside} lines beside the cutout, too few to measure`);
+		if (lines.over > 0)
+			found.push(`${lines.over} line and band pairs where the text runs over the picture`);
+		if (lines.nearest === null || lines.nearest < CUTOUT_CLEARANCE) {
+			found.push(
+				`a line ${lines.nearest === null ? 'never beside a band' : at(lines.nearest)} from the outline, where the text keeps 1rem from it`,
+			);
+		}
+		if (lines.entered < 1) {
+			found.push(
+				"no line coming into the image's box, so the text wraps its rectangle rather than its outline",
+			);
+		}
+		report('cutout-lines', found);
+	}
+
+	const printed = read('positioned-print');
+	if (printed !== undefined) {
+		/** @type {string[]} */
+		const found = [];
+		for (const figure of printed) {
+			if (figure.float !== 'none' || Math.abs(figure.start - figure.end) > 1) {
+				found.push(
+					`a ${figure.kind} on paper with float ${figure.float}, ${at(figure.start)} from the start of the column and ${at(figure.end)} from its end`,
+				);
+			}
+		}
+		if (printed.length !== 3) found.push(`${printed.length} figures, where there are three`);
+		report('positioned-print', found);
+	}
+
+	return problems;
+}
+
+/**
  * What the `declarations` probe measured, as problems. Exported so the two failures a real
  * stylesheet cannot produce, a parser that missed declarations and one that validated none,
  * can be driven without a browser.
@@ -2190,6 +2725,8 @@ function layoutProblems(measured) {
 			problems.push(`The ${id} probe found ${found.join(', and ')}. ${why(id)}`);
 		}
 	}
+
+	problems.push(...positionedProblems(read, why));
 
 	const folded = read('more-folded');
 	if (folded !== undefined) {
