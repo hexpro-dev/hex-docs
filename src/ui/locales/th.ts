@@ -22,7 +22,7 @@ export const th: ShellStrings = {
 		searchOpen: 'ค้นหา',
 		searchPlaceholder: 'ค้นหาในเอกสารประกอบ',
 		searchClose: 'ปิดการค้นหา',
-		searchNoResults: 'ไม่พบผลลัพธ์สำหรับ {query}',
+		searchNoResults: 'ไม่พบผลลัพธ์สำหรับ “{query}”',
 		searchLoading: 'กำลังโหลดดัชนีการค้นหา',
 		searchHint: 'กด / เพื่อค้นหา',
 		searchOtherAudienceUser: 'พบในคู่มือผู้ใช้ด้วย',
@@ -53,7 +53,7 @@ export const th: ShellStrings = {
 		openInClaude: 'เปิดใน Claude',
 		askAboutPage: 'ช่วยอ่าน {url} แล้วเตรียมตอบคำถามเกี่ยวกับหน้านี้',
 		markdownCopied: 'คัดลอกหน้านี้เป็น Markdown แล้ว',
-		markdownCopyFailed: 'คัดลอกหน้านี้ไม่ได้ โปรดใช้ “ดูเป็น Markdown” แทน',
+		markdownCopyFailed: 'คัดลอกหน้านี้ไม่ได้ ใช้ “ดูเป็น Markdown” แทน',
 		licensedUnder: 'เอกสารประกอบนี้เผยแพร่ภายใต้สัญญาอนุญาต {licence}',
 	},
 	callouts: {

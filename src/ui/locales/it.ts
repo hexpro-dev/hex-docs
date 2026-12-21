@@ -17,14 +17,14 @@ export const it: ShellStrings = {
 		versionPinned: 'Stai leggendo la versione {version}.',
 		versionLatest: 'Vai alla versione più recente ({version}).',
 		noticeStale:
-			"Questa traduzione è precedente all'ultimo aggiornamento della pagina in inglese ({date}).",
+			'Questa traduzione è precedente all’ultimo aggiornamento della pagina in inglese ({date}).',
 		noticeFallback: 'Questa pagina non è ancora stata tradotta in {language}.',
 		noticeReadEnglish: 'Leggi la pagina in inglese',
 		searchOpen: 'Cerca',
 		searchPlaceholder: 'Cerca nella documentazione',
 		searchClose: 'Chiudi ricerca',
 		searchNoResults: 'Nessun risultato per {query}.',
-		searchLoading: "Caricamento dell'indice di ricerca",
+		searchLoading: 'Caricamento dell’indice di ricerca',
 		searchHint: 'Premi / per cercare',
 		searchOtherAudienceUser: 'Anche nella guida utente',
 		searchOtherAudienceDeveloper: 'Anche nella documentazione per sviluppatori',
@@ -56,7 +56,7 @@ export const it: ShellStrings = {
 		askAboutPage: 'Leggi {url} così posso farti delle domande sul contenuto.',
 		markdownCopied: 'Pagina copiata come Markdown.',
 		markdownCopyFailed:
-			'Impossibile copiare la pagina. In alternativa, usa «Visualizza come Markdown».',
+			'Impossibile copiare la pagina. In alternativa usa “Visualizza come Markdown”.',
 		licensedUnder: 'Documentazione con licenza {licence}',
 	},
 	callouts: {
@@ -74,8 +74,8 @@ export const it: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			one: '{count} min di lettura',
-			other: '{count} min di lettura',
+			one: '{count}\u00a0min di lettura',
+			other: '{count}\u00a0min di lettura',
 		},
 		resultCount: {
 			one: '{count} risultato',
@@ -84,7 +84,7 @@ export const it: ShellStrings = {
 	},
 	language: 'italiano',
 	date: {
-		pattern: '{day} {month} {year}',
+		pattern: '{day}\u00a0{month} {year}',
 		months: [
 			'gennaio',
 			'febbraio',

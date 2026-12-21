@@ -53,7 +53,7 @@ export const en: ShellStrings = {
 		openInClaude: 'Open in Claude',
 		askAboutPage: 'Read {url} so I can ask questions about it.',
 		markdownCopied: 'Page copied as Markdown.',
-		markdownCopyFailed: 'The page could not be copied. Use View as Markdown instead.',
+		markdownCopyFailed: 'The page could not be copied. Use “View as Markdown” instead.',
 		licensedUnder: 'Documentation licensed under {licence}',
 	},
 	callouts: {

@@ -180,7 +180,7 @@ describe('the page menu', () => {
 		});
 		await waitFor(() =>
 			expect(document.getElementById(IDS.live)?.textContent).toBe(
-				'The page could not be copied. Use View as Markdown instead.',
+				'The page could not be copied. Use “View as Markdown” instead.',
 			),
 		);
 		expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();

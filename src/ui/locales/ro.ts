@@ -4,14 +4,14 @@ import type { ShellStrings } from '../shell.js';
 export const ro: ShellStrings = {
 	locale: 'ro',
 	ui: {
-		skipToContent: 'Salt la documentație',
+		skipToContent: 'Treceți la documentație',
 		treeLabel: 'Documentație',
 		tocLabel: 'Pe această pagină',
 		breadcrumbLabel: 'Cale de navigare',
 		pagerLabel: 'Alte pagini',
 		pages: 'Pagini',
-		previous: 'Anterior',
-		next: 'Următor',
+		previous: 'Pagina anterioară',
+		next: 'Pagina următoare',
 		editPage: 'Editați această pagină',
 		pageLoaded: 'S-a încărcat pagina {title}',
 		versionPinned: 'Se afișează versiunea {version}.',
@@ -53,7 +53,7 @@ export const ro: ShellStrings = {
 		viewMarkdown: 'Afișați ca Markdown',
 		openInChatGpt: 'Deschideți în ChatGPT',
 		openInClaude: 'Deschideți în Claude',
-		askAboutPage: 'Citește {url} ca să îți pot pune întrebări despre această pagină.',
+		askAboutPage: 'Citiți {url} ca să pot pune întrebări despre această pagină.',
 		markdownCopied: 'Pagina a fost copiată ca Markdown.',
 		markdownCopyFailed:
 			'Pagina nu a putut fi copiată. Folosiți în schimb opțiunea „Afișați ca Markdown”.',
@@ -74,9 +74,9 @@ export const ro: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			one: '{count} min de lectură',
-			few: '{count} min de lectură',
-			other: '{count} min de lectură',
+			one: '{count}\u00a0min de lectură',
+			few: '{count}\u00a0min de lectură',
+			other: '{count}\u00a0min de lectură',
 		},
 		resultCount: {
 			one: '{count} rezultat',
@@ -86,7 +86,7 @@ export const ro: ShellStrings = {
 	},
 	language: 'română',
 	date: {
-		pattern: '{day} {month} {year}',
+		pattern: '{day}\u00a0{month} {year}',
 		months: [
 			'ianuarie',
 			'februarie',

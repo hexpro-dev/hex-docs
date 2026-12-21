@@ -56,8 +56,8 @@ export const de: ShellStrings = {
 		askAboutPage: 'Lies {url}, damit ich Fragen dazu stellen kann.',
 		markdownCopied: 'Seite als Markdown kopiert.',
 		markdownCopyFailed:
-			'Die Seite konnte nicht kopiert werden. Bitte stattdessen „Als Markdown anzeigen“ verwenden.',
-		licensedUnder: 'Dokumentation lizenziert unter {licence}',
+			'Die Seite konnte nicht kopiert werden. Verwende stattdessen „Als Markdown anzeigen“.',
+		licensedUnder: 'Dokumentation unter der Lizenz {licence}',
 	},
 	callouts: {
 		note: 'Hinweis',
@@ -74,8 +74,8 @@ export const de: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			one: '{count} Min. Lesezeit',
-			other: '{count} Min. Lesezeit',
+			one: '{count}\u00a0Min. Lesezeit',
+			other: '{count}\u00a0Min. Lesezeit',
 		},
 		resultCount: {
 			one: '{count} Ergebnis',
@@ -84,7 +84,7 @@ export const de: ShellStrings = {
 	},
 	language: 'Deutsch',
 	date: {
-		pattern: '{day}. {month} {year}',
+		pattern: '{day}.\u00a0{month} {year}',
 		months: [
 			'Januar',
 			'Februar',

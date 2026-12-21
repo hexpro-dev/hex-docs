@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { CALLOUT_KINDS } from '../../src/contracts/ast.js';
 import { BANNED_CHARACTERS, BANNED_CHARS } from '../../src/contracts/lint.js';
-import { LOCALES, SOURCE_LOCALE } from '../../src/contracts/locales.js';
+import { LOCALES, SOURCE_LOCALE, type Locale } from '../../src/contracts/locales.js';
 import { PLURAL_CATEGORIES, pluralCategory } from '../../src/ui/plural.js';
 import {
 	CALLOUT_LABELS,
@@ -127,6 +127,52 @@ describe('interpolation parity', () => {
 	});
 });
 
+/**
+ * How each language quotes a label inside a sentence, and its apostrophe. Korean has two pairs:
+ * single marks for a label, double ones for words somebody typed.
+ */
+const MARKS: Record<
+	Locale,
+	{ quotes: readonly (readonly [string, string])[]; apostrophe: string }
+> = {
+	en: { quotes: [['“', '”']], apostrophe: "'" },
+	zh: { quotes: [['“', '”']], apostrophe: '’' },
+	ar: { quotes: [['«', '»']], apostrophe: '’' },
+	es: { quotes: [['«', '»']], apostrophe: '’' },
+	ja: { quotes: [['「', '」']], apostrophe: '’' },
+	fr: { quotes: [['«', '»']], apostrophe: "'" },
+	'pt-BR': { quotes: [['“', '”']], apostrophe: '’' },
+	de: { quotes: [['„', '“']], apostrophe: '’' },
+	ko: {
+		quotes: [
+			['‘', '’'],
+			['“', '”'],
+		],
+		apostrophe: '’',
+	},
+	'zh-Hant': { quotes: [['「', '」']], apostrophe: '’' },
+	it: { quotes: [['“', '”']], apostrophe: '’' },
+	nl: { quotes: [['‘', '’']], apostrophe: '’' },
+	pl: { quotes: [['„', '”']], apostrophe: '’' },
+	tr: { quotes: [['“', '”']], apostrophe: "'" },
+	hi: { quotes: [['“', '”']], apostrophe: '’' },
+	id: { quotes: [['“', '”']], apostrophe: '’' },
+	vi: { quotes: [['“', '”']], apostrophe: '’' },
+	th: { quotes: [['“', '”']], apostrophe: '’' },
+	bn: { quotes: [['“', '”']], apostrophe: '’' },
+	ur: { quotes: [['”', '“']], apostrophe: '’' },
+	ms: { quotes: [['“', '”']], apostrophe: '’' },
+	sv: { quotes: [['”', '”']], apostrophe: '’' },
+	nb: { quotes: [['«', '»']], apostrophe: '’' },
+	da: { quotes: [['“', '”']], apostrophe: '’' },
+	fi: { quotes: [['”', '”']], apostrophe: '’' },
+	he: { quotes: [['״', '״']], apostrophe: '׳' },
+	cs: { quotes: [['„', '“']], apostrophe: '’' },
+	ro: { quotes: [['„', '”']], apostrophe: '’' },
+	el: { quotes: [['«', '»']], apostrophe: '’' },
+	uk: { quotes: [['«', '»']], apostrophe: '’' },
+};
+
 describe('shipped content obeys the house rules', () => {
 	test('no banned character appears in any string, in any language', () => {
 		// These are product strings on a public website, so the global rule applies to
@@ -146,9 +192,33 @@ describe('shipped content obeys the house rules', () => {
 		expect(BANNED_CHARS.test(`before ${planted} after`)).toBe(true);
 	});
 
-	test('apostrophes are straight everywhere, so the file has one convention', () => {
-		const curly = everyString().filter((entry) => /[‘’]/.test(entry.text));
-		expect(curly).toEqual([]);
+	test('each language uses its own quotation marks and its own apostrophe, and no others', () => {
+		// Every mark any of the languages uses, and the two straight ones.
+		const marks = /["'\u00ab\u00bb\u2018-\u201f\u2039\u203a\u300c-\u300f\u05f3\u05f4]/gu;
+		const wrong = LOCALES.flatMap((locale) => {
+			const { quotes, apostrophe } = MARKS[locale];
+			const own = new Set([...quotes.flat(), apostrophe]);
+			return everyString()
+				.filter((entry) => entry.where.startsWith(`${locale}.`))
+				.filter((entry) => (entry.text.match(marks) ?? []).some((mark) => !own.has(mark)));
+		});
+		expect(wrong).toEqual([]);
+	});
+
+	test('the message that names a menu item quotes it exactly as the menu writes it', () => {
+		// The reader looks for these words on the screen, so a label reworded in one place and
+		// not in the other sends them after something that is not there.
+		for (const locale of LOCALES) {
+			const { viewMarkdown, markdownCopyFailed } = UI_STRINGS[locale];
+			const space = locale === 'fr' ? '\u00a0' : '';
+			const quoted = MARKS[locale].quotes.map(
+				([open, close]) => `${open}${space}${viewMarkdown}${space}${close}`,
+			);
+			expect(
+				quoted.some((label) => markdownCopyFailed.includes(label)),
+				`${locale}: ${markdownCopyFailed}`,
+			).toBe(true);
+		}
 	});
 
 	test('no string is left in English, a language nobody chose for that reader', () => {
@@ -320,6 +390,15 @@ describe('dates', () => {
 		expect(formatDocsDate('en', '2026-09-06T23:59:59Z')).toBe('6 September 2026');
 		expect(formatDocsDate('en', '2026-01-05')).toBe('5 January 2026');
 		expect(formatDocsDate('en', '2026-12-31T00:00:00Z')).toBe('31 December 2026');
+	});
+
+	test('the first of the month is an ordinal where the language writes it as one', () => {
+		expect(formatDocsDate('fr', '2026-06-01')).toBe('1er juin 2026');
+		expect(formatDocsDate('pt-BR', '2026-06-01')).toBe('1º de junho de 2026');
+		expect(formatDocsDate('es', '2026-06-01')).toBe('1 de junio de 2026');
+		// Only the first: no other day that has a 1 in it.
+		expect(formatDocsDate('fr', '2026-06-11')).toBe('11 juin 2026');
+		expect(formatDocsDate('pt-BR', '2026-06-21')).toBe('21 de junho de 2026');
 	});
 
 	test('a pattern may write the month as a number instead of a name', () => {

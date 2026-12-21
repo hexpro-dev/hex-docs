@@ -13,7 +13,7 @@ export const fr: ShellStrings = {
 		previous: 'Précédent',
 		next: 'Suivant',
 		editPage: 'Modifier cette page',
-		pageLoaded: 'Page chargée\u202f: {title}',
+		pageLoaded: 'Page chargée\u00a0: {title}',
 		versionPinned: 'Vous consultez la version {version}.',
 		versionLatest: 'Aller à la dernière version, {version}.',
 		noticeStale: 'Cette traduction est antérieure à la page en anglais, mise à jour le {date}.',
@@ -43,7 +43,7 @@ export const fr: ShellStrings = {
 		taskTodo: 'À faire',
 		notFoundTitle: 'Page introuvable',
 		notFoundBody: "Cette page n'existe pas dans cette version de la documentation.",
-		unsupportedTitle: 'Cette page ne peut pas être affichée',
+		unsupportedTitle: "Impossible d'afficher cette page",
 		unsupportedBody:
 			'Elle a été publiée dans un format plus récent que celui que ce site sait lire.',
 		byline: 'Par {name}',
@@ -55,7 +55,7 @@ export const fr: ShellStrings = {
 		askAboutPage: 'Lisez {url} pour que je puisse vous poser des questions à son sujet.',
 		markdownCopied: 'Page copiée au format Markdown.',
 		markdownCopyFailed:
-			"La page n'a pas pu être copiée. Utilisez plutôt «\u00a0Afficher au format Markdown\u00a0».",
+			'Impossible de copier la page. Utilisez plutôt «\u00a0Afficher au format Markdown\u00a0».',
 		licensedUnder: 'Documentation sous licence {licence}',
 	},
 	callouts: {
@@ -67,12 +67,13 @@ export const fr: ShellStrings = {
 	},
 	status: { yes: 'Pris en charge', partial: 'Partiel', no: 'Non pris en charge', na: 'Sans objet' },
 	plurals: {
-		readingTime: { one: '{count} min de lecture', other: '{count} min de lecture' },
+		readingTime: { one: '{count}\u00a0min de lecture', other: '{count}\u00a0min de lecture' },
 		resultCount: { one: '{count} résultat', other: '{count} résultats' },
 	},
 	language: 'français',
 	date: {
 		pattern: '{day} {month} {year}',
+		firstDay: '1er',
 		months: [
 			'janvier',
 			'février',

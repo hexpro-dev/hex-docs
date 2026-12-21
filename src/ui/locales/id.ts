@@ -52,10 +52,9 @@ export const id: ShellStrings = {
 		viewMarkdown: 'Lihat sebagai Markdown',
 		openInChatGpt: 'Buka di ChatGPT',
 		openInClaude: 'Buka di Claude',
-		askAboutPage: 'Baca {url} agar saya bisa bertanya tentang isinya.',
+		askAboutPage: 'Baca {url} agar saya dapat bertanya tentang isinya.',
 		markdownCopied: 'Halaman disalin sebagai Markdown.',
-		markdownCopyFailed:
-			'Halaman tidak dapat disalin. Silakan gunakan opsi “Lihat sebagai Markdown”.',
+		markdownCopyFailed: 'Halaman tidak dapat disalin. Gunakan opsi “Lihat sebagai Markdown”.',
 		licensedUnder: 'Dokumentasi berlisensi {licence}',
 	},
 	callouts: {
@@ -73,7 +72,7 @@ export const id: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			other: '{count} menit baca',
+			other: '{count}\u00a0menit baca',
 		},
 		resultCount: {
 			other: '{count} hasil',

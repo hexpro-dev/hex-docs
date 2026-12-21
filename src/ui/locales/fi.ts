@@ -20,7 +20,7 @@ export const fi: ShellStrings = {
 		noticeFallback: 'Tätä sivua ei ole vielä käännetty {language}.',
 		noticeReadEnglish: 'Lue sivu englanniksi',
 		searchOpen: 'Hae',
-		searchPlaceholder: 'Hae dokumentaatiosta',
+		searchPlaceholder: 'Haku dokumentaatiosta',
 		searchClose: 'Sulje haku',
 		searchNoResults: 'Haulla {query} ei löytynyt tuloksia.',
 		searchLoading: 'Ladataan hakuindeksiä',
@@ -71,8 +71,8 @@ export const fi: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			one: 'Lukuaika {count} min',
-			other: 'Lukuaika {count} min',
+			one: 'Lukuaika {count}\u00a0min',
+			other: 'Lukuaika {count}\u00a0min',
 		},
 		resultCount: {
 			one: '{count} tulos',
@@ -81,7 +81,7 @@ export const fi: ShellStrings = {
 	},
 	language: 'suomeksi',
 	date: {
-		pattern: '{day}. {month} {year}',
+		pattern: '{day}.\u00a0{month} {year}',
 		months: [
 			'tammikuuta',
 			'helmikuuta',

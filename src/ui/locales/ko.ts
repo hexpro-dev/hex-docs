@@ -4,7 +4,7 @@ import type { ShellStrings } from '../shell.js';
 export const ko: ShellStrings = {
 	locale: 'ko',
 	ui: {
-		skipToContent: '본문으로 건너뛰기',
+		skipToContent: '문서로 건너뛰기',
 		treeLabel: '문서',
 		tocLabel: '이 페이지의 내용',
 		breadcrumbLabel: '탐색 경로',
@@ -13,7 +13,7 @@ export const ko: ShellStrings = {
 		previous: '이전',
 		next: '다음',
 		editPage: '이 페이지 편집',
-		pageLoaded: '{title} 페이지를 불러왔습니다',
+		pageLoaded: '{title} 페이지를 불러왔습니다.',
 		versionPinned: '{version} 버전의 문서를 보고 있습니다.',
 		versionLatest: '최신 버전({version})으로 이동',
 		noticeStale:
@@ -54,7 +54,7 @@ export const ko: ShellStrings = {
 		openInClaude: 'Claude에서 열기',
 		askAboutPage: '{url} 페이지를 읽어 주세요. 이 내용에 대해 질문하려고 합니다.',
 		markdownCopied: '페이지를 Markdown으로 복사했습니다.',
-		markdownCopyFailed: '페이지를 복사하지 못했습니다. 대신 “Markdown으로 보기”를 사용하세요.',
+		markdownCopyFailed: '페이지를 복사하지 못했습니다. 대신 ‘Markdown으로 보기’를 사용하세요.',
 		licensedUnder: '문서 라이선스: {licence}',
 	},
 	callouts: {

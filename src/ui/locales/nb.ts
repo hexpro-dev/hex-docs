@@ -21,7 +21,7 @@ export const nb: ShellStrings = {
 		noticeReadEnglish: 'Les siden på engelsk',
 		searchOpen: 'Søk',
 		searchPlaceholder: 'Søk i dokumentasjonen',
-		searchClose: 'Lukk søket',
+		searchClose: 'Lukk søk',
 		searchNoResults: 'Ingen resultater for {query}.',
 		searchLoading: 'Laster inn søkeindeksen',
 		searchHint: 'Trykk på / for å søke',
@@ -71,8 +71,8 @@ export const nb: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			one: '{count} min lesetid',
-			other: '{count} min lesetid',
+			one: '{count}\u00a0min lesetid',
+			other: '{count}\u00a0min lesetid',
 		},
 		resultCount: {
 			one: '{count} resultat',
@@ -81,7 +81,7 @@ export const nb: ShellStrings = {
 	},
 	language: 'norsk',
 	date: {
-		pattern: '{day}. {month} {year}',
+		pattern: '{day}.\u00a0{month} {year}',
 		months: [
 			'januar',
 			'februar',

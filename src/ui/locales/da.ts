@@ -45,7 +45,7 @@ export const da: ShellStrings = {
 		notFoundTitle: 'Siden blev ikke fundet',
 		notFoundBody: 'Siden findes ikke i denne version af dokumentationen.',
 		unsupportedTitle: 'Siden kan ikke vises',
-		unsupportedBody: 'Den er udgivet i et nyere format, end dette website understøtter.',
+		unsupportedBody: 'Den er udgivet i et nyere format, end denne hjemmeside understøtter.',
 		byline: 'Af {name}',
 		lastUpdated: 'Sidst opdateret {date}',
 		pageMenu: 'Sidehandlinger',
@@ -65,15 +65,15 @@ export const da: ShellStrings = {
 		caution: 'Forsigtig',
 	},
 	status: {
-		yes: 'Understøttes',
+		yes: 'Understøttet',
 		partial: 'Delvist',
-		no: 'Understøttes ikke',
+		no: 'Ikke understøttet',
 		na: 'Ikke relevant',
 	},
 	plurals: {
 		readingTime: {
-			one: '{count} min. læsetid',
-			other: '{count} min. læsetid',
+			one: '{count}\u00a0min. læsetid',
+			other: '{count}\u00a0min. læsetid',
 		},
 		resultCount: {
 			one: '{count} resultat',
@@ -82,7 +82,7 @@ export const da: ShellStrings = {
 	},
 	language: 'dansk',
 	date: {
-		pattern: '{day}. {month} {year}',
+		pattern: '{day}.\u00a0{month} {year}',
 		months: [
 			'januar',
 			'februar',

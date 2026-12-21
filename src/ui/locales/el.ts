@@ -27,7 +27,7 @@ export const el: ShellStrings = {
 		searchLoading: 'Φόρτωση ευρετηρίου αναζήτησης',
 		searchHint: 'Πατήστε / για αναζήτηση',
 		searchOtherAudienceUser: 'Επίσης στον οδηγό χρήσης',
-		searchOtherAudienceDeveloper: 'Επίσης στην τεκμηρίωση για προγραμματιστές',
+		searchOtherAudienceDeveloper: 'Επίσης στην τεκμηρίωση ανάπτυξης εφαρμογών',
 		searchEnglishInstead: 'Αναζήτηση στην αγγλική τεκμηρίωση',
 		copyCode: 'Αντιγραφή',
 		moreShow: 'Εμφάνιση λεπτομερειών',
@@ -52,10 +52,10 @@ export const el: ShellStrings = {
 		viewMarkdown: 'Προβολή ως Markdown',
 		openInChatGpt: 'Άνοιγμα στο ChatGPT',
 		openInClaude: 'Άνοιγμα στο Claude',
-		askAboutPage: 'Διάβασε τη σελίδα {url} για να σου κάνω ερωτήσεις για το περιεχόμενό της.',
+		askAboutPage: 'Διαβάστε τη σελίδα {url} για να σας κάνω ερωτήσεις για το περιεχόμενό της.',
 		markdownCopied: 'Η σελίδα αντιγράφηκε ως Markdown.',
 		markdownCopyFailed:
-			'Δεν ήταν δυνατή η αντιγραφή της σελίδας. Χρησιμοποιήστε την επιλογή «Προβολή ως Markdown».',
+			'Η σελίδα δεν αντιγράφηκε. Χρησιμοποιήστε την επιλογή «Προβολή ως Markdown».',
 		licensedUnder: 'Η τεκμηρίωση διατίθεται με άδεια {licence}',
 	},
 	callouts: {
@@ -73,8 +73,8 @@ export const el: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			one: '{count} λεπ. ανάγνωσης',
-			other: '{count} λεπ. ανάγνωσης',
+			one: '{count}\u00a0λεπτό ανάγνωσης',
+			other: '{count}\u00a0λεπτά ανάγνωσης',
 		},
 		resultCount: {
 			one: '{count} αποτέλεσμα',
