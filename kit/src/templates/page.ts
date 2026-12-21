@@ -238,7 +238,7 @@ export function headingsOf(body: string): StubHeading[] {
 			depth: (heading[1] as string).length,
 			// Verbatim, trailing whitespace aside. An explicit `{#anchor}` at the end of a
 			// heading is part of the text and has to survive into the translation: it is what
-			// keeps one anchor addressing the same section in all seven languages, where
+			// keeps one anchor addressing the same section in every language, where
 			// slugified heading text gives each language its own.
 			text: (heading[2] as string).trimEnd(),
 		});

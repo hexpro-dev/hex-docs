@@ -18,6 +18,7 @@
 import type { ReactNode, Ref } from 'react';
 
 import type { Locale } from '../contracts/locales.js';
+import type { ShellStrings } from '../ui/shell.js';
 import type { DocsEventMap } from '../contracts/theme.js';
 import type { DocsAddress } from '../site/address.js';
 
@@ -67,8 +68,10 @@ export type DocsLinkComponent = (props: {
 export type EmitFn = <K extends keyof DocsEventMap>(name: K, detail: DocsEventMap[K]) => void;
 
 export interface RenderContext {
-	/** The reader's interface language. Every UI string is read in this one. */
+	/** The reader's interface language. */
 	locale: Locale;
+	/** Everything the shell says, in that language. */
+	shell: ShellStrings;
 	/** The language the payload is actually in, which is the fallback's whole point. */
 	contentLocale: Locale;
 	/** Base path, locale and version, for every internal link this page emits. */

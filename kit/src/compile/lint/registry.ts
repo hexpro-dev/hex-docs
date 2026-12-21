@@ -242,7 +242,7 @@ export const RULE_DEFINITIONS = {
 		defaultSeverity: 'error',
 		title: 'Keep the description inside the project description budget.',
 		consequence:
-			'The description is the meta description and the search result snippet. Over the budget it is cut mid sentence, and the cut lands in a different place in each of the seven languages.',
+			'The description is the meta description and the search result snippet. Over the budget it is cut mid sentence, and the cut lands in a different place in each language.',
 		examples: [
 			{
 				bad: 'A description that keeps going well past the point where a search engine stops printing it, and then keeps going again, and then adds one more clause for good measure so that nothing after the first line survives.',
@@ -368,7 +368,7 @@ export const RULE_DEFINITIONS = {
 		defaultSeverity: 'warning',
 		title: 'Translate every published page into every published locale.',
 		consequence:
-			'Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.',
+			'Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.',
 		examples: [
 			{
 				bad: 'content/en/guide/first-tag.md with no Japanese file.',
@@ -431,7 +431,7 @@ export const RULE_DEFINITIONS = {
 		defaultSeverity: 'warning',
 		title: 'Translate a glossary term exactly one way, and leave the untranslatable ones alone.',
 		consequence:
-			'Seven languages and one page written across several sessions is how the same object ends up with three words for it in one manual, and how a chip part number ends up translated and then unsearchable.',
+			'Several languages and one page written across several sessions is how the same object ends up with three words for it in one manual, and how a chip part number ends up translated and then unsearchable.',
 		examples: [
 			{
 				bad: 'NDEF rendered as a localised acronym.',
@@ -492,7 +492,7 @@ export const RULE_DEFINITIONS = {
 		defaultSeverity: 'error',
 		title: 'Do not use arrows, bullets or emoji as punctuation.',
 		consequence:
-			'A screen reader announces the character by name in every one of the seven languages, and a search for the word the character was standing in for matches nothing. A glyph that is really data is recognised as a status node before this rule runs, so what it sees is decoration.',
+			'A screen reader announces the character by name in every language, and a search for the word the character was standing in for matches nothing. A glyph that is really data is recognised as a status node before this rule runs, so what it sees is decoration.',
 		examples: [
 			{
 				bad: `On a successful connect the state is polling ${RIGHTWARDS_ARROW} connected.`,

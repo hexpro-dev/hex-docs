@@ -25,10 +25,11 @@ import {
 	REJECTED_ASSETS,
 	REJECTED_ROOT,
 	materialiseCorpus,
+	FIXTURE_LOCALES,
 } from '../../../fixtures/index.js';
 
 import type { TranslationState } from '../../../src/contracts/frontmatter.js';
-import { LOCALES, SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
+import { SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
 import { probeAsset } from '../../src/compile/assets.js';
 import { buildBundle, type BuildResult } from '../../src/compile/build.js';
 import { bundleManifestSchema } from '../../src/contracts/bundle.schema.js';
@@ -187,7 +188,7 @@ describe('translation state, derived from the declarations', () => {
 	});
 
 	test('coverage recounts to what the declarations say, for every locale', () => {
-		for (const locale of LOCALES) {
+		for (const locale of FIXTURE_LOCALES) {
 			const records = FIXTURE_PAGES.filter((page) => page.draft !== true)
 				.map((page) => page.locales[locale])
 				.filter((state): state is TranslationState => state !== undefined);
@@ -337,7 +338,7 @@ describe('the bundle the corpus produces', () => {
 	});
 
 	test('every locale has a search index, an llms.txt and a coverage row', () => {
-		for (const locale of LOCALES) {
+		for (const locale of FIXTURE_LOCALES) {
 			expect(result.manifest.search[locale]?.records).toBeGreaterThan(0);
 			expect(result.manifest.llms[locale]?.bytes).toBeGreaterThan(0);
 			expect(result.manifest.coverage[locale]).toBeDefined();

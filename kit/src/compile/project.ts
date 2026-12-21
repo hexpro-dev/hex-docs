@@ -19,7 +19,7 @@ import { join, relative, sep } from 'node:path';
 
 import type { Locale } from '../../../src/contracts/locales.js';
 import { SOURCE_LOCALE, matchLocale, sortLocales } from '../../../src/contracts/locales.js';
-import type { NavTree } from '../../../src/contracts/nav.js';
+import { isNavDoc, isNavGroup, type NavItem, type NavTree } from '../../../src/contracts/nav.js';
 import type { DenyList, DocsProjectConfig } from '../../../src/contracts/project.js';
 import {
 	DENY_LIST_RELATIVE,
@@ -383,6 +383,39 @@ export function redirectCollisions(
 	return found;
 }
 
+/**
+ * Every nav label that is missing one of the project's own languages, as one finding.
+ *
+ * The rule belongs to two files at once, which is why no schema states it: `nav.json`
+ * holds the labels and `docs.json` says which languages they have to cover. One finding
+ * naming every gap rather than one per gap, because adding a language to `i18n.locales`
+ * leaves every label short by it on the same day, and the person doing it wants the list.
+ */
+function labelGaps(nav: NavTree, locales: readonly Locale[]): RawFinding | undefined {
+	const gaps: string[] = [];
+	const walkItems = (items: readonly NavItem[]): void => {
+		for (const item of items) {
+			if (isNavDoc(item)) continue;
+			const missing = locales.filter((locale) => item.label[locale] === undefined);
+			const name = isNavGroup(item) ? `the group "${item.group}"` : `the link to ${item.link}`;
+			if (missing.length > 0) gaps.push(`${name} has no label in ${missing.join(', ')}`);
+			if (isNavGroup(item)) walkItems(item.items);
+		}
+	};
+	walkItems(nav.items);
+	if (gaps.length === 0) return undefined;
+	return raw(
+		'front-matter-invalid',
+		{ kind: 'file', file: 'nav.json' },
+		null,
+		`nav.json does not cover docs.json i18n.locales: ${gaps.join('; ')}.`,
+		{
+			remediation:
+				'Add the missing labels. A sidebar heading in English over pages in another language reads as a fault to every reader who sees it.',
+		},
+	);
+}
+
 export function loadProject(appRoot: string): LoadedProject {
 	// Split on '/' rather than written as two literals, so this is the same string the
 	// allowlist editor writes and there is no second spelling of the publishable root.
@@ -403,6 +436,8 @@ export function loadProject(appRoot: string): LoadedProject {
 		true,
 		findings,
 	) as NavTree;
+	const gaps = labelGaps(nav, config.i18n.locales);
+	if (gaps !== undefined) throw new ProjectError(gaps);
 
 	let denyList: DenyList | null = null;
 	try {

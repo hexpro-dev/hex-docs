@@ -578,7 +578,7 @@ function scaffoldSite(input: KindInput): CommandOutput {
 	// this kind used to be, and the case that still reaches here is a project id that is
 	// also a language code: its basePath starts with a locale segment, which is refused
 	// because the locale prefix is added per request and a basePath carrying one would have
-	// to exist seven times.
+	// to exist once per language.
 	const parsed = docsSiteConfigSchema.safeParse(JSON.parse(contents));
 	const problems = parsed.success
 		? versionTableProblems(parsed.data as DocsSiteConfig)

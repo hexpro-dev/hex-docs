@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, test } from 'vitest';
 
-import { CONSUMER_ROOT } from '../../fixtures/index.js';
-import { LOCALES, isLocale, type Locale } from '../../src/contracts/locales.js';
+import { CONSUMER_ROOT, FIXTURE_LOCALES } from '../../fixtures/index.js';
+import { isLocale, LOCALES, type Locale } from '../../src/contracts/locales.js';
 import type { BundleManifest } from '../../src/contracts/manifest.js';
 import type { CompiledPage } from '../../src/contracts/page.js';
 import type { DocsSiteConfig } from '../../src/contracts/site.js';
@@ -303,7 +303,7 @@ describe('every run of text is declared to be in a language it could be in', () 
 		);
 
 	const INTERFACE: Record<Locale, RegExp[]> = Object.fromEntries(
-		LOCALES.map((locale) => [
+		FIXTURE_LOCALES.map((locale) => [
 			locale,
 			[
 				...Object.values(UI_STRINGS[locale]),
@@ -333,7 +333,7 @@ describe('every run of text is declared to be in a language it could be in', () 
 		if (page.title === run || page.headings.some((heading) => heading.text === run)) {
 			found.add(page.locale);
 		}
-		for (const locale of LOCALES) {
+		for (const locale of FIXTURE_LOCALES) {
 			if (INTERFACE[locale].some((pattern) => pattern.test(run))) found.add(locale);
 		}
 		return found;
@@ -427,7 +427,9 @@ describe('every run of text is declared to be in a language it could be in', () 
 		{ manifest: MANIFEST, why: 'the corpus as it stands' },
 		{ manifest: ENGLISH_ONLY, why: 'an English-only bundle, which is what hexdocs init writes' },
 	].flatMap(({ manifest, why }) =>
-		LOCALES.flatMap((locale) => SITE.pages.map((slug) => ({ manifest, why, locale, slug }))),
+		FIXTURE_LOCALES.flatMap((locale) =>
+			SITE.pages.map((slug) => ({ manifest, why, locale, slug })),
+		),
 	);
 
 	let swept: Swept[] = [];
@@ -455,7 +457,7 @@ describe('every run of text is declared to be in a language it could be in', () 
 		// would be a second thing to maintain.
 		const placed = swept.reduce((total, entry) => total + entry.placed, 0);
 		expect(placed).toBeGreaterThan(800);
-		expect(swept.length).toBe(2 * LOCALES.length * SITE.pages.length);
+		expect(swept.length).toBe(2 * FIXTURE_LOCALES.length * SITE.pages.length);
 		expect(swept.flatMap((entry) => entry.unknown)).toEqual([]);
 	});
 
@@ -760,6 +762,29 @@ describe('the byline', () => {
 			ja: '作成：Hex Pro',
 			fr: 'Par Hex Pro',
 			'pt-BR': 'Por Hex Pro',
+			de: 'Von Hex Pro',
+			ko: '작성: Hex Pro',
+			'zh-Hant': '由 Hex Pro 編寫',
+			it: 'Di Hex Pro',
+			nl: 'Door Hex Pro',
+			pl: 'Autor: Hex Pro',
+			tr: 'Yazan: Hex Pro',
+			hi: 'लेखन: Hex Pro',
+			id: 'Oleh Hex Pro',
+			vi: 'Biên soạn: Hex Pro',
+			th: 'โดย Hex Pro',
+			bn: 'লেখা: Hex Pro',
+			ur: 'تحریر: Hex Pro',
+			ms: 'Oleh Hex Pro',
+			sv: 'Av Hex Pro',
+			nb: 'Av Hex Pro',
+			da: 'Af Hex Pro',
+			fi: 'Tekijä: Hex Pro',
+			he: 'מאת Hex Pro',
+			cs: 'Autor: Hex Pro',
+			ro: 'De Hex Pro',
+			el: 'Κείμενο: Hex Pro',
+			uk: 'Автор: Hex Pro',
 		};
 		for (const locale of LOCALES) {
 			const html = bar(await withByline(locale, 'guide/first-tag', HEX_PRO));

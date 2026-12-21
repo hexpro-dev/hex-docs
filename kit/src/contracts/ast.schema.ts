@@ -107,7 +107,7 @@ export const inlineCodeSchema = z.strictObject({
  * refused. An id derived from heading text is locale-dependent by construction, which
  * `ast.ts` says outright and which `aliases` exists to cope with, so an ASCII-only
  * anchor is not a stricter version of the same rule: it is a rule that cannot be
- * satisfied in four of the seven languages.
+ * satisfied in any language whose script has no Latin letters.
  *
  * The alternative considered and rejected was a positional fallback, `section-3` for any
  * heading whose text is not Latin. It produces ASCII ids and it makes every anchor below

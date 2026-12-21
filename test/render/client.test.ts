@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { INITIAL_SEARCH, type SearchState } from '../../src/site/search-state.js';
 import { activeHeading, aliasTarget } from '../../src/render/client.js';
 import { statusText } from '../../src/render/search.js';
-import { UI_STRINGS } from '../../src/ui/strings.js';
+import { shellStrings, UI_STRINGS } from '../../src/ui/strings.js';
 import { goldenPage } from '../support/golden.js';
 
 describe('which heading the reader is in', () => {
@@ -97,26 +97,26 @@ describe('what the search live region says', () => {
 	});
 
 	test('says nothing before anything is typed', () => {
-		expect(statusText(INITIAL_SEARCH, 'en')).toBe('');
-		expect(statusText(withQuery('   ', 0), 'en')).toBe('');
+		expect(statusText(INITIAL_SEARCH, shellStrings('en'))).toBe('');
+		expect(statusText(withQuery('   ', 0), shellStrings('en'))).toBe('');
 	});
 
 	test('announces the index is loading', () => {
-		expect(statusText({ ...INITIAL_SEARCH, status: 'loading' }, 'ja')).toBe(
+		expect(statusText({ ...INITIAL_SEARCH, status: 'loading' }, shellStrings('ja'))).toBe(
 			UI_STRINGS.ja.searchLoading,
 		);
 	});
 
 	test('names the query when nothing matched', () => {
-		expect(statusText(withQuery('ndef', 0), 'en')).toBe('No results for ndef.');
+		expect(statusText(withQuery('ndef', 0), shellStrings('en'))).toBe('No results for ndef.');
 	});
 
 	test('counts results in the form the language needs', () => {
-		// A `length === 1 ? a : b` in the component would be wrong in five of the seven
+		// A `length === 1 ? a : b` in the component would be wrong in most of these
 		// languages, and in Arabic it would be wrong in five of six ranges.
-		expect(statusText(withQuery('tag', 1), 'en')).toBe('1 result');
-		expect(statusText(withQuery('tag', 4), 'en')).toBe('4 results');
-		expect(statusText(withQuery('tag', 2), 'ar')).not.toContain('2');
-		expect(statusText(withQuery('tag', 1), 'ja')).toContain('1');
+		expect(statusText(withQuery('tag', 1), shellStrings('en'))).toBe('1 result');
+		expect(statusText(withQuery('tag', 4), shellStrings('en'))).toBe('4 results');
+		expect(statusText(withQuery('tag', 2), shellStrings('ar'))).not.toContain('2');
+		expect(statusText(withQuery('tag', 1), shellStrings('ja'))).toContain('1');
 	});
 });

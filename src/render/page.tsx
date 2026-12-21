@@ -19,8 +19,8 @@
  * The tree, the table of contents, the breadcrumb and the pager are all `nav`. Without
  * distinct accessible names a screen reader's landmark list reads "navigation, navigation,
  * navigation, navigation" alongside whatever the surrounding site already has. All four
- * names come from the string table, so they are translated rather than English on six
- * pages out of seven.
+ * names come from the reader's own strings, so they are translated rather than English on
+ * every page that is not.
  *
  * ## The table of contents comes from `page.headings`, and the anchors come from the body
  *
@@ -51,14 +51,7 @@ import { docsHref } from '../site/address.js';
 import { contentMark, interfaceMark, type LangMark } from '../site/direction.js';
 import { IDS, navGroupId } from '../site/ids.js';
 import type { DocsNavNode, DocsPageData } from '../site/route.js';
-import {
-	formatDocsDate,
-	languageName,
-	uiPlural,
-	uiString,
-	UI_STRINGS,
-	type UiKey,
-} from '../ui/strings.js';
+import { shellDate, shellPlural, shellText, type ShellStrings, type UiKey } from '../ui/shell.js';
 import {
 	closeOnLink,
 	escapeCloses,
@@ -104,7 +97,7 @@ export interface DocsPageProps extends DocsPageData {
 	/**
 	 * How a date is written, given the stored timestamp and the reader's language.
 	 *
-	 * The default is `formatDocsDate`, a hand-written table per language, and not
+	 * The default is `shellDate`, a hand-written pattern and month table per language, and not
 	 * `Intl.DateTimeFormat`, which answers from whatever ICU the runtime was built with, so a
 	 * server on one Node and a browser on another can produce different text for the same date:
 	 * a hydration mismatch on a string the reader sees. A consumer that already has a date
@@ -120,11 +113,9 @@ export interface DocsPageProps extends DocsPageData {
 	byline?: DocsByline;
 }
 
-const localDate = (iso: string, locale: Locale): string => formatDocsDate(locale, iso);
-
 export function DocsPage(props: DocsPageProps): ReactElement {
 	const Link = props.Link ?? PlainLink;
-	const formatDate = props.formatDate ?? localDate;
+	const formatDate = props.formatDate ?? ((iso: string): string => shellDate(props.shell, iso));
 	const root = useRef<HTMLDivElement | null>(null);
 	const article = useRef<HTMLElement | null>(null);
 	const live = useRef<HTMLParagraphElement | null>(null);
@@ -150,13 +141,14 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 	const context = useMemo(
 		() => ({
 			locale: props.locale,
+			shell: props.shell,
 			contentLocale: page.locale,
 			address: props.address,
 			bundleBase: props.bundleBase,
 			Link,
 			emit,
 		}),
-		[props.locale, page.locale, props.address, props.bundleBase, Link, emit],
+		[props.locale, props.shell, page.locale, props.address, props.bundleBase, Link, emit],
 	);
 
 	const active = useHeadingSpy(page.headings, emit, reduced);
@@ -174,7 +166,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 	useNavigationAnnounce(
 		page.slug,
 		page.title,
-		uiString(props.locale, 'pageLoaded', { title: page.title }),
+		shellText(props.shell, 'pageLoaded', { title: page.title }),
 		emit,
 		article,
 		live,
@@ -193,7 +185,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 			dir={directionOf(props.locale)}
 		>
 			<a className="hx-skip" href={`#${IDS.content}`}>
-				{uiString(props.locale, 'skipToContent')}
+				{shellText(props.shell, 'skipToContent')}
 			</a>
 			{props.chrome?.backdrop}
 			{props.chrome?.header}
@@ -207,6 +199,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 					{props.chrome?.treeTop}
 					<DocsSearch
 						locale={props.locale}
+						shell={props.shell}
 						searchLocale={props.searchLocale}
 						address={props.address}
 						bundleBase={props.bundleBase}
@@ -231,7 +224,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 						onToggle={revealCurrent}
 						suppressHydrationWarning
 					>
-						<summary className="hx-tree-summary">{uiString(props.locale, 'pages')}</summary>
+						<summary className="hx-tree-summary">{shellText(props.shell, 'pages')}</summary>
 					</details>
 					<NavList nodes={props.nav} locale={props.locale} Link={Link} />
 					{props.chrome?.treeBottom}
@@ -266,7 +259,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 						<nav
 							id={IDS.breadcrumb}
 							className="hx-breadcrumb"
-							aria-label={uiString(props.locale, 'breadcrumbLabel')}
+							aria-label={shellText(props.shell, 'breadcrumbLabel')}
 							{...chrome}
 						>
 							<ol>
@@ -282,7 +275,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 					)}
 
 					<VersionBanner
-						locale={props.locale}
+						shell={props.shell}
 						version={props.version}
 						address={props.address}
 						slug={page.slug}
@@ -291,6 +284,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 					/>
 					<TranslationNotice
 						locale={props.locale}
+						shell={props.shell}
 						sourceLocale={props.sourceLocale}
 						notice={props.notice}
 						address={props.address}
@@ -314,7 +308,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 							{props.byline === undefined || props.byline.name.trim() === '' ? null : (
 								<span className="hx-byline">
 									{withNode(
-										props.locale,
+										props.shell,
 										'byline',
 										'name',
 										// The name is the host's and its direction is its own. `bdi` isolates it and
@@ -336,10 +330,10 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 									)}
 								</span>
 							)}
-							<span>{uiPlural(props.locale, 'readingTime', page.reading.minutes)}</span>
+							<span>{shellPlural(props.shell, 'readingTime', page.reading.minutes)}</span>
 							<span className="hx-updated">
 								{withNode(
-									props.locale,
+									props.shell,
 									'lastUpdated',
 									'date',
 									<time dateTime={props.updatedAt.slice(0, 10)}>
@@ -349,13 +343,13 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 							</span>
 							{props.editUrl === undefined ? null : (
 								<a className="hx-edit" href={props.editUrl}>
-									{uiString(props.locale, 'editPage')}
+									{shellText(props.shell, 'editPage')}
 								</a>
 							)}
 						</p>
 						<PageMenu
 							disclosure={pageMenu}
-							locale={props.locale}
+							shell={props.shell}
 							rawHref={props.rawHref}
 							rawUrl={props.rawUrl}
 							emit={emit}
@@ -396,12 +390,12 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 						<nav
 							id={IDS.pager}
 							className="hx-pager"
-							aria-label={uiString(props.locale, 'pagerLabel')}
+							aria-label={shellText(props.shell, 'pagerLabel')}
 							{...chrome}
 						>
 							{props.previous === undefined ? null : (
 								<Link to={props.previous.href} className="hx-prev">
-									<span className="hx-pager-kind">{uiString(props.locale, 'previous')}</span>
+									<span className="hx-pager-kind">{shellText(props.shell, 'previous')}</span>
 									<span
 										className="hx-pager-title"
 										{...contentMark(props.locale, props.previous.labelLocale)}
@@ -412,7 +406,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 							)}
 							{props.next === undefined ? null : (
 								<Link to={props.next.href} className="hx-next">
-									<span className="hx-pager-kind">{uiString(props.locale, 'next')}</span>
+									<span className="hx-pager-kind">{shellText(props.shell, 'next')}</span>
 									<span
 										className="hx-pager-title"
 										{...contentMark(props.locale, props.next.labelLocale)}
@@ -426,7 +420,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 					{props.licence === undefined ? null : (
 						<p className="hx-licence" {...chrome}>
 							{withNode(
-								props.locale,
+								props.shell,
 								'licensedUnder',
 								'licence',
 								<a href={props.licence.url} rel="license">
@@ -446,7 +440,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 					{page.toc && page.headings.length > 0 ? (
 						<nav id={IDS.toc} className="hx-toc" aria-labelledby={IDS.tocHeading}>
 							<p id={IDS.tocHeading} className="hx-toc-heading">
-								{uiString(props.locale, 'tocLabel')}
+								{shellText(props.shell, 'tocLabel')}
 							</p>
 							{/*
 							 * The desktop heading above is the landmark's name, and one of the two
@@ -471,7 +465,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 								<summary className="hx-toc-summary">
 									<span className="hx-toc-where">
 										<span className="hx-toc-summary-label">
-											{uiString(props.locale, 'tocLabel')}
+											{shellText(props.shell, 'tocLabel')}
 										</span>
 										<span className="hx-toc-here" {...body}>
 											{activeText}
@@ -506,7 +500,7 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 						href={`#${IDS.tree}`}
 						onClick={openTree(treeDisclosure, tocDisclosure)}
 					>
-						{uiString(props.locale, 'pages')}
+						{shellText(props.shell, 'pages')}
 					</a>
 				</div>
 			</div>
@@ -605,14 +599,14 @@ function NavList({
 }
 
 function VersionBanner({
-	locale,
+	shell,
 	version,
 	address,
 	slug,
 	Link,
 	mark,
 }: {
-	locale: Locale;
+	shell: ShellStrings;
 	version: DocsPageData['version'];
 	address: DocsPageData['address'];
 	slug: string;
@@ -627,14 +621,15 @@ function VersionBanner({
 	const latest = docsHref({ ...address, version: undefined, slug });
 	return (
 		<aside className="hx-banner" data-banner="version" {...mark}>
-			<p>{uiString(locale, 'versionPinned', { version: version.label })}</p>
-			<Link to={latest}>{uiString(locale, 'versionLatest', { version: version.latest })}</Link>
+			<p>{shellText(shell, 'versionPinned', { version: version.label })}</p>
+			<Link to={latest}>{shellText(shell, 'versionLatest', { version: version.latest })}</Link>
 		</aside>
 	);
 }
 
 function TranslationNotice({
 	locale,
+	shell,
 	sourceLocale,
 	notice,
 	address,
@@ -644,6 +639,7 @@ function TranslationNotice({
 	mark,
 }: {
 	locale: Locale;
+	shell: ShellStrings;
 	sourceLocale: Locale;
 	notice: DocsTranslationNotice;
 	address: DocsPageData['address'];
@@ -676,12 +672,12 @@ function TranslationNotice({
 		<aside className="hx-banner" data-banner={notice.state} {...mark}>
 			<p>
 				{notice.state === 'stale'
-					? uiString(locale, 'noticeStale', { date: formatDate(notice.sourceUpdated, locale) })
-					: uiString(locale, 'noticeFallback', {
-							language: languageName(locale, notice.requested),
+					? shellText(shell, 'noticeStale', { date: formatDate(notice.sourceUpdated, locale) })
+					: shellText(shell, 'noticeFallback', {
+							language: shell.language,
 						})}
 			</p>
-			<Link to={sourceHref}>{uiString(locale, 'noticeReadEnglish')}</Link>
+			<Link to={sourceHref}>{shellText(shell, 'noticeReadEnglish')}</Link>
 		</aside>
 	);
 }
@@ -691,8 +687,8 @@ function TranslationNotice({
  * a link. The template decides where the element goes, because word order is the translator's,
  * and "Last updated {date}" may put the date first in another language.
  */
-function withNode(locale: Locale, key: UiKey, token: string, node: ReactElement): ReactNode[] {
-	const [before, after] = UI_STRINGS[locale][key].split(`{${token}}`) as [string, string];
+function withNode(shell: ShellStrings, key: UiKey, token: string, node: ReactElement): ReactNode[] {
+	const [before, after] = shell.ui[key].split(`{${token}}`) as [string, string];
 	return [before, <span key="node">{node}</span>, after].filter((part) => part !== '');
 }
 
@@ -717,7 +713,7 @@ function withNode(locale: Locale, key: UiKey, token: string, node: ReactElement)
  */
 function PageMenu({
 	disclosure,
-	locale,
+	shell,
 	rawHref,
 	rawUrl,
 	emit,
@@ -725,7 +721,7 @@ function PageMenu({
 	mark,
 }: {
 	disclosure: RefObject<HTMLDetailsElement | null>;
-	locale: Locale;
+	shell: ShellStrings;
 	rawHref: string;
 	rawUrl: string | undefined;
 	emit: ReturnType<typeof useDocsEvents>;
@@ -760,16 +756,16 @@ function PageMenu({
 		written.then(
 			() => {
 				setCopied(true);
-				announce(uiString(locale, 'markdownCopied'));
+				announce(shellText(shell, 'markdownCopied'));
 				emit('hexdocs:copy', { kind: 'markdown' });
 				setTimeout(() => setCopied(false), 2000);
 			},
-			() => announce(uiString(locale, 'markdownCopyFailed')),
+			() => announce(shellText(shell, 'markdownCopyFailed')),
 		);
 	};
 
 	const prompt =
-		rawUrl === undefined ? undefined : uiString(locale, 'askAboutPage', { url: rawUrl });
+		rawUrl === undefined ? undefined : shellText(shell, 'askAboutPage', { url: rawUrl });
 	const assistants: [UiKey, string][] =
 		prompt === undefined
 			? []
@@ -786,25 +782,25 @@ function PageMenu({
 			suppressHydrationWarning
 		>
 			<summary className="hx-page-menu-summary">
-				<span {...mark}>{uiString(locale, 'pageMenu')}</span>
+				<span {...mark}>{shellText(shell, 'pageMenu')}</span>
 			</summary>
 			<ul className="hx-page-menu-list">
 				<li>
 					<button type="button" className="hx-page-menu-item" disabled={!hydrated} onClick={copy}>
-						<span {...mark}>{uiString(locale, copied ? 'copied' : 'copyMarkdown')}</span>
+						<span {...mark}>{shellText(shell, copied ? 'copied' : 'copyMarkdown')}</span>
 					</button>
 				</li>
 				<li>
 					<a className="hx-page-menu-item" href={rawHref} type="text/markdown">
-						<span {...mark}>{uiString(locale, 'viewMarkdown')}</span>
+						<span {...mark}>{shellText(shell, 'viewMarkdown')}</span>
 					</a>
 				</li>
 				{assistants.map(([key, href]) => (
 					<li key={key}>
 						<a className="hx-page-menu-item" href={href} target="_blank" rel="noopener noreferrer">
-							<span {...mark}>{uiString(locale, key)}</span>
+							<span {...mark}>{shellText(shell, key)}</span>
 							<span className="hx-sr" {...mark}>
-								{uiString(locale, 'externalLink')}
+								{shellText(shell, 'externalLink')}
 							</span>
 						</a>
 					</li>

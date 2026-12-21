@@ -220,7 +220,7 @@ describe('the manifest', () => {
 		]);
 	});
 
-	test('an English-only bundle needs no padding for the other six languages', () => {
+	test('an English-only bundle needs no padding for the languages it does not have', () => {
 		expect(bundleManifestSchema.safeParse(MANIFEST).success).toBe(true);
 	});
 });

@@ -33,7 +33,7 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from '
 
 import type { More as MoreNode } from '../contracts/ast.js';
 import { interfaceLang } from '../site/direction.js';
-import { uiString } from '../ui/strings.js';
+import { shellText } from '../ui/shell.js';
 import { useHydrated, usePreview } from './client.js';
 import type { RenderContext } from './context.js';
 
@@ -85,7 +85,7 @@ export function More(props: MoreProps): ReactElement {
 				ref={mark}
 				type="button"
 				className="hx-more-mark"
-				aria-label={uiString(context.locale, 'moreShow')}
+				aria-label={shellText(context.shell, 'moreShow')}
 				{...interfaceLang(context.locale, context.contentLocale)}
 				disabled={!hydrated}
 				onClick={() => {

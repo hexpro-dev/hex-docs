@@ -8,6 +8,7 @@ import type { Locale } from '../../src/contracts/locales.js';
 import type { CompiledPage } from '../../src/contracts/page.js';
 import { NO_EMIT } from '../../src/render/context.js';
 import { PlainLink, renderBlocks } from '../../src/render/nodes.js';
+import { shellStrings } from '../../src/ui/strings.js';
 import { GOLDEN_ROOT, REPO_ROOT, goldenPage } from '../support/golden.js';
 import { formatMarkup } from '../support/render.js';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -138,6 +139,7 @@ function renderBody(page: CompiledPage, locale: Locale): string {
 			<>
 				{renderBlocks(page.body, {
 					locale,
+					shell: shellStrings(locale),
 					contentLocale: page.locale,
 					address: { basePath: '/fixture-app/docs', locale },
 					bundleBase: '/_docs/fixture-app/1.1.0',

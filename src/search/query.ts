@@ -18,7 +18,7 @@ import {
 	SEARCH_FIELDS,
 	SEARCH_INDEX_KIND,
 	SEARCH_INDEX_VERSION,
-	TOKENISER_VERSION,
+	READABLE_TOKENISER_VERSIONS,
 	type AudienceMask,
 	type SearchDoc,
 	type SearchField,
@@ -45,7 +45,9 @@ export interface SearchHit {
 interface HeaderExpectation {
 	field: string;
 	found: unknown;
+	/** The one value this runtime reads, or every value it reads. */
 	expected: unknown;
+	oneOf?: readonly unknown[];
 }
 
 function headerExpectations(index: SearchIndex): HeaderExpectation[] {
@@ -53,7 +55,12 @@ function headerExpectations(index: SearchIndex): HeaderExpectation[] {
 		{ field: 'kind', found: index.kind, expected: SEARCH_INDEX_KIND },
 		{ field: 'v', found: index.v, expected: SEARCH_INDEX_VERSION },
 		{ field: 'ast', found: index.ast, expected: AST_VERSION },
-		{ field: 'tokeniser', found: index.tokeniser, expected: TOKENISER_VERSION },
+		{
+			field: 'tokeniser',
+			found: index.tokeniser,
+			expected: READABLE_TOKENISER_VERSIONS.at(-1),
+			oneOf: READABLE_TOKENISER_VERSIONS,
+		},
 		{ field: 'norm', found: index.norm, expected: INDEX_NORMALISATION },
 		{ field: 'match', found: index.match, expected: SUPPORTED_MATCH_MODE },
 		// The seventh, and it was the one missing. `stem` says how terms were produced, and
@@ -85,8 +92,8 @@ function headerExpectations(index: SearchIndex): HeaderExpectation[] {
 export function assertIndexCompatible(index: SearchIndex): void {
 	const mismatched: string[] = [];
 
-	for (const { field, found, expected } of headerExpectations(index)) {
-		if (found !== expected) {
+	for (const { field, found, expected, oneOf } of headerExpectations(index)) {
+		if (oneOf === undefined ? found !== expected : !oneOf.includes(found)) {
 			mismatched.push(`${field} is ${JSON.stringify(found)}, expected ${JSON.stringify(expected)}`);
 		}
 	}

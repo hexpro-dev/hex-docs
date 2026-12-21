@@ -26,6 +26,7 @@ import {
 	CONSUMER_ROOT,
 	FIXTURE_ASSETS,
 	FIXTURE_HISTORY,
+	FIXTURE_LOCALES,
 	FIXTURE_PAGES,
 	FIXTURE_PROJECT,
 	FIXTURE_SNIPPETS,
@@ -175,7 +176,7 @@ describe('slugs and locales', () => {
 				.filter((path) => /^docs\/site\/(content|snippets)\//.test(path))
 				.map((path) => path.split('/')[3] as string),
 		);
-		expect([...directories].sort()).toEqual([...LOCALES].sort());
+		expect([...directories].sort()).toEqual([...FIXTURE_LOCALES].sort());
 		for (const directory of directories) {
 			const match = matchLocale(directory);
 			expect(match.ok && match.canonical, directory).toBe(true);
@@ -191,7 +192,9 @@ describe('slugs and locales', () => {
 	test('the project config lists its locales in canonical order', () => {
 		const config = JSON.parse(site('docs.json')) as { i18n: { locales: Locale[] } };
 		expect(config.i18n.locales).toEqual(sortLocales(config.i18n.locales));
-		expect(config.i18n.locales).toEqual([...LOCALES]);
+		// The seven the estate shipped first, which every bundle published so far was built from.
+		expect(config.i18n.locales).toEqual(['en', 'zh', 'ar', 'es', 'ja', 'fr', 'pt-BR']);
+		expect(config.i18n.locales).toEqual([...FIXTURE_LOCALES]);
 	});
 });
 
@@ -555,7 +558,7 @@ describe('a translation matches the shape of its source', () => {
 	test('there is something to compare, in every locale', () => {
 		// A pair list that quietly emptied would make every assertion below vacuous.
 		expect(pairs.length).toBeGreaterThan(25);
-		expect(new Set(pairs.map(([, locale]) => locale)).size).toBe(LOCALES.length - 1);
+		expect(new Set(pairs.map(([, locale]) => locale)).size).toBe(FIXTURE_LOCALES.length - 1);
 	});
 
 	test.each(pairs)('%s in %s has the same heading structure as its source', (key, locale) => {
@@ -796,7 +799,19 @@ describe('the tokeniser inputs', () => {
 		const decomposing = new Set(
 			TOKENISER_INPUTS.filter((input) => input.decomposes).map((input) => input.locale),
 		);
-		for (const locale of ['fr', 'es', 'pt-BR', 'ja', 'ar'] as const) {
+		for (const locale of [
+			'fr',
+			'es',
+			'pt-BR',
+			'ja',
+			'ar',
+			'ko',
+			'vi',
+			'bn',
+			'ur',
+			'el',
+			'uk',
+		] as const) {
 			expect(decomposing.has(locale), locale).toBe(true);
 		}
 	});

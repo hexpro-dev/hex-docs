@@ -129,7 +129,7 @@ export const FOLDING_CASES: readonly FoldingCase[] = [
  * "the NFD form of every tokeniser input", and the naive way to test that is a
  * tautology: `s.normalize('NFD').normalize('NFKC') === s.normalize('NFKC')` holds for
  * every string in existence, so it measures Node's `normalize` and says nothing at all
- * about these seven rows.
+ * about these rows.
  *
  * `decomposes` is what makes them mean something. It records whether the NFD form of
  * this row actually differs from the composed one, it is measured by the suite rather
@@ -186,6 +186,144 @@ export const TOKENISER_INPUTS: readonly TokeniserInput[] = [
 		text: 'قرّب البطاقة من أعلى الهاتف لقراءتها',
 		decomposes: true,
 		why: 'Arabic with a shadda, which is a combining mark, and an alef with hamza, which the folding has to reach. Right to left, so a reviewer cannot check it by eye either.',
+	},
+	{
+		locale: 'de',
+		text: 'Halten Sie das Etikett zum Lesen an die Rückseite des Geräts',
+		decomposes: true,
+		why: 'Umlauts, and nouns long enough that a reader types the front of one.',
+	},
+	{
+		locale: 'ko',
+		text: '태그를 휴대폰 위쪽에 가까이 대세요',
+		decomposes: true,
+		why: 'Korean, spaced like Latin and with its particles joined to the noun, so the word a reader types is the front of the word on the page. Hangul decomposes into jamo.',
+	},
+	{
+		locale: 'zh-Hant',
+		text: '將標籤靠近手機頂部即可讀取',
+		decomposes: false,
+		why: 'Traditional characters for the Chinese sentence above. No bigram of the two is shared where the characters differ.',
+	},
+	{
+		locale: 'it',
+		text: 'Avvicina il tag alla parte superiore del telefono perché sia letto',
+		decomposes: true,
+		why: 'An accented final vowel, which a decomposed file would cut from its word.',
+	},
+	{
+		locale: 'nl',
+		text: 'Houd de tag tegen de bovenkant van je telefoon',
+		decomposes: false,
+		why: 'Plain Latin, no diacritics.',
+	},
+	{
+		locale: 'pl',
+		text: 'Zbliż etykietę do górnej krawędzi telefonu',
+		decomposes: true,
+		why: 'Polish carries marks that decompose (ż, ę, ó) beside one that does not (ł).',
+	},
+	{
+		locale: 'tr',
+		text: 'İsterseniz etiketi telefonun üst kısmına yaklaştırın',
+		decomposes: true,
+		why: 'Turkish opens on a dotted capital I and carries a dotless one, the two letters no other language here has.',
+	},
+	{
+		locale: 'hi',
+		text: 'टैग को फ़ोन के ऊपरी हिस्से के पास रखें',
+		decomposes: false,
+		why: 'Hindi writes its vowels as combining marks, so a tokeniser that ended a word at a mark would cut every one of these.',
+	},
+	{
+		locale: 'id',
+		text: 'Dekatkan tag ke bagian atas ponsel',
+		decomposes: false,
+		why: 'Plain Latin, no diacritics.',
+	},
+	{
+		locale: 'vi',
+		text: 'Đưa thẻ lại gần phần trên của điện thoại',
+		decomposes: true,
+		why: 'Vietnamese stacks two marks on one vowel, the deepest decomposition of any Latin row.',
+	},
+	{
+		locale: 'th',
+		text: 'ถือแท็กไว้ใกล้ส่วนบนของโทรศัพท์',
+		decomposes: false,
+		why: 'Thai with no spaces, and with vowels and tone marks above and below the letters.',
+	},
+	{
+		locale: 'bn',
+		text: 'ট্যাগটি ফোনের উপরের অংশের কাছে ধরে রাখুন',
+		decomposes: true,
+		why: 'Bengali vowel signs, one of which is a single code point that decomposes into two.',
+	},
+	{
+		locale: 'ur',
+		text: 'ٹیگ کو فون کے اوپری حصے کے قریب لائیں',
+		decomposes: true,
+		why: 'Urdu with its own yeh, kaf and heh, which a keyboard set to Arabic types as other code points.',
+	},
+	{
+		locale: 'ms',
+		text: 'Dekatkan tag pada bahagian atas telefon',
+		decomposes: false,
+		why: 'Plain Latin, no diacritics.',
+	},
+	{
+		locale: 'sv',
+		text: 'Håll taggen nära telefonens överkant',
+		decomposes: true,
+		why: 'The ring and the diaeresis both decompose.',
+	},
+	{
+		locale: 'nb',
+		text: 'Hold taggen inntil øverste del av telefonen på baksiden',
+		decomposes: true,
+		why: 'An ø that does not decompose beside an å that does.',
+	},
+	{
+		locale: 'da',
+		text: 'Hold tagget op mod den øverste del af telefonen på bagsiden',
+		decomposes: true,
+		why: 'The same pair of letters as the Norwegian row.',
+	},
+	{
+		locale: 'fi',
+		text: 'Pidä tunnistetta lähellä puhelimen yläreunaa',
+		decomposes: true,
+		why: 'A language of long inflected words, found by their front.',
+	},
+	{
+		locale: 'he',
+		text: 'יש להצמיד את התג לחלק העליון של הטלפון',
+		decomposes: false,
+		why: 'Hebrew without vowel points, as ordinary text is written.',
+	},
+	{
+		locale: 'cs',
+		text: 'Přiložte štítek k horní hraně telefonu',
+		decomposes: true,
+		why: 'Carons and acutes, all of which decompose.',
+	},
+	{
+		locale: 'ro',
+		text: 'Apropiați eticheta de partea de sus a telefonului',
+		decomposes: true,
+		why: 'The comma below a t, which is a letter of its own and not the cedilla.',
+	},
+	{
+		locale: 'el',
+		text: 'Πλησιάστε την ετικέτα στο πάνω μέρος του τηλεφώνου',
+		decomposes: true,
+		why: 'Greek with its accents, which readers leave out when they type a search.',
+	},
+	{
+		locale: 'uk',
+		text: 'Піднесіть її мітку до верхньої частини телефону',
+		decomposes: true,
+		why: 'Cyrillic, with a letter that decomposes into a base and a diaeresis.',
 	},
 ];
 

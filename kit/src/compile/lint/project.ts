@@ -515,10 +515,10 @@ function glossaryFinding(
 	if (!mentions(sourceText, entry.term)) return null;
 
 	if (entry.kind === 'do-not-translate') {
-		// Substring containment in the translation, word boundaries in the source. Chinese
-		// and Japanese have no spaces, so "NDEF" in a translated page is routinely written
+		// Substring containment in the translation, word boundaries in the source. Chinese,
+		// Japanese and Thai have no spaces, so "NDEF" in a translated page is routinely written
 		// against a Han character on both sides, and a word-boundary test reports every
-		// correctly translated page in two of the seven languages as having dropped the term.
+		// correctly translated page in every unspaced language as having dropped the term.
 		if (containsFold(text, entry.term)) return null;
 		return raw(
 			'glossary-term-translated',
@@ -534,7 +534,9 @@ function glossaryFinding(
 		);
 	}
 
-	const expected = entry.translations[locale];
+	// The schema refuses a `translate` entry that misses one of `i18n.locales`, and a page
+	// outside those locales never reaches here.
+	const expected = entry.translations[locale] as string;
 	if (text.includes(expected)) return null;
 	return raw(
 		'glossary-term-translated',

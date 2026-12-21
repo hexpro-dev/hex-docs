@@ -955,7 +955,7 @@ ${positionedRules()}
 /*
  * A status mark is a shape, a colour and a name. The glyphs an author would reach for are
  * banned from anything this package emits, and no glyph that survives the ban is covered
- * by every font the seven languages fall back to, so the shape is drawn here.
+ * by every font these languages fall back to, so the shape is drawn here.
  */
 .hx-root .hx-status {
 	display: inline-block;
@@ -1674,7 +1674,7 @@ const PHONE = `/*
 	}
 
 	/*
-	 * A box clipped to a chevron, painted with a token rather than a glyph some font in seven
+	 * A box clipped to a chevron, painted with a token rather than a glyph some font in these
 	 * languages has to cover. It points where the panel appears: down for the tree, up for
 	 * the outline, and the other way while each is open.
 	 */
@@ -1999,7 +1999,8 @@ const MORE = `/*
 	line-height: 1;
 }
 
-.hx-root .hx-more-mark:lang(ar)::before {
+.hx-root .hx-more-mark:lang(ar)::before,
+.hx-root .hx-more-mark:lang(ur)::before {
 	content: '\\61F';
 }
 
@@ -2113,15 +2114,51 @@ function fallbackOf(name: string): string {
  * text beside a figure stands, so the estimate cannot keep a line height the page no longer
  * draws. Latin is the body's own type, the \`leading\` and \`font-size\` tokens, and has no rule
  * of its own.
+ *
+ * Korean is set with Chinese and Japanese because its syllables fill the same square. Hindi,
+ * Bengali and Thai stack marks above and below the letter, so they need the open leading for
+ * a different reason. Hebrew, Greek and Cyrillic sit on the body's leading and are listed
+ * apart only because their letters come from the system stack, like every script below Latin,
+ * and need \`font-synthesis-weight\` for it.
  */
 export const SCRIPT_TYPE = {
 	latin: {
-		locales: ['en', 'es', 'fr', 'pt-BR'],
+		locales: [
+			'en',
+			'es',
+			'fr',
+			'pt-BR',
+			'de',
+			'it',
+			'nl',
+			'pl',
+			'tr',
+			'id',
+			'vi',
+			'ms',
+			'sv',
+			'nb',
+			'da',
+			'fi',
+			'cs',
+			'ro',
+		],
 		lineHeight: fallbackOf('leading'),
 		fontSize: fallbackOf('font-size'),
 	},
-	cjk: { locales: ['ja', 'zh'], lineHeight: '1.9', fontSize: fallbackOf('font-size') },
-	arabic: { locales: ['ar'], lineHeight: '2', fontSize: '1.0625rem' },
+	cjk: {
+		locales: ['ja', 'zh', 'zh-Hant', 'ko'],
+		lineHeight: '1.9',
+		fontSize: fallbackOf('font-size'),
+	},
+	arabic: { locales: ['ar', 'ur'], lineHeight: '2', fontSize: '1.0625rem' },
+	indic: { locales: ['hi', 'bn'], lineHeight: '1.9', fontSize: fallbackOf('font-size') },
+	thai: { locales: ['th'], lineHeight: '1.9', fontSize: fallbackOf('font-size') },
+	system: {
+		locales: ['he', 'el', 'uk'],
+		lineHeight: fallbackOf('leading'),
+		fontSize: fallbackOf('font-size'),
+	},
 } as const satisfies Record<
 	string,
 	{ locales: readonly Locale[]; lineHeight: string; fontSize: string }
@@ -2141,8 +2178,8 @@ function scriptRule(script: Exclude<Script, 'latin'>): string {
 const SCRIPTS = `/*
  * Script-dependent typography.
  *
- * The self-hosted faces both consumers ship cover latin and latin-ext, so CJK and Arabic
- * body text falls to the system stack, whose metrics differ. Leading has to change with
+ * The self-hosted faces both consumers ship cover latin and latin-ext, so text in any
+ * other script falls to the system stack, whose metrics differ. Leading has to change with
  * it or the lines crowd.
  *
  * \`font-synthesis-weight\` is the one that is a real bug rather than a preference. Both
@@ -2150,9 +2187,7 @@ const SCRIPTS = `/*
  * covers 400 to 700 and wrong for a system CJK face with no bold cut: a Japanese h3 then
  * renders at body weight and the heading hierarchy disappears.
  */
-${scriptRule('cjk')}
-
-${scriptRule('arabic')}`;
+${(['cjk', 'arabic', 'indic', 'thai', 'system'] as const).map(scriptRule).join('\n\n')}`;
 
 const MOTION = `/*
  * The motion gate is the media query and only the media query. It needs no JavaScript and

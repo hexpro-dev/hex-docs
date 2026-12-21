@@ -13,10 +13,17 @@ import {
 } from '../../src/contracts/locales.js';
 
 describe('the locale set', () => {
-	test('is exactly the seven the estate ships, in the order @hex-pro/i18n declares them', () => {
-		expect([...LOCALES]).toEqual(['en', 'zh', 'ar', 'es', 'ja', 'fr', 'pt-BR']);
+	test('is the thirty the estate can publish, the original seven first', () => {
+		// The order is load bearing: a manifest lists its languages in it, so moving one would
+		// change the bytes of every bundle that carries it.
+		expect([...LOCALES]).toEqual([
+			...['en', 'zh', 'ar', 'es', 'ja', 'fr', 'pt-BR'],
+			...['de', 'ko', 'zh-Hant', 'it', 'nl', 'pl', 'tr', 'hi', 'id', 'vi', 'th', 'bn', 'ur', 'ms'],
+			...['sv', 'nb', 'da', 'fi', 'he', 'cs', 'ro', 'el', 'uk'],
+		]);
+		expect(new Set(LOCALES).size).toBe(30);
 		expect(SOURCE_LOCALE).toBe('en');
-		expect([...RTL_LOCALES]).toEqual(['ar']);
+		expect([...RTL_LOCALES]).toEqual(['ar', 'ur', 'he']);
 	});
 
 	test('every member round-trips through matchLocale as already canonical', () => {
@@ -30,10 +37,16 @@ describe('the locale set', () => {
 		}
 	});
 
-	test('directionOf is rtl for Arabic and ltr for everything else', () => {
-		expect(directionOf('ar')).toBe('rtl');
-		for (const locale of LOCALES.filter((l) => l !== 'ar')) {
-			expect(directionOf(locale)).toBe('ltr');
+	test('directionOf is rtl for Arabic, Urdu and Hebrew and ltr for everything else', () => {
+		const rtl = LOCALES.filter((locale) => directionOf(locale) === 'rtl');
+		expect([...rtl].sort()).toEqual(['ar', 'he', 'ur']);
+		// Held against the script each language is written in, so a language added later cannot
+		// be left on the default by nobody having thought about it.
+		for (const locale of LOCALES) {
+			const { script } = new Intl.Locale(locale).maximize();
+			expect(directionOf(locale), locale).toBe(
+				script === 'Arab' || script === 'Hebr' ? 'rtl' : 'ltr',
+			);
 		}
 	});
 });
@@ -48,6 +61,14 @@ describe('normalisation at the boundary', () => {
 		['PT-BR', 'pt-BR', 'shouting'],
 		['EN', 'en', 'case only'],
 		['  fr  ', 'fr', 'surrounding whitespace'],
+		['zh_Hant', 'zh-Hant', 'the Xcode string catalogue spelling, with an underscore'],
+		['zh-TW', 'zh-Hant', 'Taiwan, which Google Play names instead of the script'],
+		['zh-HK', 'zh-Hant', 'Hong Kong, the same one variant'],
+		['zh-MO', 'zh-Hant', 'Macau, the same one variant'],
+		['zh-Hant-TW', 'zh-Hant', 'script and region together'],
+		['iw', 'he', 'what Android still calls Hebrew'],
+		['in', 'id', 'what Android still calls Indonesian'],
+		['no', 'nb', 'what the App Store calls Bokmål'],
 	])('%s becomes %s (%s)', (input, expected) => {
 		expect(normaliseLocale(input)).toBe(expected);
 		const match = matchLocale(input);
@@ -56,31 +77,32 @@ describe('normalisation at the boundary', () => {
 });
 
 describe('loud rejections', () => {
-	test('hi is refused by name, not dropped', () => {
-		const match = matchLocale('hi');
+	test.each([
+		['pt-PT', 'wrong-variant', /pt-BR/],
+		['pt_PT', 'wrong-variant', /Brazilian/],
+		['nn', 'wrong-variant', /Bokmål/],
+		['fil', 'unsupported-language', /Filipino/],
+	] as const)('%s is refused by name, with the reason', (input, reason, says) => {
+		const match = matchLocale(input);
 		expect(match.ok).toBe(false);
 		if (!match.ok) {
-			expect(match.reason).toBe('unsupported-language');
-			expect(match.message).toContain('Hindi');
-			expect(match.message).toContain('App Store');
+			expect(match.reason).toBe(reason);
+			expect(match.message).toMatch(says);
 		}
 	});
 
-	test.each(['zh-Hant', 'zh_Hant', 'zh-TW', 'zh-Hant-TW'])(
-		'%s is refused rather than folded into zh',
+	test.each(['zh-Hant', 'zh_Hant', 'zh-TW', 'zh-Hant-TW', 'zh-HK'])(
+		'%s is never folded into the Simplified zh',
 		(input) => {
-			const match = matchLocale(input);
-			expect(match.ok).toBe(false);
-			if (!match.ok) {
-				expect(match.reason).toBe('wrong-script');
-				expect(match.message).toContain('Simplified');
-			}
+			// The one mistake here that nothing downstream could see: the page would render, the
+			// locale would validate, and only a reader would know the characters were wrong.
+			expect(normaliseLocale(input)).toBe('zh-Hant');
 		},
 	);
 
 	test('regional variants we do not publish are not silently aliased', () => {
 		// pt-PT folding to pt-BR would be the same undetectable substitution as
-		// zh-Hant folding to zh. A route may offer the nearest published language;
+		// Traditional Chinese folding to zh. A route may offer the nearest published language;
 		// this contract may not decide it silently.
 		expect(normaliseLocale('pt-PT')).toBeUndefined();
 		expect(normaliseLocale('zh-CN')).toBeUndefined();
@@ -93,14 +115,14 @@ describe('loud rejections', () => {
 	});
 
 	test('a well-formed tag for a language we do not publish says so', () => {
-		const match = matchLocale('de');
+		const match = matchLocale('sw');
 		expect(match.ok).toBe(false);
 		if (!match.ok) expect(match.reason).toBe('unsupported-language');
 	});
 
 	test('requireLocale throws with the caller context and the reason', () => {
-		expect(() => requireLocale('hi', 'docs/site/content/hi')).toThrowError(
-			/docs\/site\/content\/hi: Hindi/,
+		expect(() => requireLocale('nn', 'docs/site/content/nn')).toThrowError(
+			/docs\/site\/content\/nn: Norwegian Nynorsk/,
 		);
 		expect(requireLocale('pt_BR', 'x')).toBe('pt-BR');
 	});
@@ -121,6 +143,7 @@ describe('sortLocales', () => {
 		// must produce identical bytes, and readdir order is not stable.
 		expect(sortLocales(['ja', 'ar', 'en'])).toEqual(['en', 'ar', 'ja']);
 		expect(sortLocales(['pt-BR', 'zh'])).toEqual(['zh', 'pt-BR']);
+		expect(sortLocales(['uk', 'bn', 'de', 'en'])).toEqual(['en', 'de', 'bn', 'uk']);
 	});
 
 	test('de-duplicates and drops nothing that is present', () => {

@@ -194,8 +194,11 @@ interface Sentence {
 /** Question marks in the scripts this estate publishes. Escapes, never literals. */
 const QUESTION_MARKS = ['?', '\u061F', '\uFF1F'];
 
-/** The full stops, exclamations and question marks that end a sentence. */
-const TERMINATORS = ['.', '!', '?', '\u061F', '\u3002', '\uFF1F', '\uFF01'];
+/**
+ * The full stops, exclamations and question marks that end a sentence. U+06D4 is the Urdu
+ * full stop and U+0964 the danda Hindi and Bengali end one with.
+ */
+const TERMINATORS = ['.', '!', '?', '\u061F', '\u06D4', '\u0964', '\u3002', '\uFF1F', '\uFF01'];
 
 /** A terminator that always ends a sentence, because the script writes no space after it. */
 const WIDE_TERMINATORS = ['\u3002', '\uFF1F', '\uFF01'];

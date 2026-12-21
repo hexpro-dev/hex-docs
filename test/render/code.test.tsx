@@ -6,11 +6,12 @@ import { CODE_SCOPES } from '../../src/contracts/ast.js';
 import { SCOPE_COLOUR, scopeClass } from '../../src/contracts/palette.js';
 import { NO_EMIT } from '../../src/render/context.js';
 import { PlainLink, renderBlocks } from '../../src/render/nodes.js';
-import { UI_STRINGS } from '../../src/ui/strings.js';
+import { shellStrings, UI_STRINGS } from '../../src/ui/strings.js';
 import { goldenPage } from '../support/golden.js';
 
 const context = {
 	locale: 'en' as const,
+	shell: shellStrings('en'),
 	contentLocale: 'en' as const,
 	address: { basePath: '/fixture-app/docs', locale: 'en' as const },
 	bundleBase: '/_docs/fixture-app/1.1.0',
@@ -168,7 +169,14 @@ describe('the fence', () => {
 		// is the half that says which element the attribute is on.
 		const fence = fencesOf('en', 'reference/api')[0] as Code;
 		const html = renderToStaticMarkup(
-			<>{renderBlocks([fence], { ...context, locale: 'ar', contentLocale: 'en' })}</>,
+			<>
+				{renderBlocks([fence], {
+					...context,
+					locale: 'ar',
+					shell: shellStrings('ar'),
+					contentLocale: 'en',
+				})}
+			</>,
 		);
 		expect(html).toContain(
 			`<button type="button" class="hx-copy" disabled=""><span lang="ar" dir="rtl">${UI_STRINGS.ar.copyCode}</span></button>`,

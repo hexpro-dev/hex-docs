@@ -20,6 +20,7 @@ import {
 	type DocsRouteResult,
 } from '../../src/site/route.js';
 import { validateManifestShape } from '../../src/contracts/manifest.js';
+import { shellStrings } from '../../src/ui/strings.js';
 import { goldenManifest, goldenPage, goldenPages } from '../support/golden.js';
 
 const SITE = JSON.parse(
@@ -59,6 +60,25 @@ describe('the happy path', () => {
 			languages: ['en', 'zh', 'ar', 'es', 'ja', 'fr', 'pt-BR'],
 		});
 		expect(result.data.navLabel).toBe(SITE.navLabel.en);
+	});
+
+	test("sends the reader's strings and nobody else's", async () => {
+		// The page data is all a browser receives, and thirty languages of it would be most of
+		// what a docs page weighs.
+		const result = await route({ locale: 'ja' });
+		if (!result.ok) throw new Error(result.reason);
+		expect(result.data.shell).toEqual(shellStrings('ja'));
+		expect(JSON.stringify(result.data)).not.toContain(shellStrings('fr').ui.noticeReadEnglish);
+	});
+
+	test('names the mount in the words of a language the config leaves out', async () => {
+		// The config carries seven labels. A German reader gets this package's own word for
+		// documentation rather than the English label.
+		expect(SITE.navLabel.de).toBeUndefined();
+		const result = await route({ locale: 'de' });
+		if (!result.ok) throw new Error(result.reason);
+		expect(result.data.navLabel).toBe(shellStrings('de').ui.treeLabel);
+		expect(result.data.navLabel).not.toBe(SITE.navLabel.en);
 	});
 
 	test('serves the source locale when the page has no translation', async () => {
@@ -610,8 +630,8 @@ describe('the payload shape check', () => {
 		}
 	});
 
-	test('refuses a locale that is not one of the seven', () => {
-		const page = { ...goldenPage('en', 'index').page, locale: 'hi' };
+	test('refuses a locale this package does not know', () => {
+		const page = { ...goldenPage('en', 'index').page, locale: 'fil' };
 		expect(looksLikePage(page)).toBe(false);
 	});
 });

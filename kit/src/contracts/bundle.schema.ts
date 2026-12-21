@@ -41,7 +41,7 @@ import {
 	SEARCH_FIELDS,
 	SEARCH_INDEX_KIND,
 	SEARCH_INDEX_VERSION,
-	TOKENISER_VERSION,
+	READABLE_TOKENISER_VERSIONS,
 } from '../../../src/contracts/search.js';
 import type { SearchDoc, SearchIndex, SearchPostings } from '../../../src/contracts/search.js';
 import { blockSchema } from './ast.schema.js';
@@ -304,7 +304,7 @@ export const searchIndexSchema = z.strictObject({
 	kind: z.literal(SEARCH_INDEX_KIND),
 	v: z.literal(SEARCH_INDEX_VERSION),
 	ast: z.literal(AST_VERSION),
-	tokeniser: z.literal(TOKENISER_VERSION),
+	tokeniser: z.literal([...READABLE_TOKENISER_VERSIONS]),
 	norm: z.enum(NORMALISATION_FORMS),
 	stem: z.literal(false),
 	match: z.enum(MATCH_MODES),

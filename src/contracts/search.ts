@@ -42,8 +42,32 @@ export const SEARCH_INDEX_VERSION = 1;
  * corpus were punctuation bigrams, and `countWords` counted them. The arm is now
  * intersected with the word-character table, which changes term spellings in two
  * languages, which is exactly what this number is for.
+ *
+ * 3: the scripts the secondary and tertiary languages brought. A combining mark now
+ * continues the word it is written in, where it used to end it: Hindi, Bengali and Thai
+ * write their vowels as marks, so every word of theirs was cut at each one. Thai and
+ * Hangul runs emit bigrams, and the folding gained tables for Urdu, Hebrew, Devanagari,
+ * Bengali, Greek and the Turkish i.
  */
-export const TOKENISER_VERSION = 2;
+export const TOKENISER_VERSION = 3;
+
+/**
+ * The index versions this runtime can query.
+ *
+ * Version 2 is here because version 3 changes nothing for the seven languages a version 2
+ * index can hold: a bundle built before the other languages existed has no Thai, no Hindi
+ * and no Turkish in it, and its own text tokenises to the same terms under both. Refusing
+ * it would have switched search off on every page already published until each bundle was
+ * compiled again, to protect readers from a difference that is not there.
+ * `test/search/compatibility.test.ts` holds that claim over the fixture corpus.
+ *
+ * Add the previous version here only when the same is true of it. A change that respells a
+ * term in a language already published has to drop the old version, or a search returns
+ * nothing for exactly the words that changed.
+ */
+export const READABLE_TOKENISER_VERSIONS = [2, 3] as const;
+
+export type ReadableTokeniserVersion = (typeof READABLE_TOKENISER_VERSIONS)[number];
 
 /**
  * The normalisation form applied to index text and to every query, before
@@ -189,7 +213,7 @@ export interface SearchIndex {
 	 * one thing the key namespace exists to make impossible.
 	 */
 	ast: AstVersion;
-	tokeniser: typeof TOKENISER_VERSION;
+	tokeniser: ReadableTokeniserVersion;
 	norm: NormalisationForm;
 	/** Always false. Prefix matching does the same work with fewer surprises. */
 	stem: false;

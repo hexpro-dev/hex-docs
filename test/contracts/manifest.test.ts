@@ -327,14 +327,28 @@ describe('the invariants a schema cannot express', () => {
 			]);
 		});
 
-		test('a label missing a language is caught, because nav.json requires all seven', () => {
-			const { ja: _ja, ...partial } = LABEL;
+		test('a label missing a language the bundle publishes is caught', () => {
+			const problems = problemsOf({
+				locales: ['en', 'ja'],
+				nav: [{ slug: 'index', groups: ['read'] }],
+				navGroups: { read: { en: 'Read tags', fr: 'r' } },
+			});
+			expect(problems).toEqual([
+				'navGroups["read"] has no label in "ja", which this bundle publishes.',
+			]);
+		});
+
+		test('a bundle published when there were seven languages still validates', () => {
+			// Bundles are written once and labelled for good. A label owes the languages of its
+			// own bundle, so one compiled before the others existed is as valid as it ever was.
+			expect(Object.keys(LABEL).length).toBe(7);
 			expect(
 				problemsOf({
+					locales: ['en', 'zh', 'ar', 'es', 'ja', 'fr', 'pt-BR'],
 					nav: [{ slug: 'index', groups: ['read'] }],
-					navGroups: { read: partial as typeof LABEL },
+					navGroups: { read: LABEL },
 				}),
-			).toEqual(['navGroups["read"] has no label in "ja". nav.json requires all seven.']);
+			).toEqual([]);
 		});
 
 		test('an id that is not a group id, a repeated id and an unsorted table are each caught', () => {
@@ -363,10 +377,10 @@ describe('the invariants a schema cannot express', () => {
 		expect(problems.length).toBeGreaterThanOrEqual(3);
 	});
 
-	test('an English-only bundle needs no null padding for the other six languages', () => {
+	test('an English-only bundle needs no null padding for the languages it does not have', () => {
 		// The whole reason PageRecord.locales is a partial record: hex-nfc's first
-		// bundle is English-only, and a sixty-page manual would otherwise carry three
-		// hundred and sixty nulls saying nothing.
+		// bundle is English-only, and a sixty-page manual would otherwise carry a null
+		// per page for every other language, saying nothing.
 		const page = manifest().pages['index'];
 		expect(Object.keys(page?.locales ?? {})).toEqual(['en']);
 		expect(validateManifestShape(manifest())).toEqual([]);

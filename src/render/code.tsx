@@ -20,7 +20,7 @@ import { useState, type ReactElement } from 'react';
 import type { Code, CodeLine } from '../contracts/ast.js';
 import { DIFF_GUTTER, scopeClass } from '../contracts/palette.js';
 import { CODE_DIRECTION, interfaceMark } from '../site/direction.js';
-import { uiString } from '../ui/strings.js';
+import { shellText } from '../ui/shell.js';
 import type { RenderContext } from './context.js';
 import { useHydrated } from './client.js';
 
@@ -47,8 +47,8 @@ export function CodeBlock({ node, context }: { node: Code; context: RenderContex
 	const start = node.startLine ?? 1;
 	const label =
 		node.langLabel === undefined
-			? uiString(context.locale, 'codeRegion')
-			: uiString(context.locale, 'codeRegionNamed', { language: node.langLabel });
+			? shellText(context.shell, 'codeRegion')
+			: shellText(context.shell, 'codeRegionNamed', { language: node.langLabel });
 
 	return (
 		<div className="hx-fence" data-lang={node.lang}>
@@ -165,7 +165,7 @@ function CopyButton({ node, context }: { node: Code; context: RenderContext }): 
 			 * The accessible name is computed from the subtree, so it still carries the `lang`.
 			 */}
 			<span {...interfaceMark(context.locale, context.contentLocale)}>
-				{uiString(context.locale, copied ? 'copied' : 'copyCode')}
+				{shellText(context.shell, copied ? 'copied' : 'copyCode')}
 			</span>
 		</button>
 	);

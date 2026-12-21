@@ -334,6 +334,25 @@ describe('folding source lines', () => {
 		expect(folded.text).toBe('\u6b21\u306e\u624b\u9806\u3092\u78ba\u8a8d\u3057\u307e\u3059\u3002');
 	});
 
+	test('joins two Korean lines with a space, although the letters are as wide as Chinese', () => {
+		// Korean puts a space between its words, so a wrap between two of them is a space the
+		// author wrote and the file width swallowed. Without it two words become one, on the
+		// page and in the search index.
+		const folded = foldLines([line('\ud0dc\uadf8\ub97c', 1), line('\uc77d\uc2b5\ub2c8\ub2e4.', 2)]);
+		expect(folded.text).toBe('\ud0dc\uadf8\ub97c \uc77d\uc2b5\ub2c8\ub2e4.');
+		// Traditional Chinese follows Simplified: nothing between.
+		const chinese = foldLines([line('\u6383\u63cf', 1), line('\u6a19\u7c64', 2)]);
+		expect(chinese.text).toBe('\u6383\u63cf\u6a19\u7c64');
+	});
+
+	test('joins two Thai lines with a space, so a Thai file wraps only where it has one', () => {
+		// Thai writes no space between words and one between phrases, and nothing here can tell
+		// which a line break fell on. The authoring guide says to wrap at a space, and this is
+		// the behaviour that rule is about.
+		const folded = foldLines([line('\u0e16\u0e37\u0e2d', 1), line('\u0e41\u0e17\u0e47\u0e01', 2)]);
+		expect(folded.text).toBe('\u0e16\u0e37\u0e2d \u0e41\u0e17\u0e47\u0e01');
+	});
+
 	test('joins a mixed pair with a space, on both sides of the seam', () => {
 		// One wide side and one narrow is the mixed-script seam, which is a real space to
 		// a reader. Suppressing it would run a part number into the word after it.

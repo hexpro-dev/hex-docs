@@ -67,7 +67,7 @@ installed" are one fact.
   `.gitmodules` alone is not a committed submodule.
 - **The site config.** One `<project>.docs.json` under `app/docs`, for the commit the site
   should serve, from the scaffold command below this list. Its `navLabel` comes out translated
-  into all seven languages from the package's own UI strings, so installing docs needs no
+  into every language from the package's own UI strings, so installing docs needs no
   edits to the site's locale files.
 - **The route table.** Insertions into `routes.ts`: the import, the page rows into the site's
   page list, and the machine rows at the top level with the id each row carries. Paste the
@@ -79,6 +79,11 @@ installed" are one fact.
   translation notice depends on.
 - **The sitemap.** A block that lists each docs page from `DOCS.sitemap()` in the languages
   that page is indexable in, with `x-default` at the English address.
+- **The languages the site serves**, when they are fewer than the package knows. Pass
+  `languages: (project) => [...]` to `docsServer` in `app/lib/docs.server.ts`. The site's `:lang`
+  route refuses an unpublished language on pages, and nothing refuses it on `llms.txt` and the raw
+  markdown, which run no parent loader. With the option both answer 404, and no alternate, sitemap
+  row or search result names the language. English is always served.
 - **`resolveJsonModule`**, when the shared TypeScript config this site extends does not
   already set it.
 

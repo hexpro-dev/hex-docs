@@ -47,9 +47,10 @@ import {
 	type Consumer,
 	type ConsumerShape,
 } from '../../../fixtures/consumers.js';
+import { FIXTURE_LOCALES } from '../../../fixtures/corpus.js';
 import { CONSUMER_ROOT, materialiseCorpus } from '../../../fixtures/index.js';
 import type { CheckRow } from '../../../src/contracts/diagnostics.js';
-import { LOCALES, type Locale } from '../../../src/contracts/locales.js';
+import type { Locale } from '../../../src/contracts/locales.js';
 import {
 	MANIFEST_KEY,
 	assetKey,
@@ -1927,10 +1928,11 @@ const prefixOf = (built: BundleManifest): string =>
 
 test('the corpus covers every locale, so the extraction sweep is not one language wide', () => {
 	// The destination sweep above iterates `manifest.locales`, which would be satisfied by a
-	// single-locale bundle. Naming the limit rather than implying more: this bundle has all
-	// seven, and one page (`index`) exists in each of them.
-	expect(manifest.locales).toEqual([...LOCALES]);
+	// single-locale bundle. Naming the limit rather than implying more: this bundle has every
+	// language the fixture project declares, and one page (`index`) exists in each of them.
+	expect(FIXTURE_LOCALES.length).toBeGreaterThan(5);
+	expect(manifest.locales).toEqual([...FIXTURE_LOCALES]);
 	const index = manifest.pages['index'];
-	const present = LOCALES.filter((locale: Locale) => index?.locales[locale] !== undefined);
-	expect(present).toEqual([...LOCALES]);
+	const present = FIXTURE_LOCALES.filter((locale: Locale) => index?.locales[locale] !== undefined);
+	expect(present).toEqual([...FIXTURE_LOCALES]);
 });

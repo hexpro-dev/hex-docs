@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { FOLDING_CASES, PRESERVED_INVISIBLES, type FoldingCase } from '../../fixtures/text.js';
 import { INDEX_NORMALISATION } from '../../src/contracts/search.js';
-import { ARABIC_FOLDS, foldArabic, foldTerm, normaliseText } from '../../src/search/normalise.js';
+import { SCRIPT_FOLDS, foldScripts, foldTerm, normaliseText } from '../../src/search/normalise.js';
 
 /**
  * Rows are looked up by id and never typed out here.
@@ -60,22 +60,27 @@ describe('normaliseText is the form the index header records', () => {
 	});
 });
 
-describe('the Arabic table is the folding neither normalisation form does', () => {
+/** The Arabic part of the table, which the pinned lists below are about. */
+const ARABIC = SCRIPT_FOLDS.filter(
+	(entry) => entry.codePoint >= 0x0621 && entry.codePoint <= 0x0671,
+);
+
+describe('the table is the folding neither normalisation form does', () => {
 	test('every entry folds to what it declares', () => {
 		let swept = 0;
-		for (const entry of ARABIC_FOLDS) {
+		for (const entry of SCRIPT_FOLDS) {
 			const character = String.fromCodePoint(entry.codePoint);
 			const expected = entry.to === null ? '' : String.fromCodePoint(entry.to);
-			expect(foldArabic(character), entry.name).toBe(expected);
+			expect(foldScripts(character), entry.name).toBe(expected);
 			swept += 1;
 		}
-		expect(swept).toBe(ARABIC_FOLDS.length);
-		expect(swept).toBe(16);
+		expect(swept).toBe(SCRIPT_FOLDS.length);
+		expect(ARABIC.length).toBe(16);
 	});
 
-	test('the table holds exactly the letters the folding claims to map', () => {
+	test('the table holds exactly the Arabic letters the folding claims to map', () => {
 		const mapped: [number, number][] = [];
-		for (const entry of ARABIC_FOLDS) {
+		for (const entry of ARABIC) {
 			if (entry.to !== null) mapped.push([entry.codePoint, entry.to]);
 		}
 		expect(mapped).toEqual([
@@ -91,9 +96,7 @@ describe('the Arabic table is the folding neither normalisation form does', () =
 	});
 
 	test('the table removes tatweel and every short-vowel mark, as a derived range', () => {
-		const removed = ARABIC_FOLDS.filter((entry) => entry.to === null).map(
-			(entry) => entry.codePoint,
-		);
+		const removed = ARABIC.filter((entry) => entry.to === null).map((entry) => entry.codePoint);
 		// U+064B to U+0652 inclusive, derived rather than typed out, so a gap in the table
 		// fails naming a code point rather than leaving a mark nobody notices is missing.
 		const expected = [0x0640];
@@ -102,8 +105,41 @@ describe('the Arabic table is the folding neither normalisation form does', () =
 		expect([...removed].sort((a, b) => a - b)).toEqual(expected.sort((a, b) => a - b));
 	});
 
+	test('nothing it produces is something it matches, so folding twice is folding once', () => {
+		const matched = new Set(SCRIPT_FOLDS.map((entry) => entry.codePoint));
+		expect(matched.size).toBe(SCRIPT_FOLDS.length);
+		const produced = SCRIPT_FOLDS.flatMap((entry) => (entry.to === null ? [] : [entry.to]));
+		expect(produced.filter((point) => matched.has(point))).toEqual([]);
+	});
+
+	test.each([
+		// Escapes, because the two sides of most pairs look the same on a screen.
+		['Urdu yeh typed on an Arabic keyboard', '\u0679\u06cc\u06af', '\u0679\u064a\u06af'],
+		['Urdu kaf and heh the same way', '\u06a9\u06c1', '\u0643\u0647'],
+		['Hebrew with and without its vowel points', '\u05ea\u05bc\u05b7\u05d2', '\u05ea\u05d2'],
+		['a Hindi nukta left out', '\u095e\u094b\u0928', '\u092b\u094b\u0928'],
+		['a chandrabindu written as an anusvara', '\u0939\u093e\u0901', '\u0939\u093e\u0902'],
+		['a zero width joiner inside a Hindi word', '\u0915\u094d\u200d\u0937', '\u0915\u094d\u0937'],
+		[
+			'Greek typed without its accents',
+			'\u03ba\u03b9\u03bd\u03b7\u03c4\u03cc',
+			'\u03ba\u03b9\u03bd\u03b7\u03c4\u03bf',
+		],
+		['the Greek final sigma', '\u03c4\u03cd\u03c0\u03bf\u03c2', '\u03c4\u03c5\u03c0\u03bf\u03c3'],
+		['a Turkish dotted capital', '\u0130ndir', 'indir'],
+		['a Turkish dotless i typed as a plain one', 'k\u0131s\u0131m', 'kisim'],
+	])('%s is one spelling', (_why, a, b) => {
+		expect(a).not.toBe(b);
+		expect(foldTerm(normaliseText(a))).toBe(foldTerm(normaliseText(b)));
+	});
+
+	test('the Bengali nukta stays, because it makes a different letter', () => {
+		// U+09DC against U+09A1. Folding it would answer a search for one word with another.
+		expect(foldTerm(normaliseText('\u09dc'))).not.toBe(foldTerm(normaliseText('\u09a1')));
+	});
+
 	test('every entry carries a name, and no two share one', () => {
-		const names = ARABIC_FOLDS.map((entry) => entry.name);
+		const names = SCRIPT_FOLDS.map((entry) => entry.name);
 		for (const name of names) expect(name.length).toBeGreaterThan(0);
 		expect(new Set(names).size).toBe(names.length);
 	});
@@ -114,8 +150,8 @@ describe('the Arabic table is the folding neither normalisation form does', () =
 			const entry = row(id);
 			expect(entry.nfc, entry.id).toBe(false);
 			expect(entry.nfkc, entry.id).toBe(false);
-			expect(foldArabic(normaliseText(entry.a)), entry.why).toBe(
-				foldArabic(normaliseText(entry.b)),
+			expect(foldScripts(normaliseText(entry.a)), entry.why).toBe(
+				foldScripts(normaliseText(entry.b)),
 			);
 			swept += 1;
 		}
@@ -124,22 +160,22 @@ describe('the Arabic table is the folding neither normalisation form does', () =
 
 	test('it leaves Arabic-Indic digits alone, because they are not the ASCII ones', () => {
 		const digits = row('arabic-indic-digits');
-		expect(foldArabic(normaliseText(digits.a))).not.toBe(foldArabic(normaliseText(digits.b)));
+		expect(foldScripts(normaliseText(digits.a))).not.toBe(foldScripts(normaliseText(digits.b)));
 	});
 
 	test('it leaves a word carrying none of the table alone', () => {
 		// The plain spelling of the tatweel row is the folded form of the other side, so
 		// folding it again has nothing to do.
 		const plain = normaliseText(row('arabic-tatweel').b);
-		expect(foldArabic(plain)).toBe(plain);
-		expect(foldArabic('NTAG 213')).toBe('NTAG 213');
+		expect(foldScripts(plain)).toBe(plain);
+		expect(foldScripts('NTAG 213')).toBe('NTAG 213');
 	});
 
 	test('it is idempotent, which is what lets it run over a string and again over a term', () => {
 		let swept = 0;
 		for (const entry of FOLDING_CASES) {
-			const once = foldArabic(normaliseText(entry.a));
-			expect(foldArabic(once), entry.id).toBe(once);
+			const once = foldScripts(normaliseText(entry.a));
+			expect(foldScripts(once), entry.id).toBe(once);
 			swept += 1;
 		}
 		expect(swept).toBe(FOLDING_CASES.length);

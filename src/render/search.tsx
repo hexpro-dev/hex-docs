@@ -50,13 +50,15 @@ import {
 	searchReducer,
 	type SearchState,
 } from '../site/search-state.js';
-import { uiPlural, uiString } from '../ui/strings.js';
+import { shellPlural, shellText, type ShellStrings } from '../ui/shell.js';
 import { useHydrated } from './client.js';
 import type { DocsLinkComponent, EmitFn } from './context.js';
 
 export interface SearchProps {
 	/** The reader's interface language, which every string here is read in. */
 	locale: Locale;
+	/** Everything the shell says, in that language. */
+	shell: ShellStrings;
 	/** The locale whose index to fetch, which the route resolves against the manifest. */
 	searchLocale: Locale;
 	address: DocsAddress;
@@ -221,9 +223,9 @@ export function DocsSearch(props: SearchProps): ReactElement {
 				onFocus={load}
 				onClick={open}
 			>
-				{uiString(props.locale, 'searchOpen')}
+				{shellText(props.shell, 'searchOpen')}
 				<span className="hx-search-hint" aria-hidden="true">
-					{uiString(props.locale, 'searchHint')}
+					{shellText(props.shell, 'searchHint')}
 				</span>
 			</button>
 
@@ -231,7 +233,7 @@ export function DocsSearch(props: SearchProps): ReactElement {
 				ref={dialog}
 				id={IDS.searchDialog}
 				className="hx-search"
-				aria-label={uiString(props.locale, 'searchPlaceholder')}
+				aria-label={shellText(props.shell, 'searchPlaceholder')}
 				onPointerDown={(event) => {
 					pressedBackdrop.current = onBackdrop(event, dialog.current);
 				}}
@@ -265,8 +267,8 @@ export function DocsSearch(props: SearchProps): ReactElement {
 						aria-expanded={state.results.length > 0}
 						aria-controls={IDS.searchResults}
 						aria-activedescendant={activeOptionId(state, searchOptionId)}
-						aria-label={uiString(props.locale, 'searchPlaceholder')}
-						placeholder={uiString(props.locale, 'searchPlaceholder')}
+						aria-label={shellText(props.shell, 'searchPlaceholder')}
+						placeholder={shellText(props.shell, 'searchPlaceholder')}
 						value={state.query}
 						onChange={(event) => dispatch({ type: 'query', value: event.target.value })}
 						onKeyDown={(event) => {
@@ -293,12 +295,12 @@ export function DocsSearch(props: SearchProps): ReactElement {
 						}}
 					/>
 					<button type="button" className="hx-search-close" onClick={() => dismiss(null)}>
-						{uiString(props.locale, 'searchClose')}
+						{shellText(props.shell, 'searchClose')}
 					</button>
 				</div>
 
 				<p id={IDS.searchStatus} className="hx-sr" role="status">
-					{statusText(state, props.locale)}
+					{statusText(state, props.shell)}
 				</p>
 
 				{/*
@@ -358,14 +360,14 @@ export function DocsSearch(props: SearchProps): ReactElement {
  * What the live region says.
  *
  * A count rather than a list, because the list is already in the DOM and reading it out
- * would announce every result twice. `uiPlural` is what makes the Arabic form right, which
+ * would announce every result twice. `shellPlural` is what makes the Arabic form right, which
  * is the case a `results.length === 1 ? a : b` in the component would get wrong in five
  * languages.
  */
-export function statusText(state: SearchState, locale: Locale): string {
-	if (state.status === 'loading') return uiString(locale, 'searchLoading');
+export function statusText(state: SearchState, shell: ShellStrings): string {
+	if (state.status === 'loading') return shellText(shell, 'searchLoading');
 	if (state.query.trim() === '') return '';
 	if (state.results.length === 0)
-		return uiString(locale, 'searchNoResults', { query: state.query });
-	return uiPlural(locale, 'resultCount', state.results.length);
+		return shellText(shell, 'searchNoResults', { query: state.query });
+	return shellPlural(shell, 'resultCount', state.results.length);
 }

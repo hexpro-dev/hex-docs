@@ -75,18 +75,18 @@ function json(value: unknown): string {
 }
 
 /**
- * The seven sidebar labels, read out of this package's own string table.
+ * The sidebar label in every language, read out of this package's own string table.
  *
  * This is what makes "installing documentation needs no locale-file edits" true.
- * `check-locales.mjs` in hex-web compares all seven locale files key for key in both
- * directions, so a chrome key this package needed would be fourteen mandatory edits in one
+ * `check-locales.mjs` in hex-web compares its locale files key for key in both
+ * directions, so a chrome key this package needed would be an edit to each of them in one
  * consumer and an invented mechanism in the other. The label lives in the config instead,
  * and the config gets it from `UI_STRINGS` rather than from a translation table written
  * here for the purpose.
  *
  * The cast is over a map of the whole `LOCALES` tuple, so the record cannot come out
  * partial, and it is not covering for a missing key: `UI_STRINGS` is
- * `Record<Locale, Record<UiKey, string>>`, so an eighth language added to `LOCALES` and
+ * `Record<Locale, Record<UiKey, string>>`, so a language added to `LOCALES` and
  * not to the string table fails the typecheck where the strings are.
  */
 function navLabelFromUiStrings(): LocalisedLabel {
@@ -126,7 +126,7 @@ export function docsProjectConfig(options: ProjectConfigOptions): string {
 		// lives in it configures a warning about nothing.
 		//
 		// Legal documents are the case that wants `headingIds: "section-number"` above
-		// instead of the default: `#section-4` then addresses the same clause in all seven
+		// instead of the default: `#section-4` then addresses the same clause in all
 		// languages, where slugified heading text gives each language its own anchors and
 		// breaks every inbound link with nothing reporting it.
 		sections: [],

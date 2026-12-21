@@ -970,7 +970,7 @@ function buildEdits(site: SiteDescriptor, bucket: string | undefined): Edit[] {
 				'',
 				`  hexdocs scaffold site --site ${site.site} --project <project> --commit <sha> --version <label> --released <YYYY-MM-DD>`,
 				'',
-				'It names the mount point, the sidebar label in seven languages and the labelled',
+				'It names the mount point, the sidebar label in every language and the labelled',
 				'commits, and it is the build input the routes and the sitemap are derived from.',
 				'`hexdocs prefetch` then `hexdocs sync` fill in its pages afterwards.',
 			].join('\n'),

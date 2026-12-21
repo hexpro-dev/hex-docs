@@ -145,7 +145,7 @@ export const SITEMAP_JOIN = '${[...urls, ...docsUrls].join("\\n")}';
  * sitemap maps its page registry directly and looks up a lastmod by page key, so docs rows
  * joining that list either break the lookup, a TS2339 measured with kcalc's own compiler, or
  * make it conditional and quietly drop `<lastmod>` from every kcalc page. Both sitemaps also
- * list every page in all seven languages with all seven alternates, and a docs page must not
+ * list every page in every language with every alternate, and a docs page must not
  * be: a fallback translation is served noindex, and a sitemap naming it points a crawler at
  * a page that asks not to be indexed. `x-default` is always the English address, for the
  * reason the root change no longer gates it: a manifest record exists only for a slug whose

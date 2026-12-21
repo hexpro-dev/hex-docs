@@ -13,7 +13,7 @@
  * failure mode of a mismatch is an empty result set rather than an error.
  */
 
-import { foldArabic, foldTerm, normaliseText } from './normalise.js';
+import { foldScripts, foldTerm, normaliseText } from './normalise.js';
 
 /**
  * Script extensions, not script.
@@ -26,10 +26,40 @@ import { foldArabic, foldTerm, normaliseText } from './normalise.js';
  */
 const CJK_SCRIPTS = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}]/u;
 
+/**
+ * Thai, which writes no space between words, and Hangul, which does.
+ *
+ * Korean spaces its words and then joins the particle to the noun, so the word a reader
+ * types is the front of the word on the page and rarely the whole of it. Bigrams match
+ * inside the word, which is why Hangul is here although it needs no segmentation.
+ *
+ * Bigrams for Thai rather than `Intl.Segmenter`, which knows Thai words and answers from
+ * the dictionary in whatever ICU the runtime was built with. The index is built by one
+ * runtime and queried by another, so two dictionaries would cut one word two ways and the
+ * search would return nothing, with no error, on some readers' browsers.
+ */
+const THAI_SCRIPT = /\p{scx=Thai}/u;
+const HANGUL_SCRIPT = /\p{scx=Hangul}/u;
+
 /** Letters, numbers and the underscore. Everything else is a separator. */
 const WORD_CHARACTER = /[\p{L}\p{N}_]/u;
 
-type CharacterClass = 'cjk' | 'word' | 'separator';
+/**
+ * A combining mark, which belongs to the letter before it.
+ *
+ * Hindi, Bengali and Thai write most of their vowels this way, so a mark that ended the
+ * word would cut every word in them at each vowel. A variation selector is a mark by
+ * category and chooses how a glyph is drawn, so it is not one here.
+ */
+const MARK = /[\p{Mn}\p{Mc}]/u;
+const VARIATION_SELECTOR = /[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
+
+/** Scripts whose runs are indexed as overlapping pairs of characters. */
+type PairedClass = 'cjk' | 'hangul' | 'thai';
+
+type CharacterClass = PairedClass | 'word' | 'mark' | 'separator';
+
+const PAIRED: ReadonlySet<CharacterClass> = new Set<CharacterClass>(['cjk', 'hangul', 'thai']);
 
 function classify(character: string): CharacterClass {
 	// CJK first, because a word test that ran first would swallow an entire Japanese
@@ -47,24 +77,60 @@ function classify(character: string): CharacterClass {
 	//
 	// U+30FC, the prolonged sound mark this rule was written for, is `\p{L}` (Lm), so it
 	// still classifies as CJK and an ordinary katakana word carrying one stays one run.
-	if (CJK_SCRIPTS.test(character) && WORD_CHARACTER.test(character)) return 'cjk';
-	if (WORD_CHARACTER.test(character)) return 'word';
-	return 'separator';
+	if (!WORD_CHARACTER.test(character)) {
+		return MARK.test(character) && !VARIATION_SELECTOR.test(character) ? 'mark' : 'separator';
+	}
+	if (CJK_SCRIPTS.test(character)) return 'cjk';
+	if (HANGUL_SCRIPT.test(character)) return 'hangul';
+	if (THAI_SCRIPT.test(character)) return 'thai';
+	return 'word';
+}
+
+/** One run of characters of a class: each letter with the marks written on it. */
+interface Run {
+	kind: Exclude<CharacterClass, 'mark' | 'separator'>;
+	letters: string[];
+}
+
+/**
+ * The runs in a prepared text, in order.
+ *
+ * One walk that both the terms and the word count read, because a word counted one way and
+ * indexed another is the divergence this module keeps warning about, inside one file. A mark
+ * with no letter before it belongs to nothing and is dropped with the separators.
+ */
+function runsOf(prepared: string): Run[] {
+	const runs: Run[] = [];
+	let open: Run | undefined;
+	for (const character of prepared) {
+		const kind = classify(character);
+		if (kind === 'separator') {
+			open = undefined;
+		} else if (kind === 'mark') {
+			if (open !== undefined) open.letters.push((open.letters.pop() as string) + character);
+		} else if (open?.kind === kind) {
+			open.letters.push(character);
+		} else {
+			open = { kind, letters: [character] };
+			runs.push(open);
+		}
+	}
+	return runs;
 }
 
 /**
  * What both the tokeniser and the word count read.
  *
- * The Arabic folding is applied to the whole string here, before anything is
- * classified, because the diacritics it removes are combining marks and combining marks
- * are not word characters. Left in place, a shadda inside a word ends the run and the
- * word becomes two terms; folding the two pieces afterwards cannot rejoin them.
+ * The folding is applied to the whole string here, before anything is classified, because
+ * some of what it removes would end a word if it were still there: a zero width joiner is
+ * no letter and no mark, so left inside a Hindi word it would make two terms, and folding
+ * the two pieces afterwards cannot rejoin them.
  * `foldTerm` still folds each finished term, because that is the one exported
  * definition of a term's spelling, and the folding is idempotent so the second pass
  * changes nothing.
  */
 function prepare(text: string): string {
-	return foldArabic(normaliseText(text));
+	return foldScripts(normaliseText(text));
 }
 
 /**
@@ -75,40 +141,24 @@ function prepare(text: string): string {
  */
 export function tokenise(text: string): string[] {
 	const terms: string[] = [];
-	let run: string[] = [];
-	let runClass: CharacterClass = 'separator';
-
-	const flush = (): void => {
-		if (run.length === 0) return;
-		if (runClass === 'cjk') {
-			// Overlapping bigrams, because the corpus has no spaces to segment on and
-			// `Intl.Segmenter` was measured splitting these runs into single characters on
-			// Node 22. A run of one character is that character: a single-character term is
-			// the only thing a one-character run can contribute, and dropping it would make
-			// a one-character heading unsearchable.
-			if (run.length === 1) {
-				terms.push(run[0] as string);
-			} else {
-				for (let i = 0; i + 1 < run.length; i += 1) {
-					terms.push((run[i] as string) + (run[i + 1] as string));
-				}
-			}
-		} else {
-			terms.push(foldTerm(run.join('')));
+	for (const { kind, letters } of runsOf(prepare(text))) {
+		if (!PAIRED.has(kind)) {
+			terms.push(foldTerm(letters.join('')));
+			continue;
 		}
-		run = [];
-	};
-
-	for (const character of prepare(text)) {
-		const next = classify(character);
-		if (next !== runClass) {
-			flush();
-			runClass = next;
+		// Overlapping bigrams, because the text has no spaces to segment on and
+		// `Intl.Segmenter` was measured splitting CJK runs into single characters on
+		// Node 22. A run of one character is that character: a single-character term is
+		// the only thing a one-character run can contribute, and dropping it would make
+		// a one-character heading unsearchable.
+		if (letters.length === 1) {
+			terms.push(letters[0] as string);
+			continue;
 		}
-		if (next !== 'separator') run.push(character);
+		for (let i = 0; i + 1 < letters.length; i += 1) {
+			terms.push((letters[i] as string) + (letters[i + 1] as string));
+		}
 	}
-	flush();
-
 	return terms;
 }
 
@@ -123,30 +173,27 @@ export function tokeniseQuery(text: string): string[] {
 	return tokenise(text);
 }
 
+/** Letters in a Thai word, on average, which is how a run with no spaces becomes a count. */
+const THAI_LETTERS_PER_WORD = 4;
+
 /**
  * The word count behind `ReadingEstimate` and `PageLocaleRecord.words`.
  *
- * A run of word characters is one word and each CJK character is one word. Both halves
- * are approximations: 200 words a minute is a figure measured on Latin prose, and a CJK
- * character is not a word. The only contract this function carries is that the same
- * input always produces the same number, which is why it reads the same prepared text
- * the tokeniser does. Counting the raw string instead would make the estimate depend on
+ * A run of word characters is one word, a run of Hangul is one word because Korean spaces
+ * its words, each CJK character is one word, and a Thai run is one word for every four
+ * letters. All of them are approximations: 200 words a minute is a figure measured on Latin
+ * prose, and a CJK character is not a word. The only contract this function carries is that
+ * the same input always produces the same number, which is why it reads the same prepared
+ * text the tokeniser does. Counting the raw string instead would make the estimate depend on
  * whether the source file happened to be saved composed or decomposed, and a page's
  * reading time would change with no edit to the page.
  */
 export function countWords(text: string): number {
 	let words = 0;
-	let previous: CharacterClass = 'separator';
-
-	for (const character of prepare(text)) {
-		const current = classify(character);
-		if (current === 'cjk') {
-			words += 1;
-		} else if (current === 'word' && previous !== 'word') {
-			words += 1;
-		}
-		previous = current;
+	for (const { kind, letters } of runsOf(prepare(text))) {
+		if (kind === 'cjk') words += letters.length;
+		else if (kind === 'thai') words += Math.ceil(letters.length / THAI_LETTERS_PER_WORD);
+		else words += 1;
 	}
-
 	return words;
 }

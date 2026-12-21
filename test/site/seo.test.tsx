@@ -15,7 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createStaticRouter, Outlet, StaticRouterProvider, useMatches } from 'react-router';
 import { beforeAll, describe, expect, test } from 'vitest';
 
-import { LOCALES } from '../../src/contracts/locales.js';
+import { FIXTURE_LOCALES } from '../../fixtures/corpus.js';
 import { docsRouteRows } from '../../src/site/address.js';
 import { DOCS_HANDLE, docsSeoFromMatches } from '../../src/site/seo.js';
 import { docsServer, type DocsServer } from '../../src/site/serve.js';
@@ -78,7 +78,7 @@ describe('docsSeoFromMatches, read by the root in a real render', () => {
 	test('a docs page that loaded hands up its own answer', async () => {
 		expect(await render('/hex-nfc/docs/guide/first-tag')).toEqual({
 			status: 200,
-			seo: JSON.stringify({ indexable: true, languages: [...LOCALES] }),
+			seo: JSON.stringify({ indexable: true, languages: [...FIXTURE_LOCALES] }),
 		});
 		expect(await render('/fr/hex-nfc/docs/developer/architecture')).toEqual({
 			status: 200,
@@ -134,7 +134,7 @@ describe('docsSeoFromMatches, on the shapes a render cannot produce', () => {
 			{ seo: { indexable: 'true', languages: [] } },
 			{ seo: { indexable: true } },
 			{ seo: { indexable: true, languages: 'en' } },
-			{ seo: { indexable: true, languages: ['en', 'hi'] } },
+			{ seo: { indexable: true, languages: ['en', 'fil'] } },
 		]) {
 			expect(docsSeoFromMatches([{ handle: DOCS_HANDLE, data }])).toEqual(closed);
 		}

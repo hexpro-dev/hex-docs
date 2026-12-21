@@ -22,8 +22,8 @@ import { execFileSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
-import { materialiseCorpus } from '../../../fixtures/index.js';
-import { LOCALES, SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
+import { materialiseCorpus, FIXTURE_LOCALES } from '../../../fixtures/index.js';
+import { SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
 import { pageKey, rawKey, searchKey } from '../../../src/contracts/manifest.js';
 import type { SearchIndex } from '../../../src/contracts/search.js';
 import { searchIndex } from '../../../src/search/query.js';
@@ -202,7 +202,7 @@ describe('a page with no source-locale file', () => {
 		const locales = new Set(
 			files.filter((file) => file.startsWith('content/')).map((file) => file.split('/')[1]),
 		);
-		expect([...locales].sort()).toEqual([...LOCALES].sort());
+		expect([...locales].sort()).toEqual([...FIXTURE_LOCALES].sort());
 		for (const finding of reported) expect(finding.severity).toBe('error');
 
 		const raw = rawDestinations(result);

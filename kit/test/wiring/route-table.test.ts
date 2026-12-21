@@ -219,7 +219,7 @@ describe('routeTableProblems', () => {
 		expect(routeTableProblems(noChildrenKey, ROWS)[0]).toMatch(/not declared under `:lang`/);
 		const noLang = wiredTable().filter((node) => node.path !== ':lang');
 		expect(routeTableProblems(noLang, ROWS)).toEqual([
-			"This site's route table has no top-level `:lang` route, so it does not have the seven-language URL scheme this package installs into.",
+			"This site's route table has no top-level `:lang` route, so it does not have the language-prefixed URL scheme this package installs into.",
 		]);
 		// With no page rows there is nothing to mount under `:lang`, so its absence says nothing.
 		expect(routeTableProblems(noLang, MACHINES)).toEqual([]);

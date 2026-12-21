@@ -12,11 +12,27 @@
  * only coverage for goes with it.
  */
 
+import { readFileSync } from 'node:fs';
+
 import type { Locale } from '../src/contracts/locales.js';
 import type { TranslationState } from '../src/contracts/frontmatter.js';
 
 /** Matches `app/docs/site/docs.json` and `site/fixture-app.docs.json`. */
 export const FIXTURE_PROJECT = 'fixture-app';
+
+/**
+ * The languages the fixture project publishes, read from its own `docs.json`.
+ *
+ * Not `LOCALES`. The package knows every language the estate can publish, and a project
+ * publishes some of them, so a test that walks the corpus walks this list and a test about
+ * the contract walks the other. The gap between the two is coverage as well: a request in a
+ * language this project does not have is the fallback every consumer meets first.
+ */
+export const FIXTURE_LOCALES: readonly Locale[] = (
+	JSON.parse(readFileSync(new URL('./app/docs/site/docs.json', import.meta.url), 'utf8')) as {
+		i18n: { locales: Locale[] };
+	}
+).i18n.locales;
 
 /** Where a page's file lives, relative to `app/docs/site/`. */
 export function contentPath(locale: Locale, slug: string): string {

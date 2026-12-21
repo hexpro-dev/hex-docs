@@ -146,18 +146,20 @@ describe('front matter', () => {
 });
 
 describe('nav.json', () => {
-	test('a nav label must exist in all seven languages', () => {
-		const partial = { en: 'Guide', ja: 'ガイド' };
-		expect(
+	test('a nav label needs its English, and the languages beyond it are the loader rule', () => {
+		// Which languages a label owes depends on `docs.json`, so this schema cannot say.
+		// `project.test.ts` holds the rule that a label covers the project's own.
+		const accepts = (label_: Record<string, string>): boolean =>
 			navTreeSchema.safeParse({
 				nav: 1,
-				items: [{ group: 'g', label: partial, items: [{ doc: 'index' }] }],
-			}).success,
-		).toBe(false);
-		expect(
-			navTreeSchema.safeParse({ nav: 1, items: [{ group: 'g', label, items: [{ doc: 'index' }] }] })
-				.success,
-		).toBe(true);
+				items: [{ group: 'g', label: label_, items: [{ doc: 'index' }] }],
+			}).success;
+		expect(accepts(label)).toBe(true);
+		expect(accepts({ en: 'Guide', ja: 'ガイド' })).toBe(true);
+		expect(accepts({ ja: 'ガイド' })).toBe(false);
+		expect(accepts({ en: 'Guide', ja: '' })).toBe(false);
+		// Still a closed set of languages: a key nobody publishes is a typo.
+		expect(accepts({ en: 'Guide', jp: 'ガイド' })).toBe(false);
 	});
 
 	test('an empty group is refused: it is a heading with nothing under it', () => {
@@ -311,7 +313,10 @@ describe('docs.json, the source project config', () => {
 	});
 
 	test('the glossary is a list of tagged entries, so a term cannot be half-declared', () => {
-		const translations = Object.fromEntries(LOCALES.map((l) => [l, `tag-${l}`]));
+		// Exactly the project's own languages: one short is refused, and none beyond is asked for.
+		const own = PROJECT.i18n.locales;
+		const translations = Object.fromEntries(own.map((l) => [l, `tag-${l}`]));
+		const short = Object.fromEntries(own.slice(0, -1).map((l) => [l, `tag-${l}`]));
 		expect(
 			docsProjectConfigSchema.safeParse({
 				...PROJECT,
@@ -327,7 +332,7 @@ describe('docs.json, the source project config', () => {
 		expect(
 			docsProjectConfigSchema.safeParse({
 				...PROJECT,
-				glossary: [{ kind: 'translate', term: 'tag', translations: { en: 'tag' } }],
+				glossary: [{ kind: 'translate', term: 'tag', translations: short }],
 			}).success,
 		).toBe(false);
 		expect(

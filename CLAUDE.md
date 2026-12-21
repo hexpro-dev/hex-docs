@@ -41,13 +41,13 @@ Do not re-derive them, and do not assume the opposite.
 `hex-web/apps/front` is React Router 7.12 framework mode (SSR), React 19.2, Vite 7,
 Tailwind v4 CSS-first, with `@hex-pro/i18n` and framer-motion. `kcalc-web/front` is the
 same template diverged: identical React, React Router, Vite and Tailwind versions, the
-same seven languages and the same URL scheme, but **no i18next, no shadcn, no
+same seven languages at the time of writing and the same URL scheme, but **no i18next, no shadcn, no
 framer-motion**, and its locales live at `app/locales/<lang>/<page>.json` rather than in
 a shared package.
 
 **The only safe shared assumptions are React 19 + React Router 7 + Tailwind v4.**
 Never depend on `@hex-pro/ui`, `@hex-pro/i18n`, `i18next` or `framer-motion`. This
-package ships its own UI strings in all seven languages.
+package ships its own UI strings in every language it knows.
 
 ### There is no CI on hex-web or on kcalc-ai
 
@@ -184,14 +184,23 @@ documentation tree before step 9 moved it.
 Release commits are precisely the commits least likely to be docs commits, which is why
 the publish workflow has no `paths:` filter.
 
-### The seven languages
+### The languages
 
-`en zh ar es ja fr pt-BR`. English is unprefixed, `/en/…` 301s to bare, `/pt-br/…` 301s
-to `/pt-BR/…`, `ar` is RTL. The language comes from the URL and nothing else. Normalise
-`zh-Hans` to `zh` and `pt_BR` to `pt-BR` at the boundary and reject `hi` loudly.
+`LOCALES` holds thirty: the seven every product shipped in first (`en zh ar es ja fr
+pt-BR`), then `de ko zh-Hant it nl pl tr hi id vi th bn ur ms`, then `sv nb da fi he cs ro
+el uk`. English is unprefixed, `/en/…` 301s to bare, `/pt-br/…` 301s to `/pt-BR/…`, and
+`ar`, `ur` and `he` are RTL. The language comes from the URL and nothing else. Being in the
+list means this package has the language's strings, direction and plural rules. It does not
+mean anyone publishes it: a project declares its own in `i18n.locales`, and a site the ones it
+serves with `docsServer`'s `languages`.
 
-`check-locales.mjs` compares all seven files key for key **in both directions**, so any
-chrome key this package needs would be fourteen mandatory edits in the consumer. It needs
+Normalise at the boundary: `zh-Hans` to `zh`, `pt_BR` to `pt-BR`, `zh-TW`, `zh-HK` and `zh-MO`
+to `zh-Hant`, `iw` to `he`, `in` to `id`, `no` to `nb`. Traditional Chinese is one variant and
+never folds into `zh`. `pt-PT`, `nn` and `fil` are refused by name. An alias never makes an
+address: only another casing of a language's own prefix redirects.
+
+`check-locales.mjs` compares the site's locale files key for key **in both directions**, so any
+chrome key this package needs would be an edit to every one of them in the consumer. It needs
 none: UI strings ship inside the package and the nav label lives in the project config.
 
 ## Contract decisions (step 1)
@@ -217,14 +226,14 @@ key namespace exists.
 
 **`status` is a node type**, because `chip-support-matrix.md` carries 86 status glyphs
 that are data rather than decoration. Left as text they make a screen reader say "white
-heavy check mark" in seven languages, make a search for "supported" match nothing, and
+heavy check mark" in every language, make a search for "supported" match nothing, and
 force the decorative-unicode rule to grow an exception it cannot express. Authors keep
 typing the glyph, so the source still reads correctly on GitHub.
 
 **`Heading` carries `idSource` and `aliases`.** Two anchor conventions are already in
 production and are incompatible: engineering docs deep-link `#station-data` from the
 heading text, and every legal document depends on `#section-4` derived from the section
-number so one anchor addresses the same clause in all seven languages. `aliases` is
+number so one anchor addresses the same clause in every language. `aliases` is
 what keeps a link alive across a translation and across a rename.
 
 **Soft wraps fold into `TextNode.value`** with the CJK rule `legal-markdown.ts` already
@@ -889,7 +898,7 @@ point is that it states no floor.
 
 Colour is never the only channel. `inserted` and `deleted` measure 1.29:1 against each
 other, so the fence emits a gutter character; `lint.ts` bans the two glyphs an author would
-reach for and no glyph that survives the ban is covered by every font in seven languages,
+reach for and no glyph that survives the ban is covered by the fonts of every language,
 so a status mark is a CSS shape with a localised accessible name.
 
 ### `highlight` indexes the excerpt, and three of four designs read it the other way
@@ -1068,7 +1077,7 @@ place to put this" is.
 Three edits the plan's install table has and this deletes, each against the source:
 `root.tsx` already matches app paths by prefix so a docs mount under an app path inherits
 the accent for free; a missing `PATH_SCOPES` entry yields chrome-only strings, which is
-right because this package ships its own in seven languages; and the cookie redirect needs no
+right because this package ships its own; and the cookie redirect needs no
 edit, which step 5 got right for the wrong reason. It said the legal exemption's reason does
 not apply to a manual. It does, word for word: the translation notice links to the English
 address. Step 8 keeps docs addresses out of `LOCALISED_PATHS`, and that absence is the
@@ -1212,7 +1221,7 @@ names what stays unproved: that S3 answers a second conditional write with a 412
 rather than decoding `Content-Encoding`, which the whole stored-digest half of `prefetch`
 rests on.
 
-`hexdocs mv` is not built. Renaming across seven locales means rewriting inbound links,
+`hexdocs mv` is not built. Renaming across every locale means rewriting inbound links,
 which means emitting markdown, and this package has no printer. A regex rewriter would be a
 second, weaker parser disagreeing with the first about exactly the constructs the first was
 hand-written to get right, and the disagreement would surface as a broken link in a
@@ -2725,6 +2734,66 @@ stopped; with `shape-margin` deleted the nearest line is within a pixel of the o
 with the shape dropped (an important `shape-outside: none`, standing for a strict policy) no
 line enters the image's box. The cutout fragment is built from `CUTOUT`, which a test holds
 equal to the outline the fixture page compiles to.
+
+## Thirty languages
+
+What widening `LOCALES` from seven to thirty settled. The list itself is under "The languages".
+
+### A label covers the project's languages, not the package's
+
+`LocalisedLabel` was `Record<Locale, string>`, so a longer list would have asked every project
+for thirty labels on every nav group and refused every bundle already published, whose labels
+have seven. The type is now partial with English required, and coverage is checked where the
+list of languages is known: `loadProject` holds `nav.json` against `docs.json`'s `i18n.locales`,
+the `docs.json` schema holds `translate` glossary terms to the same list, and
+`validateManifestShape` holds a bundle's labels to the bundle's own `locales`. A site's
+`navLabel` falls back to this package's word for documentation in the reader's language.
+
+### `docsServer` takes the languages a site serves
+
+`languages: (project) => Locale[]`. An address in any other language is a 404 on pages and on
+machine text, and no alternate, sitemap row or agent answer names it. The machine rows are why
+the site's `:lang` route cannot do this alone: a resource route runs no parent loader, so
+`/de/hex-nfc/docs/llms.txt` would answer 200 on a site with no German. English is always served.
+Absent, every language is, which is what a site that passes nothing got before.
+
+### A browser is sent one language
+
+`ui/strings.ts` and `ui/locales/` are for the server and the toolchain. The page data carries
+the reader's set as `shell`, and the renderer imports only `ui/shell.ts`, which has no language
+in it. `test/render/entrypoints.test.ts` fails if a component reaches the tables, following only
+imports that survive compilation. A set carries the language's own name in the form its one
+sentence needs (Czech `do češtiny`), which is why there is no table of names.
+
+### Tokeniser 3, and why an index built by 2 is still read
+
+A combining mark now continues the word it is written in. It used to end it, which cut every
+Hindi, Bengali and Thai word at each vowel sign. Thai and Hangul runs emit bigrams, for the
+reason Chinese does and because Korean joins its particles to the noun. `Intl.Segmenter` was not
+used for Thai: it answers from the runtime's own dictionary, and the index is built by one
+runtime and queried by another.
+
+`READABLE_TOKENISER_VERSIONS` accepts 2 beside 3. A version 2 index can only hold the first
+seven languages, and the two tokenisers agree on those: measured over the 742 files of one
+app's documentation in all seven, about 2.3 million terms, with no difference in a term or a
+word count. `test/search/compatibility.test.ts` holds the same over the fixture corpus. Refusing 2
+would have switched search off on every page already published until its bundle was built again.
+
+### Line wrapping is a rule about script
+
+A line break inside a paragraph folds to nothing between two wide characters and to a space
+otherwise. Hangul is drawn wide and written with spaces, so it folds to a space. Thai cannot be
+decided from the characters, because it puts a space between phrases and none between words: a
+break becomes a space, and a Thai file is wrapped only where the text already has one.
+
+### Per-language tables that are easy to forget
+
+`SCRIPT_TYPE` in `kit/src/theme/stylesheet.ts` and `COLUMNS_PER_PX` in
+`kit/src/compile/lint/page.ts` (leading and measure per script), `LABEL_PUNCTUATION` in
+`lower.ts`, `SENTENCE_ENDINGS` and `FULL_STOP` in `lint/page.ts`, `TERMINATORS` in
+`lint/prose.ts`, `SCRIPT_FOLDS` in `src/search/normalise.ts`, and a `TOKENISER_INPUTS` row. The
+typecheck asks for a new language's strings and plural rule, a test for its script and its
+tokeniser row, and nothing asks for the rest.
 
 ## Code style
 

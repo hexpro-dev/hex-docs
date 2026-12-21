@@ -27,7 +27,7 @@
  */
 
 import { AST_VERSION, type AstVersion } from './ast.js';
-import { LOCALES, sortLocales } from './locales.js';
+import { sortLocales } from './locales.js';
 import { NAV_GROUP_ID_PATTERN } from './nav.js';
 import type { Audience, LocalisedLabel, TranslationState } from './frontmatter.js';
 import type { HeadingDepth } from './ast.js';
@@ -208,7 +208,7 @@ export interface PageLocaleRecord {
 	 * A count would be cheaper and would not do the job. Heading parity is graded: an
 	 * error when the translation is current, and a warning **naming the drifted
 	 * headings** when it is already stale. A number cannot name anything, and
-	 * downloading every page payload in seven locales to grade parity is exactly what
+	 * downloading every page payload in every locale to grade parity is exactly what
 	 * the manifest exists to avoid.
 	 */
 	headings: HeadingRecord[];
@@ -242,7 +242,7 @@ export interface PageRecord {
  *
  * No inline titles: `nav.json` is language-neutral and titles come from each locale's
  * front matter, which this manifest already carries per page per locale. Inlining
- * seven locales of title here would be a derived field with nothing checking it
+ * every locale of title here would be a derived field with nothing checking it
  * against the pages it was derived from.
  *
  * Flat, and it used to carry a `children` array that nothing ever wrote. It could not
@@ -276,8 +276,8 @@ export interface ManifestNavNode {
 	 * The `nav.json` group ids enclosing this page, outermost first. Omitted when there are
 	 * none, never an empty array, so one tree has one spelling.
 	 *
-	 * Ids rather than labels, because a label is seven strings and a nav of sixty pages would
-	 * repeat each group's seven on every row it holds. The labels are in `navGroups`, once.
+	 * Ids rather than labels, because a label is a string per language and a nav of sixty pages would
+	 * repeat each group's on every row it holds. The labels are in `navGroups`, once.
 	 */
 	groups?: string[];
 }
@@ -409,7 +409,7 @@ export interface BundleManifest {
 	pages: Record<string, PageRecord>;
 	nav: ManifestNavNode[];
 	/**
-	 * Group id to its label in every language, for exactly the ids some `nav` node names.
+	 * Group id to its label in every one of `locales`, for exactly the ids some `nav` node names.
 	 * Keys sorted by code point. Omitted when no node is in a group.
 	 *
 	 * A group enclosing only pages that did not make it into the bundle has no row to label,
@@ -642,12 +642,12 @@ export function validateManifestShape(manifest: BundleManifest): string[] {
 	}
 	for (const id of labelled) {
 		if (!named.has(id)) problems.push(`navGroups labels "${id}", which no nav entry is in.`);
-		const label: Partial<Record<Locale, string>> = manifest.navGroups?.[id] ?? {};
-		for (const locale of LOCALES) {
+		const label = manifest.navGroups?.[id] ?? {};
+		for (const locale of manifest.locales) {
 			const text = label[locale];
 			if (typeof text !== 'string' || text.length === 0) {
 				problems.push(
-					`navGroups["${id}"] has no label in "${locale}". nav.json requires all seven.`,
+					`navGroups["${id}"] has no label in "${locale}", which this bundle publishes.`,
 				);
 			}
 		}

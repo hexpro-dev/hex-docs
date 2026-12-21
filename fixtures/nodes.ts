@@ -167,7 +167,7 @@ export const NODE_CLAIMS: readonly NodeClaim[] = [
 		variant: 'tip, no title',
 		file: 'content/en/guide/first-tag.md',
 		pattern: /^:::tip$/m,
-		why: 'No title, so the renderer has to supply the localised default label. That path exists in seven languages and would otherwise never run.',
+		why: 'No title, so the renderer has to supply the localised default label. That path exists in every language and would otherwise never run.',
 	},
 	{
 		type: 'callout',
@@ -377,7 +377,7 @@ export const NODE_CLAIMS: readonly NodeClaim[] = [
 		variant: 'yes',
 		file: 'content/en/reference/chip-support.md',
 		pattern: /\| \u2705 \|/,
-		why: 'The commonest glyph in the real matrix, 59 of the 86. Left as text it makes a screen reader say "white heavy check mark" in seven languages and makes a search for "supported" match nothing.',
+		why: 'The commonest glyph in the real matrix, 59 of the 86. Left as text it makes a screen reader say "white heavy check mark" in every language and makes a search for "supported" match nothing.',
 	},
 	{
 		type: 'status',

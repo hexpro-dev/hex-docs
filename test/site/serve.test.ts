@@ -10,6 +10,7 @@
 
 import { beforeAll, describe, expect, test } from 'vitest';
 
+import { FIXTURE_LOCALES } from '../../fixtures/corpus.js';
 import { AST_VERSION } from '../../src/contracts/ast.js';
 
 import { TRANSLATION_STATES, type TranslationState } from '../../src/contracts/frontmatter.js';
@@ -104,7 +105,7 @@ function withoutLocale(manifest: BundleManifest, locale: Locale): BundleManifest
 describe('page()', () => {
 	test('serves a page with its seo answer, its data and the site theme class', async () => {
 		const loaded = await docsServer(sources).page(url('/fixture-app/docs/guide/first-tag'));
-		expect(loaded.seo).toEqual({ indexable: true, languages: [...LOCALES] });
+		expect(loaded.seo).toEqual({ indexable: true, languages: [...FIXTURE_LOCALES] });
 		expect(loaded.data.page.slug).toBe('guide/first-tag');
 		expect(loaded.data.bundleBase).toBe(`/_docs/fixture-app/${site.versions[0]?.label}`);
 		expect(loaded.themeClass).toBe('app-fixture');
@@ -163,7 +164,12 @@ describe('page()', () => {
 			'/banana/fixture-app/docs/guide',
 			'/zh-hans/fixture-app/docs/guide',
 			'/pt_br/fixture-app/docs/guide',
-			'/hi/fixture-app/docs/guide',
+			'/fil/fixture-app/docs/guide',
+			// Spellings that mean a language and are not its address: only another casing of the
+			// prefix is corrected.
+			'/zh-tw/fixture-app/docs/guide',
+			'/iw/fixture-app/docs/guide',
+			'/no/fixture-app/docs/guide',
 			'/ja/fixture-app/docs/typo',
 			'/fixture-app/docs/%E0%A4%A',
 		]) {
@@ -706,6 +712,92 @@ describe('resource()', () => {
 			}
 		}
 		expect(served).toBe(LOCALES.length * (site.pages.length + 2));
+	});
+});
+
+describe('the languages a site serves', () => {
+	// The bundle holds seven and the site publishes three of them. English is left out of the
+	// answer on purpose: it is always served, and a host that forgot to say so has not
+	// unpublished its own documentation.
+	const languages = (project: string): readonly Locale[] => {
+		expect(project).toBe('fixture-app');
+		return ['ja', 'ar'];
+	};
+	const partial = () => docsServer({ ...sources, languages });
+
+	test('a page in one of them is served, and in any other is a 404', async () => {
+		const server = partial();
+		for (const path of [
+			'/fixture-app/docs',
+			'/ja/fixture-app/docs',
+			'/ar/fixture-app/docs/guide',
+		]) {
+			expect((await server.page(url(path))).data.page.project, path).toBe('fixture-app');
+		}
+		// French is in the bundle and German is not, and neither is published here.
+		for (const path of ['/fr/fixture-app/docs', '/de/fixture-app/docs/guide']) {
+			expect((await thrown(server.page(url(path)))).status, path).toBe(404);
+		}
+	});
+
+	test('the machine text is a 404 as well, which no parent route would have made it', async () => {
+		const server = partial();
+		for (const file of ['llms.txt', 'llms-full.txt', 'index.md', 'guide/first-tag.md']) {
+			const served = await server.resource(url(`/ja/fixture-app/docs/${file}`));
+			expect({ file, status: served.status }).toEqual({ file, status: 200 });
+			for (const locale of ['fr', 'de']) {
+				const refused = await server.resource(url(`/${locale}/fixture-app/docs/${file}`));
+				expect({ locale, file, status: refused.status }).toEqual({ locale, file, status: 404 });
+			}
+		}
+	});
+
+	test('a wrong casing is corrected for a language it serves and not for one it does not', async () => {
+		// A 301 to an address that answers 404 tells a crawler the page exists.
+		const server = partial();
+		const known = await thrown(server.page(url('/JA/fixture-app/docs/guide')));
+		expect([known.status, known.headers.get('Location')]).toEqual([
+			301,
+			'/ja/fixture-app/docs/guide',
+		]);
+		const typo = await thrown(server.page(url('/JA/fixture-app/docs/ghost')));
+		expect([typo.status, typo.headers.get('Location')]).toEqual([
+			301,
+			'/ja/fixture-app/docs/ghost',
+		]);
+		for (const path of ['/FR/fixture-app/docs/guide', '/FR/fixture-app/docs/ghost', '/DE/x']) {
+			expect((await thrown(server.page(url(path)))).status, path).toBe(404);
+		}
+	});
+
+	test('no alternate and no sitemap row names a language it does not serve', async () => {
+		const server = partial();
+		const loaded = await server.page(url('/fixture-app/docs/guide/first-tag'));
+		expect(loaded.seo).toEqual({ indexable: true, languages: ['en', 'ar', 'ja'] });
+		const rows = server.sitemap();
+		expect(rows.length).toBeGreaterThan(3);
+		for (const row of rows) {
+			for (const language of row.languages)
+				expect(['en', 'ar', 'ja'], row.path).toContain(language);
+			expect(Object.keys(row.lastmods).sort(), row.path).toEqual([...row.languages].sort());
+		}
+	});
+
+	test('a language it serves and the bundle lacks is the English page under a notice', async () => {
+		// What a site gets on the day it adds a language: documentation labelled before the
+		// language existed still answers, says so, and stays out of the index.
+		const server = docsServer({ ...sources, languages: () => ['de'] });
+		const loaded = await server.page(url('/de/fixture-app/docs/guide/first-tag'));
+		expect(loaded.data.page.locale).toBe('en');
+		expect(loaded.data.notice).toEqual({ state: 'fallback', requested: 'de' });
+		expect(loaded.seo).toEqual({ indexable: false, languages: ['en'] });
+		// The word for the mount is German although the config names no German one, and the
+		// group headings are the source's, marked as such.
+		expect(loaded.data.navLabel).toBe('Dokumentation');
+		const group = loaded.data.nav.find((node) => node.kind === 'group');
+		if (group !== undefined) expect(group.labelLocale).toBe('en');
+		const llms = await server.resource(url('/de/fixture-app/docs/llms.txt'));
+		expect(llms.status).toBe(200);
 	});
 });
 

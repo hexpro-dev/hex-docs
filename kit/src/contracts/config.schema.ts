@@ -70,15 +70,16 @@ import {
 // ---------------------------------------------------------------------------
 
 /**
- * Every locale required. A partially translated nav label is not a state worth
- * supporting: the failure is an English word under an Arabic heading in a
- * right-to-left column, which reads as a bug to every reader who sees it and to none
- * of the people able to fix it.
+ * English required, every other locale optional here.
+ *
+ * Which locales a label must carry depends on the project, and a schema for one file
+ * cannot see another: `nav.json` labels have to cover `docs.json`'s `i18n.locales`, which
+ * `loadProject` checks once it holds both, and a bundle's have to cover the bundle's own
+ * `locales`, which `validateManifestShape` checks.
  */
-export const localisedLabelSchema: z.ZodType<LocalisedLabel> = z.record(
-	localeSchema,
-	z.string().min(1).max(40),
-);
+export const localisedLabelSchema: z.ZodType<LocalisedLabel> = z
+	.partialRecord(localeSchema, z.string().min(1).max(40))
+	.refine((label) => label.en !== undefined, 'A label needs at least its English text, "en".');
 
 /**
  * Accepted and ignored on every root object.
@@ -283,7 +284,7 @@ export const glossaryEntrySchema = z.discriminatedUnion('kind', [
 	z.strictObject({
 		kind: z.literal('translate'),
 		term: z.string().min(1),
-		translations: z.record(localeSchema, z.string().min(1)),
+		translations: z.partialRecord(localeSchema, z.string().min(1)),
 		note: z.string().optional(),
 	}),
 ]);
@@ -320,6 +321,20 @@ export const docsProjectConfigSchema = z
 		// is what every other reader of a config trusts.
 		for (const problem of protectedRuleViolations(config as DocsProjectConfig)) {
 			context.addIssue({ code: 'custom', path: ['lint', 'rules'], message: problem });
+		}
+		// A term with one spelling per language has to have one in every language this
+		// project publishes, or the glossary rule has nothing to hold that language's pages to.
+		for (const [index, entry] of (config.glossary ?? []).entries()) {
+			if (entry.kind !== 'translate') continue;
+			const missing = config.i18n.locales.filter(
+				(locale) => entry.translations[locale] === undefined,
+			);
+			if (missing.length === 0) continue;
+			context.addIssue({
+				code: 'custom',
+				path: ['glossary', index, 'translations'],
+				message: `"${entry.term}" has no translation in ${missing.join(', ')}, which i18n.locales publishes.`,
+			});
 		}
 	});
 
@@ -380,7 +395,7 @@ export const docsSiteConfigSchema = z
 		site: z.literal(SITE_CONFIG_VERSION),
 		project: projectIdSchema,
 		// Leading slash, no trailing slash, no locale segment. A basePath carrying a locale
-		// would have to exist seven times.
+		// would have to exist once per language.
 		basePath: z
 			.string()
 			// Segment form, so `/hex-nfc//docs` is refused rather than quietly collapsed. A
@@ -390,10 +405,10 @@ export const docsSiteConfigSchema = z
 				'Expected /project/docs: leading slash, no trailing slash, no empty segment.',
 			)
 			// The locale is added by the address builder, because English is unprefixed and
-			// the other six are not. A basePath carrying one would have to exist seven times,
+			// the others are not. A basePath carrying one would have to exist once per language,
 			// and the way it gets in is somebody pasting a docs URL out of their browser
 			// while reading the Japanese page. Derived from `matchLocale` so this stays true
-			// for an eighth language, and so it already covers `pt-br` and `zh-hans`.
+			// for the next language, and so it already covers `pt-br` and `zh-hans`.
 			.refine((value) => {
 				const first = value.split('/')[1] ?? '';
 				return !matchLocale(first).ok;

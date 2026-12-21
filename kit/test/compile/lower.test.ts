@@ -209,7 +209,7 @@ describe('a callout', () => {
 	});
 
 	test('is labelled in the language of the page, punctuated as that language punctuates it', () => {
-		const expected: Record<Locale, string> = {
+		const punctuated: Partial<Record<Locale, string>> = {
 			en: '**Tip:**',
 			zh: '**\u63d0\u793a\uff1a**',
 			ar: '**\u062a\u0644\u0645\u064a\u062d:**',
@@ -217,10 +217,15 @@ describe('a callout', () => {
 			ja: '**\u30d2\u30f3\u30c8\uff1a**',
 			fr: '**Conseil\u00a0:**',
 			'pt-BR': '**Dica:**',
+			'zh-Hant': `**${CALLOUT_LABELS['zh-Hant'].tip}\uff1a**`,
 		};
 		for (const locale of LOCALES) {
-			expect(rawOf(lines(':::tip', 'Text.', ':::'), { locale })).toBe(
-				`> ${expected[locale]} Text.`,
+			// The languages with their own punctuation are written out above. The rest set the
+			// Latin colon against the word, so what is left to check is that nobody gave one of
+			// them a colon it does not use.
+			const expected = punctuated[locale] ?? `**${CALLOUT_LABELS[locale].tip}:**`;
+			expect(rawOf(lines(':::tip', 'Text.', ':::'), { locale }), locale).toBe(
+				`> ${expected} Text.`,
 			);
 		}
 		// A title follows a full-width colon with no space, and a Latin colon with one.

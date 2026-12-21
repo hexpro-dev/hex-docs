@@ -37,8 +37,8 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
-import { SITE_ROOT, materialiseCorpus } from '../../../fixtures/index.js';
-import { LOCALES, type Locale } from '../../../src/contracts/locales.js';
+import { SITE_ROOT, materialiseCorpus, FIXTURE_LOCALES } from '../../../fixtures/index.js';
+import type { Locale } from '../../../src/contracts/locales.js';
 import { traceOutline } from '../../src/compile/assets.js';
 import { buildBundle, type BuildResult } from '../../src/compile/build.js';
 import { canonicalJson, gunzipMember } from '../../src/compile/serialise.js';
@@ -145,7 +145,7 @@ describe('the compiled corpus', () => {
 		const traced = traceOutline(readFileSync(join(SITE_ROOT, 'assets', 'key-fob.png')));
 		expect(traced.ok).toBe(true);
 		const byLocale = result.pages.get('guide/tag-shapes');
-		expect([...(byLocale?.keys() ?? [])].sort()).toEqual([...LOCALES].sort());
+		expect([...(byLocale?.keys() ?? [])].sort()).toEqual([...FIXTURE_LOCALES].sort());
 		for (const [locale, output] of byLocale ?? []) {
 			const cutouts = output.page.body.filter(
 				(block) => block.type === 'figure' && block.kind === 'cutout-end',
@@ -369,7 +369,7 @@ describe('the compiled corpus', () => {
 });
 
 describe('what the goldens pin about every locale', () => {
-	test.each(LOCALES)('%s has a search index and an llms.txt in the manifest', (locale) => {
+	test.each(FIXTURE_LOCALES)('%s has a search index and an llms.txt in the manifest', (locale) => {
 		expect(result.manifest.search[locale]).toBeDefined();
 		expect(result.manifest.llms[locale]).toBeDefined();
 		expect(result.manifest.coverage[locale]).toBeDefined();

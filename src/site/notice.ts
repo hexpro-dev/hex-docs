@@ -68,10 +68,10 @@ export function translationNotice(page: CompiledPage, requested: Locale): DocsTr
  * Whether the served page may be indexed.
  *
  * Two reasons for `false`, and `site.ts` states both where `DocsSeo` is declared. A
- * pinned version is not the canonical one, and an English page served at six other
+ * pinned version is not the canonical one, and an English page served at the other
  * addresses is duplicate content: hex-nfc's first bundle is English-only, so without this
- * every page ships seven URLs of byte-identical English, each self-canonicalising and
- * each declaring the other six as alternates.
+ * every page ships one URL of byte-identical English per language, each self-canonicalising and
+ * each declaring the others as alternates.
  *
  * A stale translation stays indexable. It is a real translation of a real page in that
  * language and the right result for a reader searching in it, which is not true of the
