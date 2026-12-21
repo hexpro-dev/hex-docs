@@ -2069,6 +2069,14 @@
 }
 
 /*
+ * The name of a programming language keeps its own capitals in Turkish, whose capital i has
+ * a dot.
+ */
+.hx-root .hx-fence-lang:lang(tr) {
+	text-transform: none;
+}
+
+/*
  * The motion gate is the media query and only the media query. It needs no JavaScript and
  * is correct on the first paint, which is exactly what a rule keyed off the root's
  * `data-reduced` attribute would not be.
