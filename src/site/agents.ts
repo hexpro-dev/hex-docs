@@ -404,9 +404,7 @@ function integerArgument(args: Json, name: string, min: number, max: number): nu
 
 /** The languages this site serves any of its documentation in, in the package's order. */
 function servedLanguages(library: AgentLibrary): Locale[] {
-	return LOCALES.filter((locale) =>
-		library.configs.some((site) => library.serves(site, locale)),
-	);
+	return LOCALES.filter((locale) => library.configs.some((site) => library.serves(site, locale)));
 }
 
 /**
