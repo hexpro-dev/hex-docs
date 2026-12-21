@@ -45,7 +45,7 @@ export const zhHant: ShellStrings = {
 		notFoundBody: '這個版本的說明文件中沒有此頁面。',
 		unsupportedTitle: '無法顯示此頁面',
 		unsupportedBody: '此頁面以較新的格式發布，本網站尚無法讀取。',
-		byline: '由 {name} 編寫',
+		byline: '由 {name} 撰寫',
 		lastUpdated: '上次更新：{date}',
 		pageMenu: '頁面選項',
 		viewMarkdown: '以 Markdown 格式檢視',
