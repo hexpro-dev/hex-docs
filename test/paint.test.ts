@@ -1536,7 +1536,11 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 		{
 			name: 'an Arabic mark drawn with the Latin question mark',
 			edit: (css) =>
-				once(css, ".hx-root .hx-more-mark:lang(ar)::before {\n\tcontent: '\\61F';\n}\n\n", ''),
+				once(
+					css,
+					".hx-root .hx-more-mark:lang(ar)::before,\n.hx-root .hx-more-mark:lang(ur)::before {\n\tcontent: '\\61F';\n}\n\n",
+					'',
+				),
 			expect: ['The more-arabic probe'],
 		},
 	];
