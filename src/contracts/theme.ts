@@ -142,7 +142,7 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
 		// Deliberately not the same token as the furniture accent. #0b76d9 on the void
 		// ground is 4.23:1, which clears the 3:1 a large control needs and misses the
 		// 4.5:1 an inline link in body text needs. Sharing one token would ship failing
-		// contrast on the most common interactive element on every page in seven
+		// contrast on the most common interactive element on every page in all
 		// languages, and make it unfixable without a breaking change.
 		role: 'Inline prose links. Held to 4.5:1 against the ground. Measures 7.35:1 against the ground.',
 	},

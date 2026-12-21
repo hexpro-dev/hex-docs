@@ -220,7 +220,7 @@ export interface BreakNode {
  * `chip-support-matrix.md` carries 86 status glyphs, 59 white heavy check marks
  * among them, and they are the data rather than decoration: a Legend section defines
  * each one. Three things break if they stay as text. A screen reader announces
- * "white heavy check mark" in all seven languages. Search for "supported" matches no
+ * "white heavy check mark" in every language. Search for "supported" matches no
  * row. And the global rule against decorative unicode has to grow an exception it
  * cannot express, because the same glyph is decoration on the next page.
  *
@@ -379,7 +379,7 @@ export type HeadingDepth = 2 | 3 | 4 | 5 | 6;
  *   `#station-data` this way. It is locale-dependent by construction.
  * - `explicit` is an author-written `{#id}`. Identical in every language.
  * - `section-number` is derived from a leading section number. Every legal document
- *   depends on it: `#section-4` addresses the same clause in all seven languages, and
+ *   depends on it: `#section-4` addresses the same clause in every language, and
  *   `hex-web/apps/front/app/legal/CLAUDE.md` records why, that slugs from headings
  *   would give every language its own anchors and silently break every link into a
  *   document.
@@ -419,7 +419,7 @@ export interface Heading {
 	 * a link from a support reply written last year still works.
 	 *
 	 * The renderer emits `id` and leaves the rest to a scroll handler, rather than
-	 * emitting seven empty anchor elements per heading.
+	 * emitting an empty anchor element per language per heading.
 	 */
 	aliases?: string[];
 	/**

@@ -35,23 +35,37 @@
 					"es",
 					"ja",
 					"fr",
-					"pt-BR"
+					"pt-BR",
+					"de",
+					"ko",
+					"zh-Hant",
+					"it",
+					"nl",
+					"pl",
+					"tr",
+					"hi",
+					"id",
+					"vi",
+					"th",
+					"bn",
+					"ur",
+					"ms",
+					"sv",
+					"nb",
+					"da",
+					"fi",
+					"he",
+					"cs",
+					"ro",
+					"el",
+					"uk"
 				]
 			},
 			"additionalProperties": {
 				"type": "string",
 				"minLength": 1,
 				"maxLength": 40
-			},
-			"required": [
-				"en",
-				"zh",
-				"ar",
-				"es",
-				"ja",
-				"fr",
-				"pt-BR"
-			]
+			}
 		},
 		"versions": {
 			"minItems": 1,

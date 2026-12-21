@@ -4,8 +4,8 @@
  * Language-neutral on purpose. It references slugs, and titles come from each
  * locale's own front matter, which is what makes "a page cannot exist in one language
  * and not another" a thing the compiler can check rather than a thing somebody
- * notices. Ordering lives here rather than in a front matter number because seven
- * numbers that have to agree is six chances to disagree.
+ * notices. Ordering lives here rather than in a front matter number because one
+ * number per language, all of which have to agree, is a chance to disagree in each.
  *
  * It is also the page namespace. A published page that appears nowhere in this file
  * is an orphan: reachable by URL, unreachable by reading, and invisible to prev/next.
@@ -47,10 +47,11 @@ export interface NavDocItem {
 export interface NavGroupItem {
 	group: string;
 	/**
-	 * All seven locales, every one required. A partially translated sidebar label is
-	 * not a state worth supporting: the failure is an English word sitting under an
-	 * Arabic heading in a right-to-left column, which reads as a bug to every reader
-	 * who sees it and to none of the people who could fix it.
+	 * Every locale in the project's `i18n.locales`, which the loader checks. A partially
+	 * translated sidebar label is not a state worth supporting: the failure is an English
+	 * word sitting under an Arabic heading in a right-to-left column, which reads as a bug
+	 * to every reader who sees it and to none of the people who could fix it. A label may
+	 * carry languages the project does not publish yet.
 	 */
 	label: LocalisedLabel;
 	/**

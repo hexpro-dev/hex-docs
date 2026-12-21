@@ -88,6 +88,20 @@ export interface DocsServerOptions extends DocsSources {
 	licence?: DocsLicence;
 	/** The agent interface's identity and the paths the host mounts it at. */
 	agents?: DocsAgentConfig;
+	/**
+	 * The languages this site serves a mount in. English is always one of them.
+	 *
+	 * This package has strings for thirty languages and a site publishes some of them. An
+	 * address in any other language is a 404 here, on pages and on machine text alike, and
+	 * no alternate, sitemap row or agent answer names it, whatever the bundle holds. A
+	 * function of the project because a site may serve one app's documentation in a language
+	 * before another's. Every language when absent.
+	 *
+	 * The machine rows are why this cannot be left to the site's own `:lang` route: a
+	 * resource route runs no parent loader, so nothing else would refuse
+	 * `/de/hex-nfc/docs/llms.txt` on a site with no German.
+	 */
+	languages?: (project: string) => readonly Locale[];
 	/** The per-process token buckets, per client address. `DEFAULT_RATE_LIMIT` when absent. */
 	rateLimit?: { mcp?: RateLimit; search?: RateLimit };
 	/** Milliseconds since the epoch, for the token buckets. `Date.now` when absent; tests pass one. */
@@ -187,6 +201,9 @@ function buildTables(configs: readonly DocsSiteConfig[]): Tables {
 	return { pages, resources };
 }
 
+/** Whether the site serves a mount in a language. `DocsServerOptions.languages`, applied. */
+type Serves = (site: DocsSiteConfig, locale: Locale) => boolean;
+
 type Located<E> =
 	| { kind: 'moved'; location: string }
 	| { kind: 'missing' }
@@ -201,11 +218,12 @@ type Located<E> =
  *
  * 1. An unprefixed path the table knows is English. Tried first because a static row
  *    outranks `:lang` in the router, so a known bare path never reached a language check.
- * 2. Otherwise the first segment must be one of the seven, compared case-insensitively,
- *    or the answer is 404. `matchLocale` also folds `zh-hans` and `pt_BR`, and that fold
- *    is refused here on purpose: `lang.tsx` accepts exactly the seven spellings, so a
+ * 2. Otherwise the first segment must be a language, compared case-insensitively, or the
+ *    answer is 404. `matchLocale` also folds `zh-hans` and `pt_BR`, and that fold is
+ *    refused here on purpose: `lang.tsx` accepts exactly the spellings it publishes, so a
  *    resource route that 301ed `/zh-hans/...` would answer an address the page beside it
- *    404s.
+ *    404s. A language the site does not serve this mount in is a 404 too, before any
+ *    redirect, so an unpublished `/DE/...` does not answer 301 to a page that is not there.
  * 3. `en` in any casing, and any other casing of a language, is found when the rest of the
  *    address is known, and the caller's canonical comparison then redirects it in one hop to
  *    the canonical spelling of the whole address. When the rest is not known, the language
@@ -214,7 +232,11 @@ type Located<E> =
  * Every redirect keeps `url.search`. The lookup decodes, so `/gu%69de` finds `guide` the way
  * the router already matched it; a segment that does not decode is a 404.
  */
-function locate<E>(url: URL, table: Map<string, E>): Located<E> {
+function locate<E extends { site: DocsSiteConfig }>(
+	url: URL,
+	table: Map<string, E>,
+	serves: Serves,
+): Located<E> {
 	const raw = url.pathname.split('/').filter((segment) => segment !== '');
 	let decoded: string[];
 	try {
@@ -232,11 +254,16 @@ function locate<E>(url: URL, table: Map<string, E>): Located<E> {
 	if (!match.ok || match.locale.toLowerCase() !== segment.toLowerCase()) return { kind: 'missing' };
 
 	const entry = table.get(`/${decoded.slice(1).join('/')}`.toLowerCase());
-	if (entry !== undefined) return { kind: 'found', locale: match.locale, entry };
+	if (entry !== undefined) {
+		return serves(entry.site, match.locale)
+			? { kind: 'found', locale: match.locale, entry }
+			: { kind: 'missing' };
+	}
 	if (match.locale === SOURCE_LOCALE) {
 		return { kind: 'moved', location: `/${raw.slice(1).join('/')}${url.search}` };
 	}
-	if (segment !== match.locale) {
+	const known = [...table.values()].some((one) => serves(one.site, match.locale));
+	if (segment !== match.locale && known) {
 		const rest = raw.slice(1).join('/');
 		return {
 			kind: 'moved',
@@ -280,6 +307,10 @@ function factsFor(site: DocsSiteConfig, host: DocsHostFacts | undefined): DocsAp
 
 export function docsServer(options: DocsServerOptions): DocsServer {
 	const bundles = indexSources(options);
+	const serves: Serves = (site, locale) =>
+		locale === SOURCE_LOCALE ||
+		options.languages === undefined ||
+		options.languages(site.project).includes(locale);
 	const checked = new Map<DocsSiteConfig, Bundle>();
 	let tables: Tables | { broken: string } | undefined;
 	const machine: MachineOptions = {
@@ -323,6 +354,7 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 		configs: options.configs,
 		bundleFor,
 		options: machine,
+		serves,
 		broken: () => configProblem,
 		searchIndex(served, locale) {
 			const key = `${served.site.project}/${served.bundle.label}/${locale}`;
@@ -347,7 +379,7 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 			const routed = tablesOrError();
 			if ('broken' in routed) throw plain(500, routed.broken);
 
-			const located = locate(url, routed.pages);
+			const located = locate(url, routed.pages, serves);
 			if (located.kind === 'moved') throw moved(located.location);
 			if (located.kind === 'missing') throw plain(404, 'Not Found');
 
@@ -388,7 +420,10 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 				...(options.licence === undefined ? {} : { licence: options.licence }),
 			};
 			return {
-				seo: result.seo,
+				seo: {
+					...result.seo,
+					languages: result.seo.languages.filter((one) => serves(site, one)),
+				},
 				data,
 				...(site.themeClass === undefined ? {} : { themeClass: site.themeClass }),
 			};
@@ -401,7 +436,7 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 			const routed = tablesOrError();
 			if ('broken' in routed) return plain(500, routed.broken);
 
-			const located = locate(url, routed.resources);
+			const located = locate(url, routed.resources, serves);
 			if (located.kind === 'moved') return moved(located.location);
 			if (located.kind === 'missing') return plain(404, 'Not Found');
 
@@ -520,7 +555,7 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 					if (hidden.has(slug) || record === undefined) continue;
 					const parsed = requireSlug(slug, 'sitemap');
 					const path = slugToPath(parsed);
-					const languages = indexableLanguages(record);
+					const languages = indexableLanguages(record).filter((one) => serves(site, one));
 					// Each language's own date, because each is its own `<url>`: a stale
 					// translation was last changed when it was translated, not when the English
 					// was. The row's `lastmod` is the newest of them, for a host that writes one.

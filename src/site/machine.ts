@@ -243,11 +243,14 @@ export function outlineOf(manifest: BundleManifest, locale: Locale): Outline {
 		let label: string;
 		if (group !== undefined) {
 			key = `group:${group}`;
-			// Indexed without a fallback. `validateManifestShape`, which every served bundle has
-			// passed, refuses a group a node names with no label and a label missing a language,
-			// so a `??` here would be an arm nothing can reach dressed as a guard.
-			const labels = manifest.navGroups as Record<string, LocalisedLabel>;
-			label = (labels[group] as LocalisedLabel)[locale];
+			// `validateManifestShape`, which every served bundle has passed, refuses a group a node
+			// names with no label and a label missing one of the bundle's own languages, the
+			// source among them. A site can serve a language the bundle does not have, and that
+			// reader gets the source's label over the source's pages.
+			const labels = (manifest.navGroups as Record<string, LocalisedLabel>)[
+				group
+			] as LocalisedLabel;
+			label = labels[locale] ?? (labels[manifest.sourceLocale] as string);
 		} else {
 			const top = node.slug.indexOf('/');
 			const section = top < 0 ? '' : node.slug.slice(0, top);

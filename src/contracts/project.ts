@@ -93,7 +93,7 @@ export const PARITY_MODES = ['graceful', 'required'] as const;
  *
  * `graceful` publishes what exists and marks the rest; `required` makes a missing
  * translation a publish-blocking error. hex-nfc ships `graceful`, because its three
- * documents are English-only and a rule that assumes seven locales would block its
+ * documents are English-only and a rule that assumes every locale would block its
  * first bundle. It flips to `required` once a manual is fully translated and staying
  * that way is the property worth enforcing.
  */
@@ -218,7 +218,8 @@ export type GlossaryEntry =
 			kind: 'translate';
 			term: string;
 			/** Every locale, so a translator agent cannot pick one of two spellings. */
-			translations: Record<Locale, string>;
+			/** Every locale in `i18n.locales`, which the schema checks. */
+			translations: Partial<Record<Locale, string>>;
 			note?: string;
 	  };
 
@@ -273,7 +274,7 @@ export interface DocsProjectConfig {
 	 * Terms a translator must not localise, and terms that must be localised exactly
 	 * one way.
 	 *
-	 * Seven languages, a technical corpus and one page written across several sessions
+	 * Many languages, a technical corpus and one page written across several sessions
 	 * is how `tag`, `scan` and `record` end up rendered three ways in the same Japanese
 	 * manual, and how a chip part number ends up translated.
 	 */

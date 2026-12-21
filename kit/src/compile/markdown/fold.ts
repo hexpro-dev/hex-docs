@@ -7,7 +7,8 @@
  * records the rule and where it comes from: `hex-web/apps/front/app/lib/legal-markdown.ts`
  * already ships it, and the part that is easy to get wrong is the joiner. It is a
  * space unless the characters on *both* sides are wide, because the seam between a
- * Latin word and a CJK word in a mixed sentence is a real space and stays one.
+ * Latin word and a CJK word in a mixed sentence is a real space and stays one. Hangul is
+ * the exception: it is drawn wide and it is written with spaces.
  *
  * The map back is the reason this is a module rather than a `join(' ')`. Without it
  * every inline finding would report the line the block started on, and a fifty-line
@@ -45,9 +46,25 @@ export const BREAK_SENTINEL = '\u0000';
 const WIDE =
 	/[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\ua960-\ua97f\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|[\u{20000}-\u{3ffff}]/u;
 
-/** True when the character is drawn full width, and therefore needs no joining space. */
+/** True when the character is drawn full width, and so takes two columns. */
 export function isWide(character: string): boolean {
 	return WIDE.test(character);
+}
+
+/** The Hangul blocks inside `WIDE`: jamo, compatibility jamo, extended jamo and syllables. */
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/u;
+
+/**
+ * True when two of these characters meeting across a line break are one run of text.
+ *
+ * Wide and not Hangul. Korean is drawn as wide as Chinese and puts a space between its
+ * words, so a line that wrapped between two words has to get its space back. Thai is the
+ * opposite case and cannot be decided here: it writes no space between words and one
+ * between phrases, so a break in a Thai paragraph becomes a space, and a Thai file is
+ * wrapped only where the text already has one.
+ */
+function joinsWithoutSpace(character: string): boolean {
+	return isWide(character) && !HANGUL.test(character);
 }
 
 /**
@@ -113,7 +130,7 @@ export function foldLines(lines: readonly SourceLine[]): FoldedText {
 				const next = firstCharacter(body);
 				// A joiner is only suppressed when both sides are wide. One wide side and one
 				// narrow is the mixed-script seam, which is a real space to a reader.
-				const joined = previous !== '' && next !== '' && isWide(previous) && isWide(next);
+				const joined = joinsWithoutSpace(previous) && joinsWithoutSpace(next);
 				text += joined ? '' : ' ';
 			}
 		}

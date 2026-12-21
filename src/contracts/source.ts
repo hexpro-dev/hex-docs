@@ -180,7 +180,7 @@ export const EXPLICIT_HEADING_ID_PATTERN = /[ \t]*\{#([a-z0-9]+(?:-[a-z0-9]+)*)\
  * A leading section number: `## 4. Termination`, `### 4.2 Refunds`.
  *
  * Produces `idSource: "section-number"` under a project configured for it, which is
- * how `#section-4` addresses the same clause in all seven languages. The trailing dot
+ * how `#section-4` addresses the same clause in every language. The trailing dot
  * is optional because both spellings are already in the legal documents.
  *
  * The number must be followed by whitespace and then something. A heading that is

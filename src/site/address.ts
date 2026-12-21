@@ -7,7 +7,7 @@
  * perfectly at one address while the site advertises another.
  *
  * The rules themselves come from the estate and are not this package's to choose.
- * English is unprefixed and the other six carry `/<locale>` at the front of the path, in
+ * English is unprefixed and every other language carries `/<locale>` at the front of the path, in
  * the spelling `LOCALES` declares, so `pt-BR` keeps its capital letters. A pinned version
  * is `/v/<label>` immediately after the mount, which is why `v` is a reserved slug root.
  *
@@ -37,7 +37,7 @@ export interface DocsAddress {
 	anchor?: string;
 }
 
-/** `''` for English, `/<locale>` for the other six. */
+/** `''` for English, `/<locale>` for every other language. */
 function localePrefix(locale: Locale): string {
 	return locale === SOURCE_LOCALE ? '' : `/${locale}`;
 }

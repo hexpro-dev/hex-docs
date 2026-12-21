@@ -211,7 +211,7 @@ export function routeTableProblems(
 		const lang = routes.find((node) => node.path === ':lang');
 		if (lang === undefined) {
 			problems.push(
-				"This site's route table has no top-level `:lang` route, so it does not have the seven-language URL scheme this package installs into.",
+				"This site's route table has no top-level `:lang` route, so it does not have the language-prefixed URL scheme this package installs into.",
 			);
 		} else {
 			arm('under `:lang`', lang.children ?? [], pages);

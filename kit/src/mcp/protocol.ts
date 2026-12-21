@@ -265,7 +265,7 @@ export function serve(
 		// Japanese query: the handler received three replacement characters followed by the
 		// second character, replied normally, and nothing reached stderr.
 		//
-		// It is reachable in four of the seven languages this package ships, on any
+		// It is reachable in most of the languages this package ships, on any
 		// `docs_page` slug or search query long enough to cross a read. The decoder holds
 		// the incomplete tail until the rest of it arrives, which is what the reference
 		// implementation gets for free by concatenating Buffers and decoding only up to the

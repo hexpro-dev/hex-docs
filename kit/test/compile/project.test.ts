@@ -78,6 +78,11 @@ function declaredLocales(config: Record<string, unknown>): string[] {
 	return (config.i18n as { locales: string[] }).locales;
 }
 
+/** A label in exactly these languages. */
+function labelIn(locales: readonly string[]): Record<string, string> {
+	return Object.fromEntries(locales.map((l) => [l, `Guide ${l}`]));
+}
+
 interface Tree {
 	/** Repository-root-relative path to its contents. A directory is made for each. */
 	files?: Record<string, string>;
@@ -294,6 +299,54 @@ describe('the states that are thrown rather than reported', () => {
 			pointer: '/items/0/hidden',
 		});
 		expect(error.finding.message).toContain('8 characters');
+	});
+
+	test('a nav label short of a language the project publishes names the group and the language', () => {
+		// Two files at once, so no schema can say it: `docs.json` gained a language and
+		// `nav.json` did not. Every gap in one finding, because they all arrive on one day.
+		const config = baseConfig();
+		(config.i18n as { locales: string[] }).locales = [...declaredLocales(config), 'de', 'th'];
+		const glossary = config.glossary as { kind: string; translations?: Record<string, string> }[];
+		for (const entry of glossary) {
+			if (entry.translations !== undefined) Object.assign(entry.translations, { de: 'x', th: 'x' });
+		}
+		const nav = baseNav();
+		nav.items = [
+			{ doc: 'index' },
+			{
+				group: 'guide',
+				label: labelIn(declaredLocales(config).filter((locale) => locale !== 'de')),
+				items: [{ link: 'https://example.com', external: true, label: { en: 'Out' } }],
+			},
+		];
+		const error = thrownBy(writeTree({ config, nav }));
+		expect(error.finding.location).toEqual({ kind: 'file', file: 'nav.json' });
+		expect(error.finding.message).toContain('the group "guide" has no label in de;');
+		expect(error.finding.message).toContain(
+			'the link to https://example.com has no label in zh, ar,',
+		);
+	});
+
+	test('a nav label may carry languages the project does not publish yet', () => {
+		const config = baseConfig();
+		const nav = baseNav();
+		nav.items = [
+			{
+				group: 'guide',
+				label: labelIn([...declaredLocales(config), 'de', 'th']),
+				items: [{ doc: 'index' }],
+			},
+		];
+		expect(() => loadProject(writeTree({ config, nav }))).not.toThrow();
+	});
+
+	test('a glossary term short of a published language names the term and the language', () => {
+		const config = baseConfig();
+		(config.i18n as { locales: string[] }).locales = [...declaredLocales(config), 'de'];
+		const error = thrownBy(writeTree({ config }));
+		expect(error.finding.message).toContain(
+			'has no translation in de, which i18n.locales publishes',
+		);
 	});
 });
 
@@ -534,11 +587,11 @@ describe('the locale a directory names', () => {
 
 	test('a directory that is not a language at all is refused with the matcher message', () => {
 		const loaded = loadProject(
-			writeTree({ files: { 'docs/site/content/hi/index.md': page('Home') } }),
+			writeTree({ files: { 'docs/site/content/fil/index.md': page('Home') } }),
 		);
-		const finding = only(loaded, 'content/hi/index.md');
-		expect(finding.message).toContain('Hindi is not a published web language');
-		expect(finding.remediation).toBe('Rename or remove content/hi/.');
+		const finding = only(loaded, 'content/fil/index.md');
+		expect(finding.message).toContain('Filipino is not a published language');
+		expect(finding.remediation).toBe('Rename or remove content/fil/.');
 		expect(loaded.pages.size).toBe(0);
 	});
 });

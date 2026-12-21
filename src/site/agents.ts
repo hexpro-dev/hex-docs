@@ -139,6 +139,8 @@ export interface AgentLibrary {
 	configs: readonly DocsSiteConfig[];
 	bundleFor(site: DocsSiteConfig): Bundle;
 	options: MachineOptions;
+	/** Whether the site serves a mount in a language. English always is. */
+	serves(site: DocsSiteConfig, locale: Locale): boolean;
 	/** Why the server cannot answer anything, such as an origin that is not one. */
 	broken(): string | undefined;
 	searchIndex(
@@ -400,6 +402,11 @@ function integerArgument(args: Json, name: string, min: number, max: number): nu
 	return value;
 }
 
+/**
+ * The language asked for. Any language this package knows is accepted, and one the site does
+ * not serve an app in is answered in English, which is what the tool says of a page with no
+ * translation. Refusing it would make the same call fail for one app and work for another.
+ */
 function languageArgument(args: Json): Locale {
 	const value = stringArgument(args, 'lang', 16, false);
 	if (value === undefined) return 'en';
@@ -531,7 +538,7 @@ async function summaryOf(library: AgentLibrary, entry: Entry): Promise<AppSummar
 		version: label,
 		updatedAt: newestUpdate(manifest),
 		pages: Object.keys(manifest.pages).length,
-		languages: [...manifest.locales],
+		languages: manifest.locales.filter((one) => library.serves(served.site, one)),
 	};
 	return {
 		id: entry.id,
@@ -635,8 +642,8 @@ async function runSearch(
 	for (const entry of chosen) {
 		const served = servedOf(library, entry);
 		const { manifest } = served.bundle;
-		const indexLocale =
-			manifest.search[input.lang] === undefined ? manifest.sourceLocale : input.lang;
+		const lang = library.serves(served.site, input.lang) ? input.lang : manifest.sourceLocale;
+		const indexLocale = manifest.search[lang] === undefined ? manifest.sourceLocale : lang;
 		const loaded = await library.searchIndex(served, indexLocale);
 		if (!loaded.ok) throw new Unavailable(loaded.message);
 		const found = searchIndex(loaded.index, input.query, {
@@ -655,8 +662,8 @@ async function runSearch(
 				title: hit.doc.title,
 				heading: hit.doc.heading,
 				anchor,
-				url: `${pageUrl(origin, served, input.lang, slug)}${fragment}`,
-				markdownUrl: markdownUrl(origin, served, input.lang, slug),
+				url: `${pageUrl(origin, served, lang, slug)}${fragment}`,
+				markdownUrl: markdownUrl(origin, served, lang, slug),
 				snippet: looksLikePage(payload) ? snippetOf(payload, anchor, language) : '',
 				score: Math.round(hit.score * 1000) / 1000,
 			});
@@ -940,9 +947,10 @@ const TOOLS: readonly Tool[] = [
 			const input = argumentsOf(args, ['app', 'slug', 'lang', 'offset']);
 			const entry = findApp(entries, stringArgument(input, 'app', 100, true));
 			const asked = stringArgument(input, 'slug', 200, true);
-			const lang = languageArgument(input);
+			const wanted = languageArgument(input);
 			const offset = integerArgument(input, 'offset', 0, Number.MAX_SAFE_INTEGER) ?? 0;
 			const served = servedOf(library, entry);
+			const lang = library.serves(served.site, wanted) ? wanted : 'en';
 			const slug = slugOf(served, asked);
 			const facts = entry.facts;
 			const page = await pageMarkdown(served, slug, lang, facts, library.options);
@@ -1073,12 +1081,25 @@ function instructions(library: AgentLibrary): string {
 	return `Read-only documentation for the apps${where}. list_apps names every app with its price, platforms and release status, including apps that have no documentation yet. search_docs finds sections of the documentation, and get_page reads a page as Markdown, in windows. Cite the web addresses the results carry.${licensed}`;
 }
 
-function toolList(): Json[] {
+/**
+ * The tools as `tools/list` names them, with `lang` narrowed to the languages some app here is
+ * served in, so an agent is not offered a language that would only ever be answered in English.
+ */
+function toolList(library: AgentLibrary): Json[] {
+	const languages = LOCALES.filter((locale) =>
+		library.configs.some((site) => library.serves(site, locale)),
+	);
+	const inputSchema = (tool: Tool): Json => {
+		const properties = tool.inputSchema['properties'] as Json;
+		if (properties['lang'] === undefined) return tool.inputSchema;
+		const lang = { ...LANG_ARGUMENT, enum: languages };
+		return { ...tool.inputSchema, properties: { ...properties, lang } };
+	};
 	return TOOLS.map((tool) => ({
 		name: tool.name,
 		title: tool.title,
 		description: tool.description,
-		inputSchema: tool.inputSchema,
+		inputSchema: inputSchema(tool),
 		outputSchema: tool.outputSchema,
 		annotations: { title: tool.title, ...READ_ONLY },
 	}));
@@ -1157,7 +1178,7 @@ async function legacy(
 		});
 	}
 	if (method === 'ping') return answer(200, id, {});
-	if (method === 'tools/list') return answer(200, id, { tools: toolList() });
+	if (method === 'tools/list') return answer(200, id, { tools: toolList(context.library) });
 	if (method === 'tools/call') {
 		const called = await callTool(params, context);
 		return called.ok
@@ -1222,7 +1243,8 @@ async function modern(
 		);
 	}
 	if (method === 'ping') return answer(200, id, complete({}));
-	if (method === 'tools/list') return answer(200, id, complete({ tools: toolList(), ...cached }));
+	if (method === 'tools/list')
+		return answer(200, id, complete({ tools: toolList(context.library), ...cached }));
 	if (method === 'tools/call') {
 		const called = await callTool(params, context);
 		return called.ok

@@ -24,7 +24,7 @@
  *
  *   `i18n.server.ts` `PATH_SCOPES`. A path with no entry returns `[]` from
  *   `scopesForPath`, which is chrome only and not raw keys, and this package ships its
- *   own UI strings in all seven languages. The entry would change no output.
+ *   own UI strings in every language. The entry would change no output.
  *
  *   The language-cookie redirect. Docs addresses are not added to `LOCALISED_PATHS`, and a
  *   path absent from that list is already skipped by `preferredLanguageRedirect`. That

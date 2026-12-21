@@ -14,6 +14,7 @@ import type { CompiledPage } from '../src/contracts/page.js';
 import type { DocsSiteConfig } from '../src/contracts/site.js';
 import { NO_EMIT } from '../src/render/context.js';
 import { PlainLink, renderBlocks } from '../src/render/nodes.js';
+import { shellStrings } from '../src/ui/strings.js';
 
 // A zero-dependency guard, written as .mjs like the others, typed by its own JSDoc:
 // `tsconfig.test.json` sets `allowJs` so the compiler reads it, and leaves `checkJs` off
@@ -81,6 +82,7 @@ describe('the probe markup is the markup the renderer emits', () => {
 	// without a browser, so the tie holds on a machine that skips the paint row.
 	const context = {
 		locale: 'en' as const,
+		shell: shellStrings('en'),
 		contentLocale: 'en' as const,
 		address: { basePath: '/fixture-app/docs', locale: 'en' as const },
 		bundleBase: '/_docs/fixture-app/1.1.0',
@@ -298,6 +300,7 @@ describe('the probe markup is the markup the renderer emits', () => {
 		const fallback = {
 			...context,
 			locale: 'ar' as const,
+			shell: shellStrings('ar'),
 			address: { basePath: '/fixture-app/docs', locale: 'ar' as const },
 		};
 		expect(
@@ -1533,7 +1536,11 @@ describe.skipIf(BROWSER === undefined)('with a browser', () => {
 		{
 			name: 'an Arabic mark drawn with the Latin question mark',
 			edit: (css) =>
-				once(css, ".hx-root .hx-more-mark:lang(ar)::before {\n\tcontent: '\\61F';\n}\n\n", ''),
+				once(
+					css,
+					".hx-root .hx-more-mark:lang(ar)::before,\n.hx-root .hx-more-mark:lang(ur)::before {\n\tcontent: '\\61F';\n}\n\n",
+					'',
+				),
 			expect: ['The more-arabic probe'],
 		},
 	];

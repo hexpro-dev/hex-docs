@@ -100,7 +100,7 @@ error TS2344: Type '"drift: \"released\" is only in the second type"'
 
 ## The fixture corpus
 
-`fixtures/app` is a synthetic app repository in all seven languages, and both suites
+`fixtures/app` is a synthetic app repository in seven languages, and both suites
 read it. It is what stops the compiler and the renderer drifting apart: everything they
 rely on is declared in `fixtures/corpus.ts` and `fixtures/nodes.ts` rather than
 discovered on disk, and the suites check the declaration against the tree in both

@@ -87,7 +87,7 @@
 			},
 			"locale": "en",
 			"message": "The prose uses U+2192 rightwards arrow as punctuation.",
-			"consequence": "A screen reader announces the character by name in every one of the seven languages, and a search for the word the character was standing in for matches nothing. A glyph that is really data is recognised as a status node before this rule runs, so what it sees is decoration.",
+			"consequence": "A screen reader announces the character by name in every language, and a search for the word the character was standing in for matches nothing. A glyph that is really data is recognised as a status node before this rule runs, so what it sees is decoration.",
 			"remediation": "Write the word the character was standing in for. A glyph that carries data belongs in a table cell, where the compiler reads it as a status.",
 			"suggestion": null,
 			"excerpt": null
@@ -151,7 +151,7 @@
 			},
 			"locale": "zh",
 			"message": "\"developer/architecture\" has no zh translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/zh/developer/architecture.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "developer/architecture"
@@ -166,7 +166,7 @@
 			},
 			"locale": "ar",
 			"message": "\"developer/architecture\" has no ar translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/ar/developer/architecture.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "developer/architecture"
@@ -181,7 +181,7 @@
 			},
 			"locale": "es",
 			"message": "\"developer/architecture\" has no es translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/es/developer/architecture.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "developer/architecture"
@@ -196,7 +196,7 @@
 			},
 			"locale": "ja",
 			"message": "\"developer/architecture\" has no ja translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/ja/developer/architecture.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "developer/architecture"
@@ -211,7 +211,7 @@
 			},
 			"locale": "fr",
 			"message": "\"developer/architecture\" has no fr translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/fr/developer/architecture.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "developer/architecture"
@@ -226,7 +226,7 @@
 			},
 			"locale": "pt-BR",
 			"message": "\"developer/architecture\" has no pt-BR translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/pt-BR/developer/architecture.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "developer/architecture"
@@ -241,7 +241,7 @@
 			},
 			"locale": "zh",
 			"message": "\"guide/troubleshooting\" has no zh translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/zh/guide/troubleshooting.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "guide/troubleshooting"
@@ -256,7 +256,7 @@
 			},
 			"locale": "es",
 			"message": "\"guide/troubleshooting\" has no es translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/es/guide/troubleshooting.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "guide/troubleshooting"
@@ -271,7 +271,7 @@
 			},
 			"locale": "fr",
 			"message": "\"guide/troubleshooting\" has no fr translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/fr/guide/troubleshooting.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "guide/troubleshooting"
@@ -286,7 +286,7 @@
 			},
 			"locale": "pt-BR",
 			"message": "\"guide/troubleshooting\" has no pt-BR translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/pt-BR/guide/troubleshooting.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "guide/troubleshooting"
@@ -301,7 +301,7 @@
 			},
 			"locale": "zh",
 			"message": "\"reference/api\" has no zh translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/zh/reference/api.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/api"
@@ -316,7 +316,7 @@
 			},
 			"locale": "ar",
 			"message": "\"reference/api\" has no ar translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/ar/reference/api.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/api"
@@ -331,7 +331,7 @@
 			},
 			"locale": "es",
 			"message": "\"reference/api\" has no es translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/es/reference/api.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/api"
@@ -346,7 +346,7 @@
 			},
 			"locale": "ja",
 			"message": "\"reference/api\" has no ja translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/ja/reference/api.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/api"
@@ -361,7 +361,7 @@
 			},
 			"locale": "fr",
 			"message": "\"reference/api\" has no fr translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/fr/reference/api.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/api"
@@ -376,7 +376,7 @@
 			},
 			"locale": "pt-BR",
 			"message": "\"reference/api\" has no pt-BR translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/pt-BR/reference/api.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/api"
@@ -391,7 +391,7 @@
 			},
 			"locale": "fr",
 			"message": "\"reference/chip-support\" has no fr translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/fr/reference/chip-support.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/chip-support"
@@ -406,7 +406,7 @@
 			},
 			"locale": "pt-BR",
 			"message": "\"reference/chip-support\" has no pt-BR translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write content/pt-BR/reference/chip-support.md, or accept the fallback: under graceful parity the site serves the source locale with a notice and noindex.",
 			"suggestion": null,
 			"excerpt": "reference/chip-support"
@@ -511,7 +511,7 @@
 			},
 			"locale": "fr",
 			"message": "The snippet \"legend\" has no fr translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write snippets/fr/legend.md. A snippet is per locale on purpose: a flat tree would inject the source language into a translated page and the page would still read current.",
 			"suggestion": null,
 			"excerpt": "legend"
@@ -526,7 +526,7 @@
 			},
 			"locale": "pt-BR",
 			"message": "The snippet \"legend\" has no pt-BR translation.",
-			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader in one of seven languages reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
+			"consequence": "Under graceful parity the site serves the source text with a notice and no indexing, which is a reader of another language reading English. Under required parity the same state blocks the publish, which is what the mode is for.",
 			"remediation": "Write snippets/pt-BR/legend.md. A snippet is per locale on purpose: a flat tree would inject the source language into a translated page and the page would still read current.",
 			"suggestion": null,
 			"excerpt": "legend"

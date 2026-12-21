@@ -36,6 +36,7 @@ import {
 	snippetPath,
 	type FixturePage,
 	type MaterialisedCorpus,
+	FIXTURE_LOCALES,
 } from '../../../fixtures/index.js';
 import {
 	AST_VERSION,
@@ -43,7 +44,7 @@ import {
 	type Inline,
 	type StatusValue,
 } from '../../../src/contracts/ast.js';
-import { LOCALES, SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
+import { SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
 import { searchKey } from '../../../src/contracts/manifest.js';
 import type { CompiledPage } from '../../../src/contracts/page.js';
 import { compareSlugStrings } from '../../../src/contracts/slug.js';
@@ -290,7 +291,7 @@ function pageFor(slug: string, locale: Locale): CompiledPage {
 beforeAll(() => {
 	corpus = materialiseCorpus(mkdtempSync(join(tmpdir(), 'hexdocs-search-')));
 	result = buildBundle(corpus.root, { generator: '@hex-pro/docs-kit@0.1.0' });
-	for (const locale of LOCALES) {
+	for (const locale of FIXTURE_LOCALES) {
 		const object = result.objects.find((entry) => entry.key === searchKey(locale));
 		if (object === undefined) continue;
 		indexes.set(locale, JSON.parse(gunzipSync(object.bytes).toString('utf8')) as SearchIndex);
@@ -306,13 +307,13 @@ describe('the build produced one index per locale', () => {
 		// A locale silently missing an index is a language whose search box returns
 		// nothing forever, and the manifest's `search` record would be absent rather than
 		// wrong, which nothing downstream refuses.
-		expect([...indexes.keys()].sort()).toEqual([...LOCALES].sort());
+		expect([...indexes.keys()].sort()).toEqual([...FIXTURE_LOCALES].sort());
 		for (const [locale, index] of indexes) {
 			expect(index.locale, locale).toBe(locale);
 			expect(index.bundle, locale).toBe((result as BuildResult).manifest.commit);
 			expect(index.n, locale).toBe(index.docs.length);
 		}
-		expect(indexes.size).toBe(LOCALES.length);
+		expect(indexes.size).toBe(FIXTURE_LOCALES.length);
 	});
 
 	test('the header records everything the two halves could disagree about', () => {
@@ -332,7 +333,7 @@ describe('the build produced one index per locale', () => {
 			expect(index.k1, locale).toBe(DEFAULT_K1);
 			expect(index.b, locale).toBe(DEFAULT_B);
 		}
-		expect(indexes.size).toBe(LOCALES.length);
+		expect(indexes.size).toBe(FIXTURE_LOCALES.length);
 	});
 });
 
@@ -347,7 +348,7 @@ describe('sectionsOf', () => {
 		// would drop that section out of search with nothing to show for it.
 		let swept = 0;
 		for (const page of PUBLISHED) {
-			for (const locale of LOCALES) {
+			for (const locale of FIXTURE_LOCALES) {
 				const compiled = pageFor(page.slug, locale);
 				const sections = sectionsOf(compiled, locale);
 				const label = `${page.slug} in ${locale}`;
@@ -368,7 +369,7 @@ describe('sectionsOf', () => {
 			}
 		}
 		expect(PUBLISHED.length).toBeGreaterThan(5);
-		expect(swept).toBe(PUBLISHED.length * LOCALES.length);
+		expect(swept).toBe(PUBLISHED.length * FIXTURE_LOCALES.length);
 	});
 
 	test('a heading too deep for the table of contents still gets its own section', () => {
@@ -429,7 +430,7 @@ describe('sectionsOf', () => {
 		// or whose text came from the wrong node, is wrong on the page and nowhere else.
 		let swept = 0;
 		for (const page of PUBLISHED) {
-			for (const locale of LOCALES) {
+			for (const locale of FIXTURE_LOCALES) {
 				const compiled = pageFor(page.slug, locale);
 				expect(
 					sectionsOf(compiled, locale)
@@ -440,7 +441,7 @@ describe('sectionsOf', () => {
 				swept += 1;
 			}
 		}
-		expect(swept).toBe(PUBLISHED.length * LOCALES.length);
+		expect(swept).toBe(PUBLISHED.length * FIXTURE_LOCALES.length);
 	});
 });
 
@@ -470,7 +471,7 @@ describe('the documents', () => {
 			expect(index.n, locale).toBe(expected.length);
 			swept += 1;
 		}
-		expect(swept).toBe(LOCALES.length);
+		expect(swept).toBe(FIXTURE_LOCALES.length);
 	});
 
 	test('a section carries its page audience as a mask, never zero', () => {
@@ -522,7 +523,7 @@ describe('the built index is well formed', () => {
 			expect(validateSearchIndexShape(index), locale).toEqual([]);
 			swept += 1;
 		}
-		expect(swept).toBe(LOCALES.length);
+		expect(swept).toBe(FIXTURE_LOCALES.length);
 	});
 
 	test('searchIndexSchema accepts every locale', () => {
@@ -540,7 +541,7 @@ describe('the built index is well formed', () => {
 			).toEqual([]);
 			swept += 1;
 		}
-		expect(swept).toBe(LOCALES.length);
+		expect(swept).toBe(FIXTURE_LOCALES.length);
 	});
 });
 
@@ -787,7 +788,7 @@ describe('the dictionary order', () => {
 		// One comparison fewer per locale than there are terms, which is what makes this a
 		// count rather than a claim: a dictionary that arrived empty would sweep nothing
 		// and every comparison in it would pass.
-		expect(swept).toBe(dictionaryTotal() - LOCALES.length);
+		expect(swept).toBe(dictionaryTotal() - FIXTURE_LOCALES.length);
 		expect(swept).toBeGreaterThan(1000);
 	});
 
@@ -812,7 +813,7 @@ describe('the dictionary order', () => {
 			).toBeGreaterThan(0);
 			swept += 1;
 		}
-		expect(swept).toBe(LOCALES.length);
+		expect(swept).toBe(FIXTURE_LOCALES.length);
 	});
 });
 
@@ -874,17 +875,17 @@ describe('status glyphs are indexed as words in the locale of the index', () => 
 			}
 			swept += 1;
 		}
-		expect(swept).toBe(LOCALES.length);
+		expect(swept).toBe(FIXTURE_LOCALES.length);
 		// French spells the label as three words, so the sweep makes more claims than it has
 		// locales. Derived from the label table, so a translation reworded into one word
 		// moves it, and compared against the locale count so the multi-word case cannot stop
 		// being covered without the comparison failing.
-		const expected = LOCALES.reduce(
+		const expected = FIXTURE_LOCALES.reduce(
 			(total, locale) => total + new Set(tokenise(statusLabel(locale, 'yes'))).size,
 			0,
 		);
 		expect(assertions).toBe(expected);
-		expect(assertions).toBeGreaterThan(LOCALES.length);
+		expect(assertions).toBeGreaterThan(FIXTURE_LOCALES.length);
 	});
 
 	test('a query for the yes label returns the chip support matrix, in Chinese and in English', () => {
@@ -956,7 +957,7 @@ describe("a locale's index carries every published page", () => {
 				swept += 1;
 			}
 		}
-		expect(swept).toBe(PUBLISHED.length * LOCALES.length);
+		expect(swept).toBe(PUBLISHED.length * FIXTURE_LOCALES.length);
 		// Both arms have to be exercised or the sweep proves only one of them.
 		expect(missing).toBeGreaterThan(0);
 		expect(present).toBeGreaterThan(0);
@@ -1111,7 +1112,7 @@ describe('the status legend and the status label', () => {
 		// glyph's label in that locale, which is checkable without either side naming the
 		// other.
 		let swept = 0;
-		for (const locale of LOCALES) {
+		for (const locale of FIXTURE_LOCALES) {
 			const path = snippetPath(locale, 'legend');
 			let source: string;
 			try {
@@ -1168,7 +1169,7 @@ describe('the sidebar label and the tags', () => {
 	 */
 	test('every navTitle in every locale finds its own page', () => {
 		let swept = 0;
-		for (const locale of LOCALES) {
+		for (const locale of FIXTURE_LOCALES) {
 			const index = indexes.get(locale) as SearchIndex;
 			for (const fixture of FIXTURE_PAGES) {
 				if (fixture.draft === true) continue;
@@ -1189,7 +1190,7 @@ describe('the sidebar label and the tags', () => {
 
 	test('every tag in every locale finds the page that carries it', () => {
 		let swept = 0;
-		for (const locale of LOCALES) {
+		for (const locale of FIXTURE_LOCALES) {
 			const index = indexes.get(locale) as SearchIndex;
 			for (const fixture of FIXTURE_PAGES) {
 				if (fixture.draft === true) continue;
@@ -1223,10 +1224,10 @@ describe('the publish-time smoke test', () => {
 		for (const entry of SMOKE_QUERIES) {
 			perLocale.set(entry.locale, (perLocale.get(entry.locale) ?? 0) + 1);
 		}
-		for (const locale of LOCALES) {
+		for (const locale of FIXTURE_LOCALES) {
 			expect(perLocale.get(locale) ?? 0, locale).toBeGreaterThanOrEqual(10);
 		}
-		expect(perLocale.size).toBe(LOCALES.length);
+		expect(perLocale.size).toBe(FIXTURE_LOCALES.length);
 		expect(SMOKE_QUERIES.length).toBe(81);
 	});
 

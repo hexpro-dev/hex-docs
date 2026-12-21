@@ -10,10 +10,10 @@ describe('the language and direction pair', () => {
 		expect(langAttrs('pt-BR').lang).toBe('pt-BR');
 	});
 
-	test('Arabic is right to left and nothing else is, in both directions', () => {
+	test('Arabic, Urdu and Hebrew are right to left and nothing else is, in both directions', () => {
 		const rtl = LOCALES.filter((locale) => langAttrs(locale).dir === 'rtl');
 		expect(rtl).toEqual([...RTL_LOCALES]);
-		expect(rtl.length).toBe(1);
+		expect(rtl.length).toBe(3);
 	});
 });
 

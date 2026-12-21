@@ -1,7 +1,7 @@
 /**
  * The status labels.
  *
- * Twenty-eight short strings, and the reason they are worth a test file is that three
+ * Four short strings a language, and the reason they are worth a test file is that three
  * separate failures here are silent. A missing locale renders a blank cell in one
  * language. A duplicated label makes two statuses read the same to a screen reader. And
  * an English label left in a translated table is the one thing nobody reviewing the
@@ -26,7 +26,6 @@ describe('the table', () => {
 			}
 		}
 		expect(examined).toBe(LOCALES.length * STATUS_VALUES.length);
-		expect(examined).toBe(28);
 	});
 
 	test('it has no locale and no value beyond the two unions', () => {

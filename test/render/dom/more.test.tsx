@@ -28,6 +28,7 @@ import { PREVIEW_CLOSE_DELAY, PREVIEW_OPEN_DELAY } from '../../../src/render/cli
 import { DocsPage } from '../../../src/render/page.js';
 import { PlainLink, renderBlocks } from '../../../src/render/nodes.js';
 import type { DocsPageData } from '../../../src/site/route.js';
+import { shellStrings } from '../../../src/ui/strings.js';
 import { REPO_ROOT, goldenManifest, goldenPages } from '../../support/golden.js';
 import { pageData } from '../../support/render.js';
 
@@ -278,6 +279,7 @@ describe('the preview', () => {
 		vi.useFakeTimers();
 		const context = {
 			locale: 'en' as const,
+			shell: shellStrings('en'),
 			contentLocale: 'en' as const,
 			address: { basePath: '/docs', locale: 'en' as const },
 			bundleBase: '/_docs',

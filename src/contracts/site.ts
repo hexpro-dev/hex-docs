@@ -79,8 +79,8 @@ export interface DocsSiteConfig {
 	 * Where the docs mount, with a leading slash and no trailing one, and no locale.
 	 *
 	 * `/hex-nfc/docs`. The locale prefix is added by the address builder, because
-	 * English is unprefixed and the other six are not, and a `basePath` that already
-	 * contained a locale would have to exist seven times.
+	 * English is unprefixed and every other language is not, and a `basePath` that already
+	 * contained a locale would have to exist once per language.
 	 */
 	basePath: string;
 
@@ -94,13 +94,17 @@ export interface DocsSiteConfig {
 	themeClass?: string;
 
 	/**
-	 * The sidebar and header label, in all seven languages.
+	 * The sidebar and header label, in the languages this site has its own words for.
 	 *
 	 * It lives here rather than in the site's own locale files for a specific reason:
-	 * `check-locales.mjs` compares all seven files key for key in both directions, so
-	 * two chrome keys would be fourteen mandatory edits rather than none. Keeping the
+	 * `check-locales.mjs` compares the locale files key for key in both directions, so
+	 * two chrome keys would be an edit to every one of them rather than none. Keeping the
 	 * label here is what makes "installing docs needs no locale-file edits" true, and
 	 * it takes the `docs_` chrome-key collision problem with it.
+	 *
+	 * A language the label leaves out gets this package's own word for documentation in
+	 * that language, never the English one, so a site can start serving a language without
+	 * editing every docs config first.
 	 */
 	navLabel: LocalisedLabel;
 
@@ -196,8 +200,8 @@ export interface DocsSeo {
 	 * fallback for a locale with no translation of its own.
 	 *
 	 * The fallback case fires on day one. hex-nfc's first bundle is English-only, so
-	 * without this every page ships seven URLs of byte-identical English, each
-	 * self-canonicalising and each declaring the other six as alternates, which is the
+	 * without this every page ships one URL of byte-identical English per language, each
+	 * self-canonicalising and each declaring the others as alternates, which is the
 	 * duplicate-content pattern that drags a whole group's signals down rather than
 	 * just wasting a crawl.
 	 */

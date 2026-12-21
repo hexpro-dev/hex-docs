@@ -44,8 +44,7 @@ import { STATUS_SHAPE } from '../contracts/palette.js';
 import type { DocsAddress } from '../site/address.js';
 import { bundleUrl, docsHref } from '../site/address.js';
 import { interfaceLang, interfaceMark, type LangMark } from '../site/direction.js';
-import { statusLabel } from '../ui/status.js';
-import { calloutLabel, uiString } from '../ui/strings.js';
+import { shellText } from '../ui/shell.js';
 import { CodeBlock } from './code.js';
 import type { DocsLinkComponent, RenderContext } from './context.js';
 import { More } from './more.js';
@@ -108,7 +107,7 @@ function renderLink(node: Link, context: RenderContext, key: number): ReactNode 
 				>
 					{children}
 					<span className="hx-sr" {...interfaceMark(context.locale, context.contentLocale)}>
-						{uiString(context.locale, 'externalLink')}
+						{shellText(context.shell, 'externalLink')}
 					</span>
 				</a>
 			);
@@ -177,7 +176,7 @@ export function renderInline(nodes: readonly Inline[], context: RenderContext): 
 				// A shape, a colour and a localised name, so meaning never rests on hue
 				// alone and never on a glyph: `lint.ts` bans the two glyphs an author would
 				// reach for, and no glyph that survives the ban is covered by every font
-				// the seven languages fall back to.
+				// these languages fall back to.
 				//
 				// `interfaceLang` and not `interfaceMark`, and the difference is measured
 				// rather than stylistic: this element has no text, so its `aria-label` is the
@@ -191,7 +190,7 @@ export function renderInline(nodes: readonly Inline[], context: RenderContext): 
 						className={`hx-status hx-status-${STATUS_SHAPE[node.value]}`}
 						data-status={node.value}
 						role="img"
-						aria-label={statusLabel(context.locale, node.value)}
+						aria-label={context.shell.status[node.value]}
 						{...interfaceLang(context.locale, context.contentLocale)}
 					/>
 				);
@@ -225,7 +224,7 @@ function renderTable(node: Table, context: RenderContext, key: number): ReactNod
 			className="hx-scroll"
 			tabIndex={0}
 			role="group"
-			aria-label={uiString(context.locale, 'tableRegion')}
+			aria-label={shellText(context.shell, 'tableRegion')}
 		>
 			<table className="hx-table">
 				{node.caption === undefined ? null : (
@@ -295,7 +294,7 @@ function renderListItem(node: ListItem, context: RenderContext, key: number): Re
 	// disabled and is not focusable, which tells the reader they are being denied
 	// something rather than that a step is done. This is a mark with a name, like a
 	// status, and the same three channels: a shape, a colour and a word.
-	const label = uiString(context.locale, node.checked ? 'taskDone' : 'taskTodo');
+	const label = shellText(context.shell, node.checked ? 'taskDone' : 'taskTodo');
 	return (
 		<li key={key} className="hx-task-item">
 			{/* The status mark's twin, down to why the mark is the `lang` alone. */}
@@ -327,7 +326,7 @@ function renderCallout(node: Callout, context: RenderContext, key: number): Reac
 	// truth on every titled callout, which is most of them in this corpus.
 	const title =
 		node.title === undefined
-			? calloutLabel(context.locale, node.kind)
+			? context.shell.callouts[node.kind]
 			: renderInline(node.title, context);
 	const mark: LangMark =
 		node.title === undefined ? interfaceMark(context.locale, context.contentLocale) : {};
@@ -388,7 +387,7 @@ function renderSteps(node: Steps, context: RenderContext, key: number): ReactNod
 							className="hx-step-number"
 							{...interfaceMark(context.locale, context.contentLocale)}
 						>
-							{uiString(context.locale, 'stepLabel', { number: String(index + 1) })}
+							{shellText(context.shell, 'stepLabel', { number: String(index + 1) })}
 						</span>
 						{renderInline(step.title, context)}
 					</p>

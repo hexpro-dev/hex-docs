@@ -1,6 +1,6 @@
 # The fixture corpus
 
-A synthetic app repository, in all seven languages, that both halves of this package
+A synthetic app repository, in seven languages, that both halves of this package
 read. It is step 2 of the plan, and its job is to stop the compiler and the renderer
 drifting apart: the compiler's golden tests build it, the renderer's golden tests render
 what those produce, and everything either of them relies on is stated here rather than

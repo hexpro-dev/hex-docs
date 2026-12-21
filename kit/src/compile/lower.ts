@@ -82,23 +82,28 @@ export interface RawLowering {
 	snippetBodies: ReadonlyMap<string, string>;
 }
 
+interface LabelPunctuation {
+	colon: string;
+	gap: string;
+}
+
 /**
- * The colon after a callout's label, as each language punctuates one: full width with no
- * space after it in Chinese and Japanese, and after a no-break space in French.
+ * The colon after a callout's label where a language punctuates one its own way: full width
+ * with no space after it in Chinese and Japanese, and after a no-break space in French. Every
+ * other language writes the colon against the word and a space after it.
  */
-const LABEL_PUNCTUATION: Record<Locale, { colon: string; gap: string }> = {
-	en: { colon: ':', gap: ' ' },
+const LABEL_PUNCTUATION: Partial<Record<Locale, LabelPunctuation>> = {
 	zh: { colon: '\uff1a', gap: '' },
-	ar: { colon: ':', gap: ' ' },
-	es: { colon: ':', gap: ' ' },
+	'zh-Hant': { colon: '\uff1a', gap: '' },
 	ja: { colon: '\uff1a', gap: '' },
 	fr: { colon: '\u00a0:', gap: ' ' },
-	'pt-BR': { colon: ':', gap: ' ' },
 };
+
+const PLAIN_LABEL: LabelPunctuation = { colon: ':', gap: ' ' };
 
 /** `**Warning:**`, or `**Warning: The title**`, in the page's language. */
 export function calloutLead(locale: Locale, kind: CalloutKind, title?: string): string {
-	const { colon, gap } = LABEL_PUNCTUATION[locale];
+	const { colon, gap } = LABEL_PUNCTUATION[locale] ?? PLAIN_LABEL;
 	const label = calloutLabel(locale, kind);
 	return title === undefined ? `**${label}${colon}**` : `**${label}${colon}${gap}${title}**`;
 }

@@ -700,16 +700,21 @@ describe('the type each script is set in', () => {
 		// `figure-wrap-length` multiplies these to know how tall a line is, so a line height
 		// changed in the stylesheet and not in the estimate would make every warning wrong by
 		// the same factor with nothing failing.
-		expect(SCRIPT_TYPE.latin).toEqual({
-			locales: ['en', 'es', 'fr', 'pt-BR'],
+		const { locales, ...latin } = SCRIPT_TYPE.latin;
+		expect(locales).toEqual(expect.arrayContaining(['en', 'es', 'fr', 'pt-BR', 'vi', 'tr']));
+		expect(latin).toEqual({
 			lineHeight: THEME_TOKENS.find((token) => token.name === 'leading')?.fallback,
 			fontSize: THEME_TOKENS.find((token) => token.name === 'font-size')?.fallback,
 		});
-		expect(rule('.hx-root:lang(ja),\n.hx-root:lang(zh)')).toContain(
-			`line-height: ${SCRIPT_TYPE.cjk.lineHeight};`,
-		);
-		const arabic = rule('.hx-root:lang(ar)');
-		expect(arabic).toContain(`line-height: ${SCRIPT_TYPE.arabic.lineHeight};`);
+		const ruleFor = (script: Exclude<keyof typeof SCRIPT_TYPE, 'latin'>): string =>
+			rule(SCRIPT_TYPE[script].locales.map((locale) => `.hx-root:lang(${locale})`).join(',\n'));
+		for (const script of ['cjk', 'arabic', 'indic', 'thai', 'system'] as const) {
+			expect(ruleFor(script), script).toContain(`line-height: ${SCRIPT_TYPE[script].lineHeight};`);
+			// The reason the scripts that keep the body's leading have a rule at all: no brand
+			// face covers them, so a bold cut may have to be synthesised.
+			expect(ruleFor(script), script).toContain('font-synthesis-weight: auto;');
+		}
+		const arabic = ruleFor('arabic');
 		expect(arabic).toContain(`font-size: ${SCRIPT_TYPE.arabic.fontSize};`);
 		// Every locale is set in exactly one script.
 		const all = Object.values(SCRIPT_TYPE).flatMap((type) => [...type.locales]);

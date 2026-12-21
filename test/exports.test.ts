@@ -75,7 +75,6 @@ import type { DocsChrome, DocsLinkComponent, DocsPageProps, EmitFn } from '../sr
 const RUNTIME = {
 	barrel: [
 		'APP_STATUSES',
-		'ARABIC_FOLDS',
 		'ASSET_EXTENSIONS',
 		'AST_NODE_TYPES',
 		'AST_VERSION',
@@ -134,7 +133,6 @@ const RUNTIME = {
 		'INDEX_NORMALISATION',
 		'INDEX_SEGMENT',
 		'INLINE_TYPES',
-		'LANGUAGE_NAMES',
 		'LEAF_DIRECTIVE_PATTERN',
 		'LINT_RULE_IDS',
 		'LOCALES',
@@ -164,6 +162,7 @@ const RUNTIME = {
 		'RAW_ASSET_LINK',
 		'RAW_HTML_PATTERN',
 		'RAW_PAGE_LINK',
+		'READABLE_TOKENISER_VERSIONS',
 		'RELEASE_DATE_PATTERN',
 		'REPO_PATTERN',
 		'RESERVED_MATH_PATTERN',
@@ -172,6 +171,7 @@ const RUNTIME = {
 		'RULE_CATEGORIES',
 		'RULE_ID_PATTERN',
 		'SCOPE_COLOUR',
+		'SCRIPT_FOLDS',
 		'SEARCH_FIELDS',
 		'SEARCH_INDEX_KIND',
 		'SEARCH_INDEX_VERSION',
@@ -230,7 +230,7 @@ const RUNTIME = {
 		'docsServer',
 		'failedRow',
 		'figureKindOf',
-		'foldArabic',
+		'foldScripts',
 		'foldTerm',
 		'formatDocsDate',
 		'formatSlug',
@@ -252,7 +252,6 @@ const RUNTIME = {
 		'isTextDirective',
 		'isValidSlug',
 		'langAttrs',
-		'languageName',
 		'llmsKey',
 		'matchLocale',
 		'misplacedFigureName',
@@ -281,6 +280,10 @@ const RUNTIME = {
 		'searchOptionId',
 		'sectionNumberAnchor',
 		'seoFor',
+		'shellDate',
+		'shellPlural',
+		'shellStrings',
+		'shellText',
 		'skippedRow',
 		'slugParent',
 		'slugToPath',
@@ -335,6 +338,22 @@ const WITHDRAWN: { name: string; why: string }[] = [
 	{
 		name: 'ContentAttrs',
 		why: '`contentAttrs` returned a pair that was always present; the pair a caller now spreads may be empty, so the type it returns is `LangMark` and the old name would describe a shape nothing produces.',
+	},
+	{
+		name: 'LANGUAGE_NAMES',
+		why: "The table of every language named in every other. The shell names one language, the reader's own, so each set carries that one name, in the form its sentence needs.",
+	},
+	{
+		name: 'languageName',
+		why: 'Read the withdrawn table. `shellStrings(locale).language` is the one name it was ever asked for, already in the form the sentence needs.',
+	},
+	{
+		name: 'ARABIC_FOLDS',
+		why: 'Became `SCRIPT_FOLDS` when the folding took on Urdu, Hebrew, Devanagari, Greek and Turkish, because a table of six scripts under the name of one is a table somebody adds the next script beside.',
+	},
+	{
+		name: 'foldArabic',
+		why: 'Became `foldScripts` with the table it reads, which now covers six scripts and not Arabic alone.',
 	},
 ];
 

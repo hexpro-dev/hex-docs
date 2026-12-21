@@ -1,6 +1,6 @@
 ---
 name: docs-authoring
-description: Write, illustrate, translate and review a documentation page. Use when adding or editing a page under docs/site, when translating one into the other six languages, when reviewing a translation, or when adding an image to a page.
+description: Write, illustrate, translate and review a documentation page. Use when adding or editing a page under docs/site, when translating one into the project's other languages, when reviewing a translation, or when adding an image to a page.
 ---
 
 # Authoring a documentation page
@@ -218,7 +218,10 @@ Read `consequence` on anything you are tempted to dismiss. Run the unfiltered ch
 well: a filter narrows the report and the summary is re-derived over what is left, so a
 clean filtered run says nothing about the categories it excluded.
 
-## 5. Translate, into the other six
+## 5. Translate, into the project's other languages
+
+A project's languages are `i18n.locales` in `docs/site/docs.json`. Scaffold the page in every one
+of them but English; this is the command for a project in the first seven:
 
 ```hexdocs-cli
 hexdocs scaffold page --slug guide/writing-a-tag --locale zh --locale ar --locale es --locale ja --locale fr --locale pt-BR
@@ -227,7 +230,7 @@ hexdocs scaffold page --slug guide/writing-a-tag --locale zh --locale ar --local
 Each scaffolded file carries `translated: false` in its front matter and a body that is the
 source's headings with a TODO under each. **It is never a copy of the English prose**, and
 that is the single most important property of this step. A scaffolder that copied the
-English and marked it translated would put six locales of English prose into production as
+English and marked it translated would put English prose into production in every locale as
 Chinese, Arabic and Japanese documentation, permanently, with nothing able to report it,
 because there would be no state between "missing" and "done".
 
@@ -253,8 +256,16 @@ While translating:
   `end` in a translation. Each language is checked on its own for text beside a figure
   (`figure-wrap-length`): a translation that runs shorter than the source may need a figure
   moved above a longer passage, which is a change to make in every language.
-- `zh` on the web is `zh-Hans` in an app's string catalogue. Normalise at the boundary; do
-  not invent an eighth locale.
+- Wrap a source line anywhere in Chinese and Japanese, between words in Korean and every
+  language written with spaces, and in Thai only where the text already has a space. A line
+  break inside a paragraph becomes a space on the page, and Thai puts one between phrases, not
+  words. When in doubt, leave a Thai paragraph on one line.
+- `zh` on the web is `zh-Hans` in an app's string catalogue, and `zh-Hant` is Traditional
+  Chinese in both. Normalise at the boundary. The codes are the ones in
+  `src/contracts/locales.ts` (`nb` not `no`, `he` not `iw`, `id` not `in`); a language missing
+  from that list has to be added there with its strings before a directory for it compiles.
+- Adding a language to `i18n.locales` makes every group label in `nav.json` and every
+  `translate` term in the glossary owe a word in it. `hexdocs check` lists them.
 
 ## 6. Review a translation
 

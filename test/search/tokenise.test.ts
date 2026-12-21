@@ -39,14 +39,19 @@ function input(locale: Locale): TokeniserInput {
 }
 
 /**
- * The locales whose fixture sentence is separated by spaces.
+ * How each locale's fixture sentence is cut, in three kinds.
  *
  * Declared rather than detected, because detecting it would mean writing the script
  * classifier a second time and asserting that it agrees with itself. Checked against
- * `LOCALES` in both directions, so an eighth language cannot arrive unclassified.
+ * `LOCALES` in both directions, so a language cannot arrive unclassified. Korean is alone:
+ * it is spaced like Latin and indexed in pairs like Chinese.
  */
-const SPACE_SEPARATED: Locale[] = ['en', 'fr', 'es', 'pt-BR', 'ar'];
-const RUN_TOGETHER: Locale[] = ['zh', 'ja'];
+const RUN_TOGETHER: Locale[] = ['zh', 'zh-Hant', 'ja', 'th'];
+const SPACED_IN_PAIRS: Locale[] = ['ko'];
+const SPACE_SEPARATED: Locale[] = [
+	...(['en', 'fr', 'es', 'pt-BR', 'ar', 'de', 'it', 'nl', 'pl', 'tr', 'hi', 'id', 'vi'] as const),
+	...(['bn', 'ur', 'ms', 'sv', 'nb', 'da', 'fi', 'he', 'cs', 'ro', 'el', 'uk'] as const),
+];
 
 describe('the tokeniser does the folding normalisation does not', () => {
 	test('the two classifications cover every row neither form folds, in both directions', () => {
@@ -108,11 +113,12 @@ describe('the corpus sentences tokenise the same however they were composed', ()
 			covered.add(entry.locale);
 		}
 		expect([...covered].sort()).toEqual([...LOCALES].sort());
-		expect(covered.size).toBe(7);
+		expect(covered.size).toBe(TOKENISER_INPUTS.length);
 	});
 
-	test('the space-separated locales are exactly the ones that are not CJK', () => {
-		expect([...SPACE_SEPARATED, ...RUN_TOGETHER].sort()).toEqual([...LOCALES].sort());
+	test('every locale is in exactly one of the three kinds', () => {
+		const all = [...SPACE_SEPARATED, ...RUN_TOGETHER, ...SPACED_IN_PAIRS];
+		expect(all.sort()).toEqual([...LOCALES].sort());
 	});
 
 	test('a space-separated sentence gives one term per word', () => {
@@ -176,6 +182,64 @@ describe('CJK runs emit overlapping bigrams', () => {
 		// separator between them, so the word contributes two single characters instead of
 		// three bigrams.
 		expect(tokenise('コーヒー')).toEqual(['コー', 'ーヒ', 'ヒー']);
+	});
+});
+
+describe('the scripts the later languages brought', () => {
+	test('a Hindi or Bengali word is one term, vowel signs and all', () => {
+		// U+091F U+0948 U+0917: a letter, a vowel sign that is a combining mark, a letter. With
+		// marks as separators this was two terms of one letter each, in every word of the page.
+		expect(tokenise('\u091f\u0948\u0917')).toEqual(['\u091f\u0948\u0917']);
+		expect(tokenise('\u099f\u09cd\u09af\u09be\u0997')).toEqual(['\u099f\u09cd\u09af\u09be\u0997']);
+		// And the danda that ends a Hindi sentence is no part of its last word.
+		expect(tokenise('\u091f\u0948\u0917\u0964')).toEqual(['\u091f\u0948\u0917']);
+	});
+
+	test('a mark with no letter before it belongs to nothing', () => {
+		expect(tokenise('\u0301')).toEqual([]);
+		expect(tokenise('- \u0948 -')).toEqual([]);
+	});
+
+	test('a Thai run is cut into pairs of letters, each with its own marks', () => {
+		// U+0E41 U+0E17 U+0E47 U+0E01, the loanword for tag: three letters and a mark that is
+		// written on the second.
+		expect(tokenise('\u0e41\u0e17\u0e47\u0e01')).toEqual([
+			'\u0e41\u0e17\u0e47',
+			'\u0e17\u0e47\u0e01',
+		]);
+	});
+
+	test('a Thai word is found inside a sentence that never puts a space beside it', () => {
+		const page = new Set(tokenise(input('th').text));
+		const query = tokeniseQuery('\u0e41\u0e17\u0e47\u0e01');
+		expect(query.length).toBeGreaterThan(0);
+		for (const term of query) expect(page.has(term), term).toBe(true);
+	});
+
+	test('a Korean noun is found with a particle joined to it', () => {
+		// The page says \ud0dc\uadf8\ub97c, the noun and its object particle in one word. A reader types
+		// the noun, which as a whole word would match nothing.
+		const page = new Set(tokenise(input('ko').text));
+		expect(input('ko').text.startsWith('\ud0dc\uadf8\ub97c ')).toBe(true);
+		expect(tokeniseQuery('\ud0dc\uadf8')).toEqual(['\ud0dc\uadf8']);
+		expect(page.has('\ud0dc\uadf8')).toBe(true);
+	});
+
+	test('a Latin name inside each of these scripts is its own term', () => {
+		for (const letter of ['\u0e01', '\uac00', '\u0915', '\u05d0']) {
+			expect(tokenise(`${letter}${letter} NFC ${letter}`), letter).toContain('nfc');
+		}
+		// With no space beside it, which is how Thai and Korean write one.
+		expect(tokenise('\u0e41\u0e17NFC\u0e01')).toEqual(['\u0e41\u0e17', 'nfc', '\u0e01']);
+		expect(tokenise('NFC\ub97c')).toEqual(['nfc', '\ub97c']);
+	});
+
+	test('the reading estimate counts Korean by its words and Thai by its letters', () => {
+		expect(countWords(input('ko').text)).toBe(input('ko').text.split(' ').length);
+		// No spaces to count, so a Thai run is a word for every four letters, marks not counted.
+		const letters = [...input('th').text].filter((one) => !/\p{M}/u.test(one)).length;
+		expect(countWords(input('th').text)).toBe(Math.ceil(letters / 4));
+		expect(countWords(input('hi').text)).toBe(input('hi').text.split(' ').length);
 	});
 });
 

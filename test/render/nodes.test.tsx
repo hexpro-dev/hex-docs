@@ -12,9 +12,11 @@ import {
 import { NO_EMIT } from '../../src/render/context.js';
 import { PlainLink, isChildOnly, renderBlocks, renderInline } from '../../src/render/nodes.js';
 import { outlinePolygon } from '../../src/render/outline.js';
+import { shellStrings } from '../../src/ui/strings.js';
 
 const context = {
 	locale: 'en' as const,
+	shell: shellStrings('en'),
 	contentLocale: 'en' as const,
 	address: { basePath: '/fixture-app/docs', locale: 'en' as const },
 	bundleBase: '/_docs/fixture-app/1.1.0',

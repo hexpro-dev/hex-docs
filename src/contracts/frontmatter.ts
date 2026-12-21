@@ -106,7 +106,7 @@ export interface DocFrontMatter {
 	 *
 	 * Not rendered as a facet in this version. They feed search weighting and the
 	 * grouping in `llms.txt`, which is enough to earn the field without also owing
-	 * seven locales of label for every tag.
+	 * a label in every locale for every tag.
 	 */
 	tags?: string[];
 
@@ -162,7 +162,7 @@ export const FORBIDDEN_FRONT_MATTER_KEYS: Readonly<Record<string, string>> = {
 	category: 'Structure is nav.json.',
 	section: 'The section is the first path segment.',
 	order:
-		'Ordering is nav.json, which is language-neutral. An order field would be seven numbers that have to agree.',
+		'Ordering is nav.json, which is language-neutral. An order field would be one number per language, all of which have to agree.',
 	weight: 'Ordering is nav.json.',
 	sidebar_position: 'Ordering is nav.json.',
 	sidebar: 'Structure is nav.json.',
@@ -237,5 +237,15 @@ export interface TranslationRecord {
 	translationUpdated?: string;
 }
 
-/** Locale-keyed, with every locale present. Used for nav labels and project chrome. */
-export type LocalisedLabel = Record<Locale, string>;
+/**
+ * Locale-keyed, with the source locale required. Used for nav labels and project chrome.
+ *
+ * Partial, because a label has to exist in the languages a project publishes and in no
+ * others: thirty languages exist and an app ships in seven, or in twenty-one. That it
+ * covers every one of the project's own languages is checked where the project's list is
+ * known, by the loader for `nav.json` and by `validateManifestShape` for a bundle. A
+ * partial label shown to a reader is not a state worth supporting: the failure is an
+ * English word under an Arabic heading in a right-to-left column, which reads as a bug
+ * to every reader who sees it and to none of the people able to fix it.
+ */
+export type LocalisedLabel = Partial<Record<Locale, string>>;

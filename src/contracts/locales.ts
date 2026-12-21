@@ -8,14 +8,51 @@
  */
 
 /**
- * The seven languages the estate ships, in the order `@hex-pro/i18n` declares them.
+ * The thirty languages the estate can publish, in the order `@hex-pro/i18n` declares them.
  *
- * This list is duplicated in every consuming website's own i18n config, and
- * `check-locales.mjs` there compares all seven locale files key for key in both
- * directions. Adding an eighth language here without adding it there produces a
- * bundle the site cannot mount. The consumer sweep asserts the two lists match.
+ * The first seven are the ones every product shipped in first. The fourteen after them
+ * are the secondary set and the last nine the tertiary set, so the order is the order
+ * they were added in and a manifest compiled before the later ones existed lists its
+ * languages exactly as it always did.
+ *
+ * Being in this list means the package has the language's strings, direction and plural
+ * rules. It does not mean anybody publishes it: a project declares its own subset in
+ * `i18n.locales`, and a website declares the languages it serves with the `languages`
+ * option of `docsServer`. The consumer sweep parses every config beside this checkout
+ * against the schemas derived from this list.
  */
-export const LOCALES = ['en', 'zh', 'ar', 'es', 'ja', 'fr', 'pt-BR'] as const;
+export const LOCALES = [
+	'en',
+	'zh',
+	'ar',
+	'es',
+	'ja',
+	'fr',
+	'pt-BR',
+	'de',
+	'ko',
+	'zh-Hant',
+	'it',
+	'nl',
+	'pl',
+	'tr',
+	'hi',
+	'id',
+	'vi',
+	'th',
+	'bn',
+	'ur',
+	'ms',
+	'sv',
+	'nb',
+	'da',
+	'fi',
+	'he',
+	'cs',
+	'ro',
+	'el',
+	'uk',
+] as const;
 
 export type Locale = (typeof LOCALES)[number];
 
@@ -25,8 +62,8 @@ export type Locale = (typeof LOCALES)[number];
  */
 export const SOURCE_LOCALE: Locale = 'en';
 
-/** Right-to-left languages. Arabic is the only one in the set. */
-export const RTL_LOCALES = ['ar'] as const satisfies readonly Locale[];
+/** Right-to-left languages: Arabic, Urdu and Hebrew. */
+export const RTL_LOCALES = ['ar', 'ur', 'he'] as const satisfies readonly Locale[];
 
 export type Direction = 'ltr' | 'rtl';
 
@@ -34,13 +71,18 @@ const RTL_SET: ReadonlySet<string> = new Set<string>(RTL_LOCALES);
 const LOCALE_SET: ReadonlySet<string> = new Set<string>(LOCALES);
 
 /**
- * Lower-cased spellings that mean one of our seven. Keys are the result of
+ * Lower-cased spellings that mean one of ours. Keys are the result of
  * `canonicalise()`, so they are already lower case with hyphens.
  *
  * Deliberately narrow: only codes that genuinely appear in the estate. `zh-Hans` is
  * how `app/HexNFC/Localizable.xcstrings` spells Chinese, `pt_BR` is how Xcode and
  * Android resource paths spell Portuguese, and `pt-br` is what a lower-cased URL
- * carries.
+ * carries. `iw` and `in` are what Android still calls Hebrew and Indonesian, `no` is
+ * what the App Store calls Norwegian Bokmål, and Google Play names Traditional Chinese
+ * by the places that read it.
+ *
+ * Traditional Chinese is one variant for Taiwan, Hong Kong and Macau, so all three
+ * places resolve to it. None of them ever resolves to `zh`, which is Simplified.
  *
  * Regional variants we do not publish are not aliased. `pt-PT` folding to `pt-BR`
  * would be the same silent substitution as `zh-Hant` folding to `zh`: plausible,
@@ -50,13 +92,22 @@ const LOCALE_SET: ReadonlySet<string> = new Set<string>(LOCALES);
 const ALIASES: Readonly<Record<string, Locale>> = {
 	'zh-hans': 'zh',
 	'pt-br': 'pt-BR',
+	'zh-tw': 'zh-Hant',
+	'zh-hk': 'zh-Hant',
+	'zh-mo': 'zh-Hant',
+	'zh-hant-tw': 'zh-Hant',
+	'zh-hant-hk': 'zh-Hant',
+	'zh-hant-mo': 'zh-Hant',
+	iw: 'he',
+	in: 'id',
+	no: 'nb',
 };
 
 export type LocaleRejection =
 	/** A real language tag for a language this estate does not publish. */
 	| 'unsupported-language'
-	/** A real tag for a supported language in a script we do not publish. */
-	| 'wrong-script'
+	/** A real tag for a variant close to a language we publish, which is not that language. */
+	| 'wrong-variant'
 	/** Not a language tag at all. */
 	| 'not-a-language-tag';
 
@@ -73,35 +124,28 @@ export type LocaleMatch =
  * Codes we refuse by name, with the reason, rather than letting them fall through
  * to a generic "unknown locale".
  *
- * `hi` is the one that matters. Hex NFC has a Hindi App Store listing with no app
- * strings behind it, so a Hindi docs directory is a plausible mistake, and silently
- * dropping it would publish a bundle that is quietly missing a language somebody
- * believed they had shipped.
- *
- * `zh-Hant` is the other. Mapping Traditional Chinese onto `zh` would serve
- * Simplified text to Traditional readers and nothing downstream would notice: the
- * page would render, the locale would validate, and only a reader would know.
+ * Each is a code somebody could plausibly put on a directory believing it is close
+ * enough. European Portuguese and Nynorsk are written differently from the Portuguese
+ * and the Norwegian this estate publishes, and folding either would serve the wrong
+ * words with nothing downstream to notice: the page would render, the locale would
+ * validate, and only a reader would know. Filipino was planned and then dropped, so a
+ * directory for it is a leftover rather than a language.
  */
 const REFUSED: Readonly<Record<string, { reason: LocaleRejection; message: string }>> = {
-	hi: {
+	'pt-pt': {
+		reason: 'wrong-variant',
+		message:
+			'European Portuguese is not published. Do not fold it into "pt-BR": that would serve Brazilian text to readers in Portugal with nothing to flag it.',
+	},
+	nn: {
+		reason: 'wrong-variant',
+		message:
+			'Norwegian Nynorsk is not published. Do not fold it into "nb": Bokmål and Nynorsk are two written languages.',
+	},
+	fil: {
 		reason: 'unsupported-language',
 		message:
-			'Hindi is not a published web language. The Hindi App Store listing has no app strings behind it. Remove the directory or add "hi" to the estate i18n config first.',
-	},
-	'zh-hant': {
-		reason: 'wrong-script',
-		message:
-			'Traditional Chinese is not published. Do not fold it into "zh": that would serve Simplified text to Traditional readers with nothing to flag it.',
-	},
-	'zh-hant-tw': {
-		reason: 'wrong-script',
-		message:
-			'Traditional Chinese is not published. Do not fold it into "zh": that would serve Simplified text to Traditional readers with nothing to flag it.',
-	},
-	'zh-tw': {
-		reason: 'wrong-script',
-		message:
-			'Traditional Chinese is not published. Do not fold it into "zh": that would serve Simplified text to Traditional readers with nothing to flag it.',
+			'Filipino is not a published language. Remove the directory, or add "fil" to LOCALES with its strings first.',
 	},
 };
 

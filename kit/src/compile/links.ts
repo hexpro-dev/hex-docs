@@ -185,7 +185,7 @@ export function createLinkResolver(
 			return {
 				ok: false,
 				message: `"${href}" resolves to the slug "${slug}", which no page in this project has.`,
-				// There is no `hexdocs mv`: renaming across seven locales means rewriting
+				// There is no `hexdocs mv`: renaming across every locale means rewriting
 				// inbound links, and this package has no markdown printer to do it with. This
 				// remediation named it anyway, so an author was sent to a command the CLI
 				// answers with "there is no command called".

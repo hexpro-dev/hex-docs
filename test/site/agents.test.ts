@@ -16,6 +16,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { AST_VERSION } from '../../src/contracts/ast.js';
 
 import type { DocsCatalogueApp, DocsHostFacts } from '../../src/contracts/host.js';
+import { LOCALES } from '../../src/contracts/locales.js';
 import type { DocsSiteConfig } from '../../src/contracts/site.js';
 import {
 	clientKey,
@@ -847,12 +848,46 @@ describe('search_docs', () => {
 		expect(body['results'][0]['url']).toMatch(/^https:\/\/docs\.example\/fr\//);
 	});
 
+	test('offers and answers in the languages the site serves, whatever the bundle holds', async () => {
+		const docs = server({ languages: () => ['ja'] });
+		const list = await call(docs, post({ jsonrpc: '2.0', id: 3, method: 'tools/list' }));
+		const tools = list.json?.['result']?.tools as Record<string, any>[];
+		const enums = tools
+			.map((one) => one['inputSchema'].properties['lang']?.enum)
+			.filter((one) => one !== undefined);
+		expect(enums).toEqual([
+			['en', 'ja'],
+			['en', 'ja'],
+		]);
+		const app = await tool(docs, 'get_app', { app: 'fixture' });
+		expect(JSON.stringify(app.structuredContent)).toContain('"languages":["en","ja"]');
+
+		// French is in the bundle, so without the option both of these link a /fr/ address,
+		// and here that address is a 404.
+		const query = { query: 'tag', app: 'fixture' };
+		const found = await tool(docs, 'search_docs', { ...query, lang: 'fr' });
+		const urls = (found.structuredContent?.['results'] as Record<string, any>[]).map((hit) => [
+			hit['url'],
+			hit['markdownUrl'],
+		]);
+		expect(urls.length).toBeGreaterThan(0);
+		expect(JSON.stringify(urls)).not.toContain('/fr/');
+		const page = { app: 'fixture', slug: 'guide/first-tag', lang: 'fr' };
+		expect((await tool(docs, 'get_page', page)).structuredContent).toMatchObject({
+			language: 'en',
+			url: 'https://docs.example/fixture-app/docs/guide/first-tag',
+		});
+		expect((await tool(server(), 'get_page', page)).structuredContent).toMatchObject({
+			language: 'fr',
+		});
+	});
+
 	test('refuses every argument it cannot use, in a sentence naming it', async () => {
 		const docs = server();
 		const cases: [Record<string, unknown>, string][] = [
 			[{}, '"query" must be a string of 1 to 200 characters.'],
 			[{ query: 'x'.repeat(201) }, '"query" must be a string of 1 to 200 characters.'],
-			[{ query: 'tag', lang: 'hi' }, '"lang" must be one of en, zh, ar, es, ja, fr, pt-BR.'],
+			[{ query: 'tag', lang: 'nn' }, `"lang" must be one of ${LOCALES.join(', ')}.`],
 			[{ query: 'tag', audience: 'both' }, '"audience" must be "user" or "developer".'],
 			[{ query: 'tag', limit: 0 }, '"limit" must be a whole number from 1 to 20.'],
 			[{ query: 'tag', limit: 2.5 }, '"limit" must be a whole number from 1 to 20.'],
@@ -1320,6 +1355,7 @@ function libraryOver(checked: ReturnType<typeof fixtureLibraryBundle>): AgentLib
 	return {
 		configs: [site],
 		bundleFor: () => ({ ok: true, ...checked }),
+		serves: () => true,
 		options: { origin: ORIGIN },
 		broken: () => undefined,
 		async searchIndex(_served, locale) {

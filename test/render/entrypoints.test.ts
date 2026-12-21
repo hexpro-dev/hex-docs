@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { scanImports } from '../../scripts/lib/scan-imports.mjs';
+import { LOCALES } from '../../src/contracts/locales.js';
 import { REPO_ROOT } from '../support/golden.js';
 
 const SRC = join(REPO_ROOT, 'src');
@@ -36,8 +37,22 @@ interface Graph {
 	unresolved: string[];
 }
 
-/** Every file reachable from an entry point, following relative imports only. */
-function graphFrom(entry: string): Graph {
+/**
+ * A statement that is only a type, which the compiler erases.
+ *
+ * The whole-statement form alone. `import { a, type B }` still loads its module, and
+ * `verbatimModuleSyntax` is what guarantees the two are told apart by how they are written.
+ */
+const TYPE_ONLY = /^(?:import|export)\s+type\s[^;]*;/gm;
+
+/**
+ * Every file reachable from an entry point, following relative imports only.
+ *
+ * With `shipped`, only the imports that are still there after compilation, which is what a
+ * browser downloads: `page.tsx` takes its props' type from the server's route module, and that
+ * is a fact about the source and not about the bundle.
+ */
+function graphFrom(entry: string, shipped = false): Graph {
 	const seen = new Set<string>();
 	const unresolved: string[] = [];
 	const queue = [entry];
@@ -46,7 +61,10 @@ function graphFrom(entry: string): Graph {
 		if (seen.has(file)) continue;
 		seen.add(file);
 		if (!/\.tsx?$/.test(file)) continue;
-		const records = scanImports(readFileSync(file, 'utf8')) as { specifier: string }[];
+		const source = readFileSync(file, 'utf8');
+		const records = scanImports(shipped ? source.replace(TYPE_ONLY, '') : source) as {
+			specifier: string;
+		}[];
 		for (const { specifier } of records) {
 			// A computed dynamic import carries no specifier, and there are none in this
 			// package: the gate that would catch one is `scripts/check-imports.mjs`, which
@@ -67,6 +85,7 @@ const barrel = graphFrom(join(SRC, 'index.ts'));
 const renderer = graphFrom(join(SRC, 'render', 'index.ts'));
 const BARREL = barrel.files;
 const RENDERER = renderer.files;
+const SHIPPED = graphFrom(join(SRC, 'render', 'index.ts'), true).files;
 
 describe('the two entry points', () => {
 	/**
@@ -116,11 +135,31 @@ describe('the two entry points', () => {
 	});
 
 	test('the renderer reaches the barrel modules, so the split costs no duplication', () => {
-		// The renderer imports the address rules and the string tables rather than carrying
+		// The renderer imports the address rules and the string functions rather than carrying
 		// its own copies, which is what makes the two entry points a boundary rather than a
 		// fork.
 		expect(RENDERER).toContain('src/site/address.ts');
-		expect(RENDERER).toContain('src/ui/strings.ts');
+		expect(RENDERER).toContain('src/ui/shell.ts');
+	});
+
+	test('the renderer never reaches the languages, so a browser is sent one and not thirty', () => {
+		// The page data carries the reader's set. One convenient `uiString(locale, ...)` in a
+		// component would bring every language back into the script of every docs page, and
+		// nothing on the page would look any different.
+		const tables = (files: string[]): string[] =>
+			files.filter(
+				(file) =>
+					file === 'src/ui/strings.ts' ||
+					file === 'src/ui/status.ts' ||
+					file.startsWith('src/ui/locales/'),
+			);
+		expect(tables(SHIPPED)).toEqual([]);
+		// A walk that dropped too much would pass that: the components and the functions that
+		// read a set are still in it.
+		expect(SHIPPED).toContain('src/render/page.tsx');
+		expect(SHIPPED).toContain('src/ui/shell.ts');
+		// The barrel does reach them, one file a language and the index, so the pattern matches.
+		expect(tables(BARREL).length).toBe(2 + LOCALES.length + 1);
 	});
 
 	test('package.json declares the stylesheets as the only side effects, and nothing else', () => {

@@ -7,7 +7,7 @@
  * are written out as the plain markdown they stand for, so the file and the stored
  * document are different documents. From a bundle directory it is the
  * read-only published-docs interface: point it at what `hexdocs prefetch` wrote and get
- * the raw markdown of any page in any of the seven languages, with no compile and no
+ * the raw markdown of any page in any of its languages, with no compile and no
  * network.
  *
  * **It is not byte for byte what a reader downloads, and the description says so.** The

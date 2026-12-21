@@ -391,7 +391,7 @@ describe('verifyBundle on a damaged bundle', () => {
 
 	test('a manifest that parses and does not validate is reported against its own pointer', () => {
 		const { prefix } = written();
-		const broken = { ...manifest, sourceLocale: 'hi' };
+		const broken = { ...manifest, sourceLocale: 'fil' };
 		writeFileSync(join(prefix, MANIFEST_KEY), `${canonicalJson(broken)}\n`);
 
 		const rows = verifyBundle(prefix);

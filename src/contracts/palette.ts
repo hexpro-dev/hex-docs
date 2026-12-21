@@ -31,7 +31,7 @@
  *
  * The four status values have the same problem and one more: `lint.ts` bans U+2705 and
  * U+274C from anything this package emits, and no glyph that survives that ban is covered
- * by every font in seven languages. So a status mark is a CSS shape with a localised
+ * by every font in every language. So a status mark is a CSS shape with a localised
  * accessible name, and the colour is the third channel rather than the first.
  */
 
@@ -306,7 +306,7 @@ export const STATUS_COLOUR: Record<StatusValue, string> = {
  *
  * A diff gutter character for the two diff scopes, and a shape name per status value that
  * the stylesheet draws. Both are ASCII or CSS: `lint.ts` bans the two glyphs an author
- * would reach for, and no glyph that survives the ban is covered by every font the seven
+ * would reach for, and no glyph that survives the ban is covered by every font the
  * languages fall back to.
  */
 export const DIFF_GUTTER: Readonly<Record<'inserted' | 'deleted', string>> = {

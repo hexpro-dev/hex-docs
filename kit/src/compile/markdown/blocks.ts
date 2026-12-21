@@ -962,7 +962,7 @@ export interface DerivedHeadingId {
  * An explicit `{#id}` always wins, because it is the only spelling that is identical in
  * every language and a translator is asked to copy it across unchanged. Section numbers
  * win next under a project configured for them: `#section-4` addresses the same clause
- * in all seven languages, and slugified headings would give every language its own
+ * in every language, and slugified headings would give every language its own
  * anchors and break every inbound link with nothing reporting it.
  */
 export function deriveHeadingId(

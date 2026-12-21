@@ -35,6 +35,7 @@ import type { DocsEventMap } from '../../../src/contracts/theme.js';
 import { DocsSearch } from '../../../src/render/search.js';
 import { PlainLink } from '../../../src/render/nodes.js';
 import { IDS, searchOptionId } from '../../../src/site/ids.js';
+import { shellStrings } from '../../../src/ui/strings.js';
 
 /**
  * The smallest index a query can score against.
@@ -91,6 +92,7 @@ function mount(locales: { locale?: Locale; searchLocale?: Locale } = {}): void {
 	render(
 		<DocsSearch
 			locale={locale}
+			shell={shellStrings(locale)}
 			searchLocale={locales.searchLocale ?? locale}
 			address={{ basePath: '/fixture-app/docs', locale }}
 			bundleBase="/_docs/fixture-app/1.1.0"

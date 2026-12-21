@@ -8,7 +8,6 @@ import {
 	CALLOUT_LABELS,
 	DATE_FORMATS,
 	formatDocsDate,
-	LANGUAGE_NAMES,
 	PLURAL_KEYS,
 	PLURAL_STRINGS,
 	TOKENLESS_PLURAL_FORMS,
@@ -16,7 +15,8 @@ import {
 	UI_STRINGS,
 	calloutLabel,
 	interpolate,
-	languageName,
+	shellDate,
+	shellStrings,
 	uiPlural,
 	uiString,
 } from '../../src/ui/strings.js';
@@ -33,9 +33,7 @@ function everyString(): { where: string; text: string }[] {
 		for (const kind of CALLOUT_KINDS) {
 			found.push({ where: `${locale}.callout.${kind}`, text: CALLOUT_LABELS[locale][kind] });
 		}
-		for (const named of LOCALES) {
-			found.push({ where: `${locale}.language.${named}`, text: LANGUAGE_NAMES[locale][named] });
-		}
+		found.push({ where: `${locale}.language`, text: shellStrings(locale).language });
 		found.push({ where: `${locale}.date.pattern`, text: DATE_FORMATS[locale].pattern });
 		for (const [index, month] of DATE_FORMATS[locale].months.entries()) {
 			found.push({ where: `${locale}.date.month${index + 1}`, text: month });
@@ -60,13 +58,13 @@ describe('the key set', () => {
 		expect(Object.keys(UI_STRINGS).sort()).toEqual([...LOCALES].sort());
 	});
 
-	test('every callout kind and every language is named in every locale', () => {
+	test('every callout kind is named in every locale, and every set says which locale it is', () => {
 		for (const locale of LOCALES) {
 			expect(Object.keys(CALLOUT_LABELS[locale]).sort()).toEqual([...CALLOUT_KINDS].sort());
-			expect(Object.keys(LANGUAGE_NAMES[locale]).sort()).toEqual([...LOCALES].sort());
+			// A set filed under another language's key would be a whole page of the wrong words.
+			expect(shellStrings(locale).locale).toBe(locale);
 		}
 		expect(Object.keys(CALLOUT_LABELS).sort()).toEqual([...LOCALES].sort());
-		expect(Object.keys(LANGUAGE_NAMES).sort()).toEqual([...LOCALES].sort());
 	});
 
 	test('nothing is blank', () => {
@@ -74,9 +72,9 @@ describe('the key set', () => {
 		expect(blank).toEqual([]);
 		// A count, because a sweep over an empty list satisfies every assertion above it.
 		expect(everyString().length).toBe(
-			// The date pattern and its twelve months are the 13.
-			LOCALES.length * (UI_KEYS.length + CALLOUT_KINDS.length + LOCALES.length + 13) +
-				PLURAL_KEYS.length * LOCALES.reduce((n, l) => n + categoriesUsedBy(l).length, 0),
+			// The language's own name, the date pattern and its twelve months are the 14.
+			LOCALES.length * (UI_KEYS.length + CALLOUT_KINDS.length + 14) +
+				PLURAL_KEYS.length * LOCALES.reduce((n, l) => n + formsOwedBy(l).length, 0),
 		);
 	});
 });
@@ -85,6 +83,15 @@ function categoriesUsedBy(locale: (typeof LOCALES)[number]): string[] {
 	const seen = new Set<string>();
 	for (let n = 0; n <= 200; n += 1) seen.add(pluralCategory(locale, n));
 	return [...seen];
+}
+
+/**
+ * The forms a language has to write: what a whole number selects, and `other`, which the
+ * type requires. Polish and Ukrainian are where the two differ, because every whole number
+ * of theirs lands in one of the first three.
+ */
+function formsOwedBy(locale: (typeof LOCALES)[number]): string[] {
+	return [...new Set([...categoriesUsedBy(locale), 'other'])].sort();
 }
 
 describe('interpolation parity', () => {
@@ -143,6 +150,44 @@ describe('shipped content obeys the house rules', () => {
 		const curly = everyString().filter((entry) => /[‘’]/.test(entry.text));
 		expect(curly).toEqual([]);
 	});
+
+	test('no string is left in English, a language nobody chose for that reader', () => {
+		// A copied row satisfies every structural check in this file. Words that are the same in
+		// both languages exist (a German page has Tags and an Italian one has Markdown), so what
+		// is refused is a set that shares more than a handful, not a single match.
+		for (const locale of LOCALES.filter((entry) => entry !== SOURCE_LOCALE)) {
+			const same = UI_KEYS.filter((key) => UI_STRINGS[locale][key] === UI_STRINGS.en[key]);
+			expect(same.length, `${locale}: ${same.join(', ')}`).toBeLessThan(6);
+		}
+	});
+
+	test('every digit written into a string is a Western one', () => {
+		// The counts and the dates are written with these digits, so a native digit typed into a
+		// string would put two numbering systems in one sentence.
+		const native = everyString().filter((entry) => /(?![0-9])\p{Nd}/u.test(entry.text));
+		expect(native).toEqual([]);
+	});
+
+	test('Urdu is written with Urdu letters, never the Arabic ones that look like them', () => {
+		// U+064A, U+0643 and U+0647 against U+06CC, U+06A9 and U+06C1. A keyboard set to Arabic
+		// types the first three, and the word is then not found by a reader who typed the others.
+		const arabic = everyString().filter(
+			(entry) => entry.where.startsWith('ur.') && /[\u064a\u0643\u0647]/.test(entry.text),
+		);
+		expect(arabic).toEqual([]);
+	});
+
+	test('Traditional Chinese carries no Simplified characters', () => {
+		// The characters in the Simplified strings of this package that Traditional writes
+		// another way. A table converted by a tool rather than written leaves one of these.
+		const simplified =
+			/[\u6863\u5bfc\u9875\u7f16\u8f91\u8f7d\u8bfb\u8bd1\u8bed\u5f00\u5173\u95ed\u53d1\u7801\u663e\u8be6\u8bf7\u8bb8\u8fd8]/u;
+		expect(simplified.test(UI_STRINGS.zh.editPage)).toBe(true);
+		const wrong = everyString().filter(
+			(entry) => entry.where.startsWith('zh-Hant.') && simplified.test(entry.text),
+		);
+		expect(wrong).toEqual([]);
+	});
 });
 
 describe('plurals', () => {
@@ -156,7 +201,7 @@ describe('plurals', () => {
 					key,
 					locale,
 					categories: Object.keys(PLURAL_STRINGS[key][locale]).sort(),
-				}).toEqual({ key, locale, categories: categoriesUsedBy(locale).sort() });
+				}).toEqual({ key, locale, categories: formsOwedBy(locale) });
 			}
 		}
 		expect(categoriesUsedBy('ar').length).toBe(6);
@@ -221,12 +266,15 @@ describe('the accessors', () => {
 		expect(calloutLabel('fr', 'warning')).toBe('Avertissement');
 	});
 
-	test('name a language in the language the reader is reading', () => {
-		// The diagonal is what the fallback notice needs: a Japanese reader is told the
-		// page is not in 日本語, not that it is not in Japanese.
-		expect(languageName('ja', 'ja')).toBe('日本語');
-		expect(languageName('en', 'ja')).toBe('Japanese');
-		expect(languageName('ar', 'fr')).toBe('الفرنسية');
+	test('every language names itself, in its own words', () => {
+		// The one language the shell ever names is the reader's own: a Japanese reader is told
+		// the page is not in 日本語, not that it is not in Japanese.
+		expect(shellStrings('ja').language).toBe('日本語');
+		const names = LOCALES.map((locale) => shellStrings(locale).language);
+		expect(new Set(names).size).toBe(LOCALES.length);
+		// In the form the sentence asks for, which is why this is not a list of names: Czech
+		// says a page was not translated "do češtiny", from čeština.
+		expect(shellStrings('cs').language).toBe('češtiny');
 	});
 
 	test('the page list is named as a list where the word for page has no plural', () => {
@@ -246,7 +294,7 @@ describe('the accessors', () => {
 	});
 
 	test("the notice reads as a whole sentence in the reader's own language", () => {
-		expect(uiString('ja', 'noticeFallback', { language: languageName('ja', 'ja') })).toBe(
+		expect(uiString('ja', 'noticeFallback', { language: shellStrings('ja').language })).toBe(
 			'このページはまだ日本語に翻訳されていません。',
 		);
 	});
@@ -275,12 +323,8 @@ describe('dates', () => {
 	});
 
 	test('a pattern may write the month as a number instead of a name', () => {
-		const saved = DATE_FORMATS.ja;
-		try {
-			DATE_FORMATS.ja = { ...saved, pattern: '{year}年{monthNumber}月{day}日' };
-			expect(formatDocsDate('ja', '2026-03-05T00:00:00Z')).toBe('2026年3月5日');
-		} finally {
-			DATE_FORMATS.ja = saved;
-		}
+		const shell = shellStrings('ja');
+		const date = { ...shell.date, pattern: '{year}年{monthNumber}月{day}日' };
+		expect(shellDate({ ...shell, date }, '2026-03-05T00:00:00Z')).toBe('2026年3月5日');
 	});
 });

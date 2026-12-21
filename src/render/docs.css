@@ -750,7 +750,7 @@
 /*
  * A status mark is a shape, a colour and a name. The glyphs an author would reach for are
  * banned from anything this package emits, and no glyph that survives the ban is covered
- * by every font the seven languages fall back to, so the shape is drawn here.
+ * by every font these languages fall back to, so the shape is drawn here.
  */
 .hx-root .hx-status {
 	display: inline-block;
@@ -1452,7 +1452,7 @@
 	}
 
 	/*
-	 * A box clipped to a chevron, painted with a token rather than a glyph some font in seven
+	 * A box clipped to a chevron, painted with a token rather than a glyph some font in these
 	 * languages has to cover. It points where the panel appears: down for the tree, up for
 	 * the outline, and the other way while each is open.
 	 */
@@ -1883,7 +1883,8 @@
 	line-height: 1;
 }
 
-.hx-root .hx-more-mark:lang(ar)::before {
+.hx-root .hx-more-mark:lang(ar)::before,
+.hx-root .hx-more-mark:lang(ur)::before {
 	content: '\61F';
 }
 
@@ -1986,8 +1987,8 @@
 /*
  * Script-dependent typography.
  *
- * The self-hosted faces both consumers ship cover latin and latin-ext, so CJK and Arabic
- * body text falls to the system stack, whose metrics differ. Leading has to change with
+ * The self-hosted faces both consumers ship cover latin and latin-ext, so text in any
+ * other script falls to the system stack, whose metrics differ. Leading has to change with
  * it or the lines crowd.
  *
  * `font-synthesis-weight` is the one that is a real bug rather than a preference. Both
@@ -1996,14 +1997,35 @@
  * renders at body weight and the heading hierarchy disappears.
  */
 .hx-root:lang(ja),
-.hx-root:lang(zh) {
+.hx-root:lang(zh),
+.hx-root:lang(zh-Hant),
+.hx-root:lang(ko) {
 	line-height: 1.9;
 	font-synthesis-weight: auto;
 }
 
-.hx-root:lang(ar) {
+.hx-root:lang(ar),
+.hx-root:lang(ur) {
 	line-height: 2;
 	font-size: 1.0625rem;
+	font-synthesis-weight: auto;
+}
+
+.hx-root:lang(hi),
+.hx-root:lang(bn) {
+	line-height: 1.9;
+	font-synthesis-weight: auto;
+}
+
+.hx-root:lang(th) {
+	line-height: 1.9;
+	font-synthesis-weight: auto;
+}
+
+.hx-root:lang(he),
+.hx-root:lang(el),
+.hx-root:lang(uk) {
+	line-height: 1.7;
 	font-synthesis-weight: auto;
 }
 

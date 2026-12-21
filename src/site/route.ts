@@ -35,6 +35,7 @@ import type {
 	DocsTranslationNotice,
 } from '../contracts/site.js';
 import { isSectionRoot, requireSlug, slugParent, type ParsedSlug } from '../contracts/slug.js';
+import { shellStrings, uiString, type ShellStrings } from '../ui/strings.js';
 import { docsHref, docsHrefFor, docsRawHref, type DocsAddress } from './address.js';
 import { seoFor, translationNotice } from './notice.js';
 
@@ -114,6 +115,13 @@ export interface DocsPageData {
 	page: CompiledPage;
 	/** The locale from the URL, which is the interface language. */
 	locale: Locale;
+	/**
+	 * Everything the shell says, in that language and no other.
+	 *
+	 * In the page data so that a browser receives one language: `ui/shell.ts` says why the
+	 * renderer cannot look the words up itself.
+	 */
+	shell: ShellStrings;
 	/**
 	 * The bundle's own source locale.
 	 *
@@ -375,9 +383,10 @@ export function buildNav(input: {
 	const drawings = new Map<string, number>();
 	const groupFor = (id: string): DocsNavNode & { kind: 'group' } => {
 		const labels = input.manifest.navGroups?.[id];
-		// `nav.json` requires every language, so the source fallback is for a manifest that
-		// `validateManifestShape` would already have refused, and the id is the last resort
-		// of the last resort: a row under a heading with no words is the worse failure.
+		// A label covers every language the bundle publishes, and a site can serve more than
+		// that: a language it added after this version was labelled shows the source's pages
+		// under a notice, and the source's headings over them. The id is the last resort: a
+		// row under a heading with no words is the worse failure.
 		const own = labels?.[input.locale];
 		const label = own ?? labels?.[source] ?? id;
 		const occurrence = drawings.get(id) ?? 0;
@@ -513,6 +522,14 @@ export function breadcrumbFor(
 	return crumbs;
 }
 
+/**
+ * The word for the mount in the reader's language: the site's own when its config has one,
+ * and this package's word for documentation in that language otherwise.
+ */
+export function navLabelFor(site: DocsSiteConfig, locale: Locale): string {
+	return site.navLabel[locale] ?? uiString(locale, 'treeLabel');
+}
+
 export async function docsRoute(input: DocsRouteInput): Promise<DocsRouteResult> {
 	if (input.manifest.ast !== AST_VERSION) return { ok: false, reason: 'unsupported-ast' };
 
@@ -558,12 +575,13 @@ export async function docsRoute(input: DocsRouteInput): Promise<DocsRouteResult>
 	const data: DocsPageData = {
 		page: payload,
 		locale: input.locale,
+		shell: shellStrings(input.locale),
 		sourceLocale: source,
 		address,
 		bundleBase: input.bundleBase,
 		version: { label: input.pinned ?? latest.label, pinned, latest: latest.label },
 		notice,
-		navLabel: input.site.navLabel[input.locale],
+		navLabel: navLabelFor(input.site, input.locale),
 		nav: buildNav({
 			manifest: input.manifest,
 			site: input.site,

@@ -61,7 +61,20 @@ const BIDI_CONTROLS = [
 	{ codePoint: 0x2069, name: 'pop directional isolate', opens: false },
 ] as const;
 
-const SENTENCE_ENDINGS = ['.', '!', '?', '。', '！', '？', '؟'];
+const SENTENCE_ENDINGS = ['.', '!', '?', '。', '！', '？', '؟', '।', '۔'];
+
+/** The full stop of each language that does not end a sentence with the Latin one. */
+const FULL_STOP: Partial<Record<Locale, string>> = {
+	zh: '。',
+	'zh-Hant': '。',
+	ja: '。',
+	hi: '।',
+	bn: '।',
+	ur: '۔',
+};
+
+/** Languages that end a sentence with a space and no mark, so there is nothing to look for. */
+const NO_FULL_STOP: ReadonlySet<Locale> = new Set<Locale>(['th']);
 
 /**
  * The widest a table cell's visible text may be, in display columns, before
@@ -85,7 +98,7 @@ const SENTENCE_ENDINGS = ['.', '!', '?', '。', '！', '？', '؟'];
  * a measurement of Latin: a Japanese character is drawn twice as wide as a Latin letter,
  * so counting it once would let a Japanese cell grow twice as tall before the rule
  * noticed. Counting wide characters twice is what makes one number mean one height in
- * all seven languages.
+ * every language.
  */
 export const TABLE_CELL_COLUMNS_MAX = 200;
 
@@ -206,9 +219,21 @@ const WRAP_VOID_LINES = 4;
  * 42rem measure on hex-web's production fonts in Chrome: in a 392px column, English set 40
  * characters a line, Spanish and French 41, Brazilian Portuguese 39, Arabic 47, and Japanese
  * and Chinese 25 and 26, each two columns wide. Measured rather than derived from a font
- * size, because the three scripts are set in three different families.
+ * size, because the scripts are set in different families.
+ *
+ * The last three were measured the same way over this package's own strings, in the faces macOS
+ * sets each script in, which is what a site with no face of its own for them draws: in a 392px
+ * column, Hindi set 44 columns a line and Bengali 39, Thai 43, and Greek and Ukrainian 45 and
+ * 46. Hebrew set 54, so its estimate runs a little long, which is the side that does not warn.
  */
-const COLUMNS_PER_PX: Record<Script, number> = { latin: 0.102, arabic: 0.12, cjk: 0.13 };
+const COLUMNS_PER_PX: Record<Script, number> = {
+	latin: 0.102,
+	arabic: 0.12,
+	cjk: 0.13,
+	indic: 0.106,
+	thai: 0.108,
+	system: 0.115,
+};
 
 function scriptOf(locale: Locale): Script {
 	for (const [script, type] of Object.entries(SCRIPT_TYPE) as [
@@ -385,7 +410,11 @@ export function pageFindings(context: PageRuleContext): RawFinding[] {
 		);
 	}
 
-	if (page.description !== '' && !SENTENCE_ENDINGS.some((end) => page.description.endsWith(end))) {
+	if (
+		page.description !== '' &&
+		!NO_FULL_STOP.has(locale) &&
+		!SENTENCE_ENDINGS.some((end) => page.description.endsWith(end))
+	) {
 		findings.push(
 			raw(
 				'description-is-a-sentence',
@@ -398,7 +427,7 @@ export function pageFindings(context: PageRuleContext): RawFinding[] {
 					remediation:
 						'Write one sentence. It is read aloud by a search result and by llms.txt, both of which run it into whatever follows.',
 					excerpt: page.description,
-					suggestion: `${page.description}.`,
+					suggestion: `${page.description}${FULL_STOP[locale] ?? '.'}`,
 				},
 			),
 		);
