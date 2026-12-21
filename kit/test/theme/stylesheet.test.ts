@@ -747,6 +747,18 @@ describe('the type each script is set in', () => {
 		expect(CASELESS).not.toContain('el');
 		expect(CASELESS).not.toContain('uk');
 	});
+
+	test('the name of a programming language keeps its own capitals in Turkish', () => {
+		// The base rule is what makes the exception necessary: a browser capitalises by the
+		// page's language, and in Turkish that puts a dot on the I of Swift.
+		expect('swift'.toLocaleUpperCase('tr')).toBe('SW\u0130FT');
+		expect(rule('.hx-root .hx-fence-lang')).toContain('text-transform: uppercase;');
+		expect(rule('.hx-root .hx-fence-lang:lang(tr)')).toBe('\ttext-transform: none;');
+		// The step number and the contents heading are translated, so Turkish capitals suit them.
+		for (const name of ['hx-step-number', 'hx-toc-heading']) {
+			expect(CSS).not.toContain(`.hx-root .${name}:lang(tr)`);
+		}
+	});
 });
 
 describe('figures beside the text', () => {

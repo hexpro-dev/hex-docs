@@ -2218,6 +2218,15 @@ const CASELESS_LABELS = `${['hx-step-number', 'hx-toc-heading']
 	letter-spacing: normal;
 }`;
 
+/**
+ * The label on a code block names a programming language, which is not a Turkish word on a
+ * Turkish page. Turkish sets a capital i with its dot, so capitals would make Swift read
+ * SWİFT. The other labels are translated, so their Turkish capitals are right.
+ */
+const TURKISH_CODE_LABEL = `.hx-root .hx-fence-lang:lang(tr) {
+	text-transform: none;
+}`;
+
 /** One script's `:lang()` rule, stating its font size only where it is not the body's. */
 function scriptRule(script: Exclude<Script, 'latin'>): string {
 	const type = SCRIPT_TYPE[script];
@@ -2251,7 +2260,13 @@ ${HEADING_LEADING.map(headingRule).join('\n\n')}
 /*
  * No capitals to be set in, and letters that spacing pulls apart.
  */
-${CASELESS_LABELS}`;
+${CASELESS_LABELS}
+
+/*
+ * The name of a programming language keeps its own capitals in Turkish, whose capital i has
+ * a dot.
+ */
+${TURKISH_CODE_LABEL}`;
 
 const MOTION = `/*
  * The motion gate is the media query and only the media query. It needs no JavaScript and
