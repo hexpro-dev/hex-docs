@@ -540,6 +540,9 @@ const LAYOUT = `/*
 	pointer-events: none;
 }`;
 
+/** `.hx-heading` is set at this for every language, so `headingRule` states only a taller one for it. */
+const HEADING_LINE_HEIGHT = 1.3;
+
 const PROSE = `/*
  * Headings state their weight and their colour. Tailwind's preflight sets every heading's
  * weight to \`inherit\`, so in hex-web the hierarchy rested on size alone and the CJK weight
@@ -729,7 +732,7 @@ const PROSE = `/*
 .hx-root .hx-heading {
 	font-family: ${t('font-display')};
 	font-weight: 600;
-	line-height: 1.3;
+	line-height: ${HEADING_LINE_HEIGHT};
 	color: ${t('ink')};
 	margin-block: 2rem 0.75rem;
 	/*
@@ -2166,7 +2169,56 @@ export const SCRIPT_TYPE = {
 
 export type Script = keyof typeof SCRIPT_TYPE;
 
-/** One script's \`:lang()\` rule, stating its font size only where it is not the body's. */
+/**
+ * The languages whose headings need taller lines than the 1.2 of `.hx-title`, or the 1.3 of
+ * `.hx-heading`, and the line height each needs.
+ *
+ * By language rather than by script, because Vietnamese is in Latin letters and stacks two
+ * marks on some of them. Thai stacks its own above and below, and Hindi and Bengali hang
+ * below a line drawn along the top: at 1.2 a two-line title in any of them runs one line's
+ * marks into the next. Hebrew, Greek and Cyrillic need nothing.
+ */
+export const HEADING_LEADING: readonly { locales: readonly Locale[]; lineHeight: number }[] = [
+	{ locales: ['ja', 'zh', 'zh-Hant', 'ko'], lineHeight: 1.25 },
+	{ locales: ['ar', 'ur', 'vi'], lineHeight: 1.3 },
+	{ locales: ['th'], lineHeight: 1.45 },
+	{ locales: ['hi', 'bn'], lineHeight: 1.5 },
+];
+
+function headingRule({ locales, lineHeight }: (typeof HEADING_LEADING)[number]): string {
+	const classes = lineHeight > HEADING_LINE_HEIGHT ? ['hx-title', 'hx-heading'] : ['hx-title'];
+	const selectors = classes
+		.flatMap((name) => locales.map((locale) => `.hx-root .${name}:lang(${locale})`))
+		.join(',\n');
+	return `${selectors} {\n\tline-height: ${lineHeight};\n}`;
+}
+
+/**
+ * The languages written without capitals. Spacing a label's letters spreads Han characters
+ * that already sit on a grid, and breaks the joined letters of Arabic and the shared line of
+ * Hindi and Bengali, so the two small labels that are capitals elsewhere are plain here.
+ */
+export const CASELESS: readonly Locale[] = [
+	'zh',
+	'zh-Hant',
+	'ja',
+	'ko',
+	'th',
+	'hi',
+	'bn',
+	'ar',
+	'ur',
+	'he',
+];
+
+const CASELESS_LABELS = `${['hx-step-number', 'hx-toc-heading']
+	.map((name) => `.hx-root .${name}:is(${CASELESS.map((locale) => `:lang(${locale})`).join(', ')})`)
+	.join(',\n')} {
+	text-transform: none;
+	letter-spacing: normal;
+}`;
+
+/** One script's `:lang()` rule, stating its font size only where it is not the body's. */
 function scriptRule(script: Exclude<Script, 'latin'>): string {
 	const type = SCRIPT_TYPE[script];
 	const selectors = type.locales.map((locale) => `.hx-root:lang(${locale})`).join(',\n');
@@ -2187,7 +2239,19 @@ const SCRIPTS = `/*
  * covers 400 to 700 and wrong for a system CJK face with no bold cut: a Japanese h3 then
  * renders at body weight and the heading hierarchy disappears.
  */
-${(['cjk', 'arabic', 'indic', 'thai', 'system'] as const).map(scriptRule).join('\n\n')}`;
+${(['cjk', 'arabic', 'indic', 'thai', 'system'] as const).map(scriptRule).join('\n\n')}
+
+/*
+ * Headings of more than one line, in the languages whose letters are taller than Latin's or
+ * carry marks above and below. Matched on the heading's own language, so the English title
+ * shown on a page that is not translated keeps its own.
+ */
+${HEADING_LEADING.map(headingRule).join('\n\n')}
+
+/*
+ * No capitals to be set in, and letters that spacing pulls apart.
+ */
+${CASELESS_LABELS}`;
 
 const MOTION = `/*
  * The motion gate is the media query and only the media query. It needs no JavaScript and

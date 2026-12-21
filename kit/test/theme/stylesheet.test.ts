@@ -38,6 +38,8 @@ import {
 import { LOCALES } from '../../../src/contracts/locales.js';
 import { THEME_TOKENS, tokenName, tokenValue } from '../../../src/contracts/theme.js';
 import {
+	CASELESS,
+	HEADING_LEADING,
 	POSITIONED_MIN_COLUMN,
 	SCRIPT_TYPE,
 	STYLESHEET_PATH,
@@ -719,6 +721,31 @@ describe('the type each script is set in', () => {
 		// Every locale is set in exactly one script.
 		const all = Object.values(SCRIPT_TYPE).flatMap((type) => [...type.locales]);
 		expect([...all].sort()).toEqual([...LOCALES].sort());
+	});
+
+	test('a title of two lines has room in the languages whose letters need it', () => {
+		const titled = (locales: readonly string[], names = ['hx-title']): string =>
+			rule(
+				names
+					.flatMap((name) => locales.map((locale) => `.hx-root .${name}:lang(${locale})`))
+					.join(',\n'),
+			);
+		expect(titled(['ja', 'zh', 'zh-Hant', 'ko'])).toContain('line-height: 1.25;');
+		expect(titled(['ar', 'ur', 'vi'])).toContain('line-height: 1.3;');
+		// A section heading is already at 1.3 in every language, so only these two change it.
+		expect(titled(['th'], ['hx-title', 'hx-heading'])).toContain('line-height: 1.45;');
+		expect(titled(['hi', 'bn'], ['hx-title', 'hx-heading'])).toContain('line-height: 1.5;');
+		const all = HEADING_LEADING.flatMap((entry) => [...entry.locales]);
+		expect(new Set(all).size).toBe(all.length);
+	});
+
+	test('a label is neither spaced nor set in capitals in a language that has none', () => {
+		for (const name of ['hx-step-number', 'hx-toc-heading']) {
+			const selector = CASELESS.map((locale) => `:lang(${locale})`).join(', ');
+			expect(CSS).toContain(`.hx-root .${name}:is(${selector})`);
+		}
+		expect(CASELESS).not.toContain('el');
+		expect(CASELESS).not.toContain('uk');
 	});
 });
 

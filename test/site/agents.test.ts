@@ -872,6 +872,13 @@ describe('search_docs', () => {
 		]);
 		expect(urls.length).toBeGreaterThan(0);
 		expect(JSON.stringify(urls)).not.toContain('/fr/');
+		// And it says so, rather than calling English results French.
+		expect(found.structuredContent?.['language']).toBe('en');
+		const served = await tool(docs, 'search_docs', { ...query, lang: 'ja' });
+		expect(served.structuredContent?.['language']).toBe('ja');
+		// A language nobody has is refused in terms of the ones this site does.
+		const refused = await tool(docs, 'search_docs', { ...query, lang: 'nn' });
+		expect(JSON.stringify(refused)).toContain('must be one of en, ja.');
 		const page = { app: 'fixture', slug: 'guide/first-tag', lang: 'fr' };
 		expect((await tool(docs, 'get_page', page)).structuredContent).toMatchObject({
 			language: 'en',

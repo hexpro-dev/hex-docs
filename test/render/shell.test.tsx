@@ -764,7 +764,7 @@ describe('the byline', () => {
 			'pt-BR': 'Por Hex Pro',
 			de: 'Von Hex Pro',
 			ko: '작성: Hex Pro',
-			'zh-Hant': '由 Hex Pro 編寫',
+			'zh-Hant': '由 Hex Pro 撰寫',
 			it: 'Di Hex Pro',
 			nl: 'Door Hex Pro',
 			pl: 'Autor: Hex Pro',

@@ -402,17 +402,23 @@ function integerArgument(args: Json, name: string, min: number, max: number): nu
 	return value;
 }
 
+/** The languages this site serves any of its documentation in, in the package's order. */
+function servedLanguages(library: AgentLibrary): Locale[] {
+	return LOCALES.filter((locale) => library.configs.some((site) => library.serves(site, locale)));
+}
+
 /**
  * The language asked for. Any language this package knows is accepted, and one the site does
  * not serve an app in is answered in English, which is what the tool says of a page with no
  * translation. Refusing it would make the same call fail for one app and work for another.
+ * The refusal of anything else names the languages the site has, as the tools' own list does.
  */
-function languageArgument(args: Json): Locale {
+function languageArgument(library: AgentLibrary, args: Json): Locale {
 	const value = stringArgument(args, 'lang', 16, false);
 	if (value === undefined) return 'en';
 	const match = matchLocale(value);
 	if (!match.ok) {
-		throw new ToolError(`"lang" must be one of ${LOCALES.join(', ')}.`);
+		throw new ToolError(`"lang" must be one of ${servedLanguages(library).join(', ')}.`);
 	}
 	return match.locale;
 }
@@ -614,10 +620,10 @@ interface SearchInput {
 	limit: number;
 }
 
-function searchInput(args: Json): SearchInput {
+function searchInput(library: AgentLibrary, args: Json): SearchInput {
 	const query = stringArgument(args, 'query', 200, true);
 	const app = stringArgument(args, 'app', 100, false);
-	const lang = languageArgument(args);
+	const lang = languageArgument(library, args);
 	const audience = audienceArgument(args);
 	return {
 		query,
@@ -628,19 +634,27 @@ function searchInput(args: Json): SearchInput {
 	};
 }
 
+/** What a search found, and the language it was made in: English where the one asked for is not served. */
+interface Found {
+	language: Locale;
+	hits: Hit[];
+}
+
 async function runSearch(
 	library: AgentLibrary,
 	entries: readonly Entry[],
 	input: SearchInput,
-): Promise<Hit[]> {
+): Promise<Found> {
 	const chosen =
 		input.app === undefined
 			? entries.filter((entry) => entry.site !== undefined)
 			: [findApp(entries, input.app)];
 	const origin = library.options.origin;
 	const hits: Hit[] = [];
+	let language: Locale = 'en';
 	for (const entry of chosen) {
 		const served = servedOf(library, entry);
+		if (library.serves(served.site, input.lang)) language = input.lang;
 		const { manifest } = served.bundle;
 		const lang = library.serves(served.site, input.lang) ? input.lang : manifest.sourceLocale;
 		const indexLocale = manifest.search[lang] === undefined ? manifest.sourceLocale : lang;
@@ -671,7 +685,7 @@ async function runSearch(
 	}
 	// Score, then address by code unit, so equal scores come out in one order on every runtime.
 	hits.sort((a, b) => b.score - a.score || Number(a.url > b.url) - Number(a.url < b.url));
-	return hits.slice(0, input.limit);
+	return { language, hits: hits.slice(0, input.limit) };
 }
 
 function searchText(query: string, hits: readonly Hit[]): string {
@@ -884,10 +898,13 @@ const TOOLS: readonly Tool[] = [
 			},
 		},
 		async run(args, { library, entries }) {
-			const input = searchInput(argumentsOf(args, ['query', 'app', 'lang', 'audience', 'limit']));
-			const hits = await runSearch(library, entries, input);
+			const input = searchInput(
+				library,
+				argumentsOf(args, ['query', 'app', 'lang', 'audience', 'limit']),
+			);
+			const { language, hits } = await runSearch(library, entries, input);
 			return {
-				structured: { query: input.query, language: input.lang, results: hits },
+				structured: { query: input.query, language, results: hits },
 				text: searchText(input.query, hits),
 			};
 		},
@@ -947,7 +964,7 @@ const TOOLS: readonly Tool[] = [
 			const input = argumentsOf(args, ['app', 'slug', 'lang', 'offset']);
 			const entry = findApp(entries, stringArgument(input, 'app', 100, true));
 			const asked = stringArgument(input, 'slug', 200, true);
-			const wanted = languageArgument(input);
+			const wanted = languageArgument(library, input);
 			const offset = integerArgument(input, 'offset', 0, Number.MAX_SAFE_INTEGER) ?? 0;
 			const served = servedOf(library, entry);
 			const lang = library.serves(served.site, wanted) ? wanted : 'en';
@@ -1086,9 +1103,7 @@ function instructions(library: AgentLibrary): string {
  * served in, so an agent is not offered a language that would only ever be answered in English.
  */
 function toolList(library: AgentLibrary): Json[] {
-	const languages = LOCALES.filter((locale) =>
-		library.configs.some((site) => library.serves(site, locale)),
-	);
+	const languages = servedLanguages(library);
 	const inputSchema = (tool: Tool): Json => {
 		const properties = tool.inputSchema['properties'] as Json;
 		if (properties['lang'] === undefined) return tool.inputSchema;
@@ -1429,10 +1444,10 @@ export function createAgents(
 					name === 'limit' && /^\d+$/.test(value) ? Number(value) : value;
 			}
 			let input: SearchInput;
-			let hits: Hit[];
+			let found: Found;
 			try {
-				input = searchInput(args);
-				hits = await runSearch(library, catalogue(library.configs, host), input);
+				input = searchInput(library, args);
+				found = await runSearch(library, catalogue(library.configs, host), input);
 			} catch (error) {
 				if (!(error instanceof ToolError)) throw error;
 				// The JSON names the parameter as the URL spells it.
@@ -1441,7 +1456,7 @@ export function createAgents(
 			}
 			return cacheable(
 				request,
-				{ query: input.query, language: input.lang, results: hits },
+				{ query: input.query, language: found.language, results: found.hits },
 				'application/json; charset=utf-8',
 				{ ...CORS, 'Content-Signal': CONTENT_SIGNAL, 'X-Robots-Tag': 'noindex' },
 			);

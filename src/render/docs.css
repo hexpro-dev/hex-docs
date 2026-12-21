@@ -2030,6 +2030,45 @@
 }
 
 /*
+ * Headings of more than one line, in the languages whose letters are taller than Latin's or
+ * carry marks above and below. Matched on the heading's own language, so the English title
+ * shown on a page that is not translated keeps its own.
+ */
+.hx-root .hx-title:lang(ja),
+.hx-root .hx-title:lang(zh),
+.hx-root .hx-title:lang(zh-Hant),
+.hx-root .hx-title:lang(ko) {
+	line-height: 1.25;
+}
+
+.hx-root .hx-title:lang(ar),
+.hx-root .hx-title:lang(ur),
+.hx-root .hx-title:lang(vi) {
+	line-height: 1.3;
+}
+
+.hx-root .hx-title:lang(th),
+.hx-root .hx-heading:lang(th) {
+	line-height: 1.45;
+}
+
+.hx-root .hx-title:lang(hi),
+.hx-root .hx-title:lang(bn),
+.hx-root .hx-heading:lang(hi),
+.hx-root .hx-heading:lang(bn) {
+	line-height: 1.5;
+}
+
+/*
+ * No capitals to be set in, and letters that spacing pulls apart.
+ */
+.hx-root .hx-step-number:is(:lang(zh), :lang(zh-Hant), :lang(ja), :lang(ko), :lang(th), :lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(he)),
+.hx-root .hx-toc-heading:is(:lang(zh), :lang(zh-Hant), :lang(ja), :lang(ko), :lang(th), :lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(he)) {
+	text-transform: none;
+	letter-spacing: normal;
+}
+
+/*
  * The motion gate is the media query and only the media query. It needs no JavaScript and
  * is correct on the first paint, which is exactly what a rule keyed off the root's
  * `data-reduced` attribute would not be.
