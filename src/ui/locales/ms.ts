@@ -12,7 +12,7 @@ export const ms: ShellStrings = {
 		pages: 'Halaman',
 		previous: 'Sebelumnya',
 		next: 'Seterusnya',
-		editPage: 'Sunting halaman ini',
+		editPage: 'Edit halaman ini',
 		pageLoaded: '{title} telah dimuatkan',
 		versionPinned: 'Anda sedang membaca versi {version}.',
 		versionLatest: 'Pergi ke versi terkini, {version}.',
@@ -56,7 +56,7 @@ export const ms: ShellStrings = {
 		askAboutPage: 'Baca {url} supaya saya boleh bertanya tentang kandungannya.',
 		markdownCopied: 'Halaman disalin sebagai Markdown.',
 		markdownCopyFailed: 'Halaman tidak dapat disalin. Gunakan pilihan “Lihat sebagai Markdown”.',
-		licensedUnder: 'Dokumentasi dilesenkan di bawah {licence}',
+		licensedUnder: 'Dokumentasi dilesenkan di bawah lesen {licence}',
 	},
 	callouts: {
 		note: 'Nota',
@@ -73,7 +73,7 @@ export const ms: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			other: 'Bacaan {count} min',
+			other: 'Bacaan {count}\u00a0minit',
 		},
 		resultCount: {
 			other: '{count} hasil',

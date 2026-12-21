@@ -16,7 +16,7 @@ export const zhHant: ShellStrings = {
 		pageLoaded: '已載入「{title}」',
 		versionPinned: '目前閱讀的是 {version} 版。',
 		versionLatest: '前往最新版本 {version}。',
-		noticeStale: '此頁面的翻譯比英文版舊，英文版已於{date}更新。',
+		noticeStale: '此頁面的翻譯比英文版舊，英文版已於 {date}更新。',
 		noticeFallback: '此頁面尚未翻譯成{language}。',
 		noticeReadEnglish: '閱讀英文版',
 		searchOpen: '搜尋',
@@ -49,8 +49,8 @@ export const zhHant: ShellStrings = {
 		lastUpdated: '上次更新：{date}',
 		pageMenu: '頁面選項',
 		viewMarkdown: '以 Markdown 格式檢視',
-		openInChatGpt: '在 ChatGPT 中開啟',
-		openInClaude: '在 Claude 中開啟',
+		openInChatGpt: '在 ChatGPT 中打開',
+		openInClaude: '在 Claude 中打開',
 		askAboutPage: '請閱讀 {url} 這個網頁，我想針對內容提問。',
 		markdownCopied: '已將頁面複製為 Markdown 格式。',
 		markdownCopyFailed: '無法複製頁面，請改用「以 Markdown 格式檢視」。',
@@ -71,7 +71,7 @@ export const zhHant: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			other: '閱讀時間 {count} 分鐘',
+			other: '閱讀時間 {count}\u00a0分鐘',
 		},
 		resultCount: {
 			other: '{count} 項結果',

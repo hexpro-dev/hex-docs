@@ -101,6 +101,8 @@ export type PluralKey = (typeof PLURAL_KEYS)[number];
 export interface DateFormat {
 	pattern: string;
 	months: readonly string[];
+	/** The first of the month, in a language that writes it as an ordinal: 1er juin, 1º de junho. */
+	firstDay?: string;
 }
 
 /** Everything the shell says, in one language. Plain JSON: it crosses the SSR boundary. */
@@ -169,7 +171,7 @@ export function shellDate(shell: ShellStrings, timestamp: string): string {
 	];
 	const format = shell.date;
 	return interpolate(format.pattern, {
-		day: String(day),
+		day: day === 1 ? (format.firstDay ?? '1') : String(day),
 		month: format.months[month - 1] as string,
 		monthNumber: String(month),
 		year: String(year),

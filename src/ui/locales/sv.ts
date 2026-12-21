@@ -22,7 +22,7 @@ export const sv: ShellStrings = {
 		noticeReadEnglish: 'Läs sidan på engelska',
 		searchOpen: 'Sök',
 		searchPlaceholder: 'Sök i dokumentationen',
-		searchClose: 'Stäng sökningen',
+		searchClose: 'Stäng sökning',
 		searchNoResults: 'Inga träffar för {query}.',
 		searchLoading: 'Läser in sökindexet',
 		searchHint: 'Tryck på / för att söka',
@@ -55,8 +55,8 @@ export const sv: ShellStrings = {
 		openInClaude: 'Öppna i Claude',
 		askAboutPage: 'Läs {url} så att jag kan ställa frågor om innehållet.',
 		markdownCopied: 'Sidan har kopierats som Markdown.',
-		markdownCopyFailed: 'Det gick inte att kopiera sidan. Använd ”Visa som Markdown” i stället.',
-		licensedUnder: 'Dokumentationen är licensierad under {licence}',
+		markdownCopyFailed: 'Det gick inte att kopiera sidan. Använd ”Visa som Markdown” istället.',
+		licensedUnder: 'Dokumentationen är licensierad enligt {licence}',
 	},
 	callouts: {
 		note: 'Obs',
@@ -69,12 +69,12 @@ export const sv: ShellStrings = {
 		yes: 'Stöds',
 		partial: 'Delvis',
 		no: 'Stöds inte',
-		na: 'Ej tillämpligt',
+		na: 'Inte tillämpligt',
 	},
 	plurals: {
 		readingTime: {
-			one: 'Lästid {count} min',
-			other: 'Lästid {count} min',
+			one: 'Lästid {count}\u00a0min',
+			other: 'Lästid {count}\u00a0min',
 		},
 		resultCount: {
 			one: '{count} träff',
@@ -83,7 +83,7 @@ export const sv: ShellStrings = {
 	},
 	language: 'svenska',
 	date: {
-		pattern: '{day} {month} {year}',
+		pattern: '{day}\u00a0{month} {year}',
 		months: [
 			'januari',
 			'februari',

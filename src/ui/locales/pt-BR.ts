@@ -21,7 +21,7 @@ export const ptBR: ShellStrings = {
 		noticeReadEnglish: 'Ler a página em inglês',
 		searchOpen: 'Buscar',
 		searchPlaceholder: 'Buscar na documentação',
-		searchClose: 'Fechar a busca',
+		searchClose: 'Fechar busca',
 		searchNoResults: 'Nenhum resultado para {query}.',
 		searchLoading: 'Carregando o índice de busca',
 		searchHint: 'Pressione / para buscar',
@@ -53,7 +53,7 @@ export const ptBR: ShellStrings = {
 		openInClaude: 'Abrir no Claude',
 		askAboutPage: 'Leia {url} para que eu possa fazer perguntas sobre essa página.',
 		markdownCopied: 'Página copiada como Markdown.',
-		markdownCopyFailed: 'Não foi possível copiar a página. Em vez disso, use «Ver como Markdown».',
+		markdownCopyFailed: 'Não foi possível copiar a página. Em vez disso, use “Ver como Markdown”.',
 		licensedUnder: 'Documentação licenciada sob {licence}',
 	},
 	callouts: {
@@ -65,12 +65,13 @@ export const ptBR: ShellStrings = {
 	},
 	status: { yes: 'Compatível', partial: 'Parcial', no: 'Não compatível', na: 'Não se aplica' },
 	plurals: {
-		readingTime: { one: '{count} min de leitura', other: '{count} min de leitura' },
+		readingTime: { one: '{count}\u00a0min de leitura', other: '{count}\u00a0min de leitura' },
 		resultCount: { one: '{count} resultado', other: '{count} resultados' },
 	},
 	language: 'português (Brasil)',
 	date: {
 		pattern: '{day} de {month} de {year}',
+		firstDay: '1º',
 		months: [
 			'janeiro',
 			'fevereiro',

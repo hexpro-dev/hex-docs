@@ -73,12 +73,18 @@ export function formatDocsDate(locale: Locale, timestamp: string): string {
  * Declared rather than tolerated, and checked in both directions by the string test, so a
  * translation that quietly dropped the number is a failure and this one is a decision.
  *
- * Arabic's dual is the only case, and it is a real one: the language expresses "two" in
- * the noun's own form, so a reader expects the bare word. Keeping the numeral would give
- * "2 minutes-dual", which is redundant, and using the singular noun with the numeral would
- * disagree with it, which is worse.
+ * Arabic's one and two are the only cases. The language expresses "two" in the noun's own
+ * form, so a reader expects the bare word: keeping the numeral would give "2 minutes-dual",
+ * which is redundant, and using the singular noun with the numeral would disagree with it,
+ * which is worse. One is written as a word after the noun, and its category holds the number
+ * 1 and nothing else, so no count is lost.
  */
 export const TOKENLESS_PLURAL_FORMS = [
+	{
+		locale: 'ar',
+		category: 'one',
+		why: 'Arabic writes one as a word after the noun, and the category is only ever 1.',
+	},
 	{
 		locale: 'ar',
 		category: 'two',

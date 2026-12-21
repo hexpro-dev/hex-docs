@@ -72,8 +72,8 @@ export const hi: ShellStrings = {
 	},
 	plurals: {
 		readingTime: {
-			one: 'पढ़ने का समय: {count} मिनट',
-			other: 'पढ़ने का समय: {count} मिनट',
+			one: 'पढ़ने का समय: {count}\u00a0मिनट',
+			other: 'पढ़ने का समय: {count}\u00a0मिनट',
 		},
 		resultCount: {
 			one: '{count} परिणाम',
