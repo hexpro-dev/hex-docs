@@ -25,6 +25,7 @@ export const ko: ShellStrings = {
 		searchClose: '검색 닫기',
 		searchNoResults: '“{query}”에 대한 검색 결과가 없습니다.',
 		searchLoading: '검색 색인을 불러오는 중',
+		searchFailed: '검색 기능을 불러오지 못했습니다. 다시 시도하려면 페이지를 새로고침하세요.',
 		searchHint: '/ 키를 눌러 검색',
 		searchOtherAudienceUser: '사용자 가이드에서 찾은 결과',
 		searchOtherAudienceDeveloper: '개발자 문서에서 찾은 결과',

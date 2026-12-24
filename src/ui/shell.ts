@@ -48,6 +48,7 @@ export const UI_KEYS = [
 	'searchClose',
 	'searchNoResults',
 	'searchLoading',
+	'searchFailed',
 	'searchHint',
 	'searchOtherAudienceUser',
 	'searchOtherAudienceDeveloper',

@@ -25,6 +25,7 @@ export const el: ShellStrings = {
 		searchClose: 'Κλείσιμο αναζήτησης',
 		searchNoResults: 'Κανένα αποτέλεσμα για {query}.',
 		searchLoading: 'Φόρτωση ευρετηρίου αναζήτησης',
+		searchFailed: 'Η αναζήτηση δεν φορτώθηκε. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.',
 		searchHint: 'Πατήστε / για αναζήτηση',
 		searchOtherAudienceUser: 'Επίσης στον οδηγό χρήσης',
 		searchOtherAudienceDeveloper: 'Επίσης στην τεκμηρίωση ανάπτυξης εφαρμογών',

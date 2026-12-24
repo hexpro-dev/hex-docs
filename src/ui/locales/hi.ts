@@ -24,6 +24,7 @@ export const hi: ShellStrings = {
 		searchClose: 'खोज बंद करें',
 		searchNoResults: '{query} के लिए कोई परिणाम नहीं मिला।',
 		searchLoading: 'खोज इंडेक्स लोड हो रहा है',
+		searchFailed: 'खोज की सुविधा लोड नहीं हो सकी। खोजने के लिए पेज फिर से लोड करें।',
 		searchHint: 'खोजने के लिए / दबाएँ',
 		searchOtherAudienceUser: 'यूज़र गाइड में भी उपलब्ध',
 		searchOtherAudienceDeveloper: 'डेवलपर डॉक्यूमेंटेशन में भी उपलब्ध',

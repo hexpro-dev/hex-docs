@@ -24,6 +24,7 @@ export const he: ShellStrings = {
 		searchClose: 'סגירת החיפוש',
 		searchNoResults: 'לא נמצאו תוצאות עבור \u2068{query}\u2069.',
 		searchLoading: 'אינדקס החיפוש בטעינה',
+		searchFailed: 'לא ניתן היה לטעון את החיפוש. יש לטעון מחדש את הדף כדי לנסות שוב.',
 		searchHint: 'יש להקיש על / כדי לחפש',
 		searchOtherAudienceUser: 'גם במדריך השימוש',
 		searchOtherAudienceDeveloper: 'גם בתיעוד הפיתוח',

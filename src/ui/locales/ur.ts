@@ -24,6 +24,7 @@ export const ur: ShellStrings = {
 		searchClose: 'تلاش بند کریں',
 		searchNoResults: '\u2068{query}\u2069 کے لیے کوئی نتیجہ نہیں ملا۔',
 		searchLoading: 'تلاش کا انڈیکس لوڈ ہو رہا ہے',
+		searchFailed: 'تلاش کی سہولت لوڈ نہیں ہو سکی۔ صفحہ دوبارہ لوڈ کر کے پھر کوشش کریں۔',
 		searchHint: 'تلاش کے لیے / دبائیں',
 		searchOtherAudienceUser: 'یوزر گائیڈ میں بھی',
 		searchOtherAudienceDeveloper: 'ڈویلپر ڈاکیومنٹیشن میں بھی',

@@ -25,6 +25,8 @@ export const ro: ShellStrings = {
 		searchClose: 'Închideți căutarea',
 		searchNoResults: 'Niciun rezultat pentru {query}.',
 		searchLoading: 'Se încarcă indexul de căutare',
+		searchFailed:
+			'Funcția de căutare nu a putut fi încărcată. Reîncărcați pagina pentru a încerca din nou.',
 		searchHint: 'Apăsați / pentru a căuta',
 		searchOtherAudienceUser: 'Și în ghidul de utilizare',
 		searchOtherAudienceDeveloper: 'Și în documentația pentru dezvoltatori',

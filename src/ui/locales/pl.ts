@@ -25,6 +25,7 @@ export const pl: ShellStrings = {
 		searchClose: 'Zamknij wyszukiwanie',
 		searchNoResults: 'Brak wyników dla „{query}”.',
 		searchLoading: 'Wczytywanie indeksu wyszukiwania',
+		searchFailed: 'Nie udało się wczytać wyszukiwarki. Odśwież stronę, aby spróbować ponownie.',
 		searchHint: 'Aby szukać, naciśnij /',
 		searchOtherAudienceUser: 'Także w\u00a0podręczniku użytkownika',
 		searchOtherAudienceDeveloper: 'Także w\u00a0dokumentacji dla programistów',

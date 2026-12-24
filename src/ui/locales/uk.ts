@@ -24,6 +24,7 @@ export const uk: ShellStrings = {
 		searchClose: 'Закрити пошук',
 		searchNoResults: 'За запитом «{query}» нічого не знайдено.',
 		searchLoading: 'Завантаження пошукового індексу',
+		searchFailed: 'Не вдалося завантажити пошук. Оновіть сторінку, щоб спробувати ще раз.',
 		searchHint: 'Натисніть / для пошуку',
 		searchOtherAudienceUser: 'Також у посібнику з користування',
 		searchOtherAudienceDeveloper: 'Також у документації з розробки',

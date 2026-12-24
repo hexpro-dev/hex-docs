@@ -25,6 +25,7 @@ export const sv: ShellStrings = {
 		searchClose: 'Stäng sökning',
 		searchNoResults: 'Inga träffar för {query}.',
 		searchLoading: 'Läser in sökindexet',
+		searchFailed: 'Det gick inte att läsa in sökfunktionen. Ladda om sidan för att försöka igen.',
 		searchHint: 'Tryck på / för att söka',
 		searchOtherAudienceUser: 'Även i användarhandboken',
 		searchOtherAudienceDeveloper: 'Även i utvecklardokumentationen',

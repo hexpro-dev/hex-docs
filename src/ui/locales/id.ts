@@ -24,6 +24,7 @@ export const id: ShellStrings = {
 		searchClose: 'Tutup pencarian',
 		searchNoResults: 'Tidak ada hasil untuk {query}.',
 		searchLoading: 'Memuat indeks pencarian',
+		searchFailed: 'Fitur pencarian tidak dapat dimuat. Muat ulang halaman ini, lalu coba lagi.',
 		searchHint: 'Tekan / untuk mencari',
 		searchOtherAudienceUser: 'Juga di panduan pengguna',
 		searchOtherAudienceDeveloper: 'Juga di dokumentasi pengembang',

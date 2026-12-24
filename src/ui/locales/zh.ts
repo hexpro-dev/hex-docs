@@ -24,6 +24,7 @@ export const zh: ShellStrings = {
 		searchClose: '关闭搜索',
 		searchNoResults: '没有与“{query}”匹配的结果。',
 		searchLoading: '正在加载搜索索引',
+		searchFailed: '无法加载搜索功能。请重新加载页面后重试。',
 		searchHint: '按 / 键搜索',
 		searchOtherAudienceUser: '另见用户指南',
 		searchOtherAudienceDeveloper: '另见开发者文档',

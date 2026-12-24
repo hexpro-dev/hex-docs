@@ -278,6 +278,10 @@ export function DocsSearch(props: SearchProps): ReactElement {
 						aria-controls={IDS.searchResults}
 						aria-activedescendant={activeOptionId(state, searchOptionId)}
 						aria-label={shellText(props.shell, 'searchPlaceholder')}
+						// The index is asked for before the dialog opens, so it can have failed by
+						// then, and a live region is not announced for what it held when it appeared.
+						// The input is where focus goes, so its description is what gets read.
+						aria-describedby={state.status === 'failed' ? IDS.searchStatus : undefined}
 						placeholder={shellText(props.shell, 'searchPlaceholder')}
 						value={state.query}
 						onChange={(event) => dispatch({ type: 'query', value: event.target.value })}
@@ -311,7 +315,7 @@ export function DocsSearch(props: SearchProps): ReactElement {
 
 				<p
 					id={IDS.searchStatus}
-					className={foundNothing(state) ? 'hx-search-status' : 'hx-sr'}
+					className={isStatusShown(state) ? 'hx-search-status' : 'hx-sr'}
 					role="status"
 				>
 					{statusText(state, props.shell)}
@@ -371,14 +375,15 @@ export function DocsSearch(props: SearchProps): ReactElement {
 }
 
 /**
- * Whether the reader has to be shown that a query matched nothing.
+ * Whether the status line is shown, and not only given to a screen reader.
  *
- * The one thing the status line says that the list cannot. A count is beside the rows it
- * counts, and an empty list is a box with nothing in it, which looks the same as a search
- * that is broken. Only from an index that loaded: with none, nothing was searched, and
- * "no results" would be an answer nobody worked out.
+ * For the two things the list cannot say. A count is beside the rows it counts, and an empty
+ * list is a box with nothing in it, which looks the same whether the query matched nothing or
+ * the search is broken. A broken one is said before anything is typed, because no query will
+ * work until the page is loaded again.
  */
-export function foundNothing(state: SearchState): boolean {
+export function isStatusShown(state: SearchState): boolean {
+	if (state.status === 'failed') return true;
 	return state.status === 'ready' && state.query.trim() !== '' && state.results.length === 0;
 }
 
@@ -392,6 +397,9 @@ export function foundNothing(state: SearchState): boolean {
  */
 export function statusText(state: SearchState, shell: ShellStrings): string {
 	if (state.status === 'loading') return shellText(shell, 'searchLoading');
+	// Before the results are looked at. With no index the list is empty and nothing was searched,
+	// so "no results" would be an answer nobody worked out.
+	if (state.status === 'failed') return shellText(shell, 'searchFailed');
 	if (state.query.trim() === '') return '';
 	if (state.results.length === 0)
 		return shellText(shell, 'searchNoResults', { query: state.query });

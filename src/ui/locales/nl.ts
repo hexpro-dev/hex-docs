@@ -24,6 +24,8 @@ export const nl: ShellStrings = {
 		searchClose: 'Sluit zoeken',
 		searchNoResults: 'Geen resultaten voor {query}.',
 		searchLoading: 'Zoekindex wordt geladen',
+		searchFailed:
+			'De zoekfunctie kon niet worden geladen. Vernieuw de pagina om het opnieuw te proberen.',
 		searchHint: 'Druk op / om te zoeken',
 		searchOtherAudienceUser: 'Ook in de gebruikershandleiding',
 		searchOtherAudienceDeveloper: 'Ook in de documentatie voor ontwikkelaars',
