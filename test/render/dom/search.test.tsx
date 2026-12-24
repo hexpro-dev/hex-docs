@@ -378,6 +378,37 @@ describe('the dialog', () => {
 		await waitFor(() => expect(screen.queryAllByRole('option').length).toBe(0));
 	});
 
+	test('a query that matches nothing says so where the reader can see it, and only then', async () => {
+		const line = (): HTMLElement => document.getElementById(IDS.searchStatus) as HTMLElement;
+		mount();
+		fireEvent.click(trigger());
+		expect(line().className).toBe('hx-sr');
+		const element = line();
+
+		fireEvent.change(input(), { target: { value: 'zzqx' } });
+		await waitFor(() => expect(line().className).toBe('hx-search-status'));
+		expect(line().textContent).toBe('No results for zzqx.');
+
+		fireEvent.change(input(), { target: { value: 'ndef' } });
+		await waitFor(() => expect(screen.getAllByRole('option').length).toBe(1));
+		expect(line().className).toBe('hx-sr');
+		// One element throughout. A live region that is replaced is not announced.
+		expect(line()).toBe(element);
+	});
+
+	test('a query with results is never painted as one without', async () => {
+		mount();
+		fireEvent.click(trigger());
+		fireEvent.change(input(), { target: { value: 'zzqx' } });
+		await waitFor(() => expect(document.querySelector('.hx-search-status')).toBeTruthy());
+		fireEvent.change(input(), { target: { value: '' } });
+		expect(document.querySelector('.hx-search-status')).toBeNull();
+		// The index is loaded, so the results are there when the change returns, with no wait.
+		fireEvent.change(input(), { target: { value: 'ndef' } });
+		expect(screen.getAllByRole('option').length).toBe(1);
+		expect(document.querySelector('.hx-search-status')).toBeNull();
+	});
+
 	test('a fetch that fails leaves the dialog usable and empty', async () => {
 		vi.stubGlobal(
 			'fetch',
@@ -388,6 +419,8 @@ describe('the dialog', () => {
 		fireEvent.change(input(), { target: { value: 'ndef' } });
 		await waitFor(() => expect(screen.queryAllByRole('option').length).toBe(0));
 		expect(document.getElementById(IDS.searchInput)).toBeTruthy();
+		// Nothing was searched, so nothing is shown as an answer.
+		expect(document.querySelector('.hx-search-status')).toBeNull();
 	});
 });
 
