@@ -24,6 +24,8 @@ export const ja: ShellStrings = {
 		searchClose: '検索を閉じる',
 		searchNoResults: '「{query}」に一致する結果はありません。',
 		searchLoading: '検索インデックスを読み込んでいます…',
+		searchFailed:
+			'検索機能を読み込めませんでした。ページを再読み込みして、もう一度お試しください。',
 		searchHint: '/ キーで検索',
 		searchOtherAudienceUser: 'ユーザーガイドにもあります',
 		searchOtherAudienceDeveloper: '開発者向けドキュメントにもあります',

@@ -24,6 +24,7 @@ export const tr: ShellStrings = {
 		searchClose: 'Aramayı kapat',
 		searchNoResults: '“{query}” için sonuç bulunamadı.',
 		searchLoading: 'Arama dizini yükleniyor',
+		searchFailed: 'Arama özelliği yüklenemedi. Yeniden denemek için sayfayı yenileyin.',
 		searchHint: 'Aramak için / tuşuna basın',
 		searchOtherAudienceUser: 'Kullanıcı kılavuzundaki sonuçlar',
 		searchOtherAudienceDeveloper: 'Geliştirici dokümantasyonundaki sonuçlar',

@@ -25,6 +25,7 @@ export const it: ShellStrings = {
 		searchClose: 'Chiudi ricerca',
 		searchNoResults: 'Nessun risultato per {query}.',
 		searchLoading: 'Caricamento dell’indice di ricerca',
+		searchFailed: 'Impossibile caricare la funzione di ricerca. Ricarica la pagina per riprovare.',
 		searchHint: 'Premi / per cercare',
 		searchOtherAudienceUser: 'Anche nella guida utente',
 		searchOtherAudienceDeveloper: 'Anche nella documentazione per sviluppatori',

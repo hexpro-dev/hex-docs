@@ -24,6 +24,7 @@ export const cs: ShellStrings = {
 		searchClose: 'Zavřít hledání',
 		searchNoResults: 'Žádné výsledky pro dotaz {query}.',
 		searchLoading: 'Načítá se vyhledávací index',
+		searchFailed: 'Vyhledávání se nepodařilo načíst. Zkuste stránku načíst znovu.',
 		searchHint: 'Hledejte stisknutím /',
 		searchOtherAudienceUser: 'Také v\u00a0uživatelské příručce',
 		searchOtherAudienceDeveloper: 'Také v\u00a0dokumentaci pro vývojáře',

@@ -24,6 +24,7 @@ export const ptBR: ShellStrings = {
 		searchClose: 'Fechar busca',
 		searchNoResults: 'Nenhum resultado para {query}.',
 		searchLoading: 'Carregando o índice de busca',
+		searchFailed: 'Não foi possível carregar a busca. Recarregue a página para tentar de novo.',
 		searchHint: 'Pressione / para buscar',
 		searchOtherAudienceUser: 'Também no guia do usuário',
 		searchOtherAudienceDeveloper: 'Também na documentação para desenvolvedores',

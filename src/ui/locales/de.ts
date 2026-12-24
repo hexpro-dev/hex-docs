@@ -25,6 +25,8 @@ export const de: ShellStrings = {
 		searchClose: 'Suche schließen',
 		searchNoResults: 'Keine Ergebnisse für „{query}“.',
 		searchLoading: 'Suchindex wird geladen',
+		searchFailed:
+			'Die Suche konnte nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen.',
 		searchHint: 'Mit der Taste / suchen',
 		searchOtherAudienceUser: 'Auch im Benutzerhandbuch',
 		searchOtherAudienceDeveloper: 'Auch in der Entwicklerdokumentation',

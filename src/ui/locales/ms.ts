@@ -25,6 +25,8 @@ export const ms: ShellStrings = {
 		searchClose: 'Tutup carian',
 		searchNoResults: 'Tiada hasil untuk {query}.',
 		searchLoading: 'Memuatkan indeks carian',
+		searchFailed:
+			'Fungsi carian tidak dapat dimuatkan. Muat semula halaman ini, kemudian cuba lagi.',
 		searchHint: 'Tekan / untuk mencari',
 		searchOtherAudienceUser: 'Juga dalam panduan pengguna',
 		searchOtherAudienceDeveloper: 'Juga dalam dokumentasi pembangun',

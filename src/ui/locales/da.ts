@@ -25,6 +25,7 @@ export const da: ShellStrings = {
 		searchClose: 'Luk søgning',
 		searchNoResults: 'Ingen resultater for {query}.',
 		searchLoading: 'Indlæser søgeindekset',
+		searchFailed: 'Søgefunktionen kunne ikke indlæses. Genindlæs siden for at prøve igen.',
 		searchHint: 'Tryk på / for at søge',
 		searchOtherAudienceUser: 'Også i brugervejledningen',
 		searchOtherAudienceDeveloper: 'Også i udviklerdokumentationen',

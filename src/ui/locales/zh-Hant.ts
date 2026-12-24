@@ -24,6 +24,7 @@ export const zhHant: ShellStrings = {
 		searchClose: '關閉搜尋',
 		searchNoResults: '找不到與「{query}」相符的結果。',
 		searchLoading: '正在載入搜尋索引',
+		searchFailed: '無法載入搜尋功能，請重新載入頁面再試一次。',
 		searchHint: '按 / 鍵搜尋',
 		searchOtherAudienceUser: '使用者指南中的其他結果',
 		searchOtherAudienceDeveloper: '開發人員說明文件中的其他結果',

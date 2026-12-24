@@ -24,6 +24,7 @@ export const vi: ShellStrings = {
 		searchClose: 'Đóng tìm kiếm',
 		searchNoResults: 'Không có kết quả nào cho {query}.',
 		searchLoading: 'Đang tải chỉ mục tìm kiếm',
+		searchFailed: 'Không tải được chức năng tìm kiếm. Tải lại trang để thử lại.',
 		searchHint: 'Nhấn / để tìm kiếm',
 		searchOtherAudienceUser: 'Cũng có trong hướng dẫn sử dụng',
 		searchOtherAudienceDeveloper: 'Cũng có trong tài liệu hướng dẫn dành cho nhà phát triển',

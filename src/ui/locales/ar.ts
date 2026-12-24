@@ -24,6 +24,7 @@ export const ar: ShellStrings = {
 		searchClose: 'إغلاق البحث',
 		searchNoResults: 'لا توجد نتائج للبحث عن {query}.',
 		searchLoading: 'جارٍ تحميل فهرس البحث',
+		searchFailed: 'تعذر تحميل البحث. أعد تحميل الصفحة وحاول مرة أخرى.',
 		searchHint: 'اضغط على / للبحث',
 		searchOtherAudienceUser: 'أيضًا في دليل المستخدم',
 		searchOtherAudienceDeveloper: 'أيضًا في توثيق المطورين',

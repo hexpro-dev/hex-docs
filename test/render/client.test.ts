@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
+import { LOCALES } from '../../src/contracts/locales.js';
 import { INITIAL_SEARCH, type SearchState } from '../../src/site/search-state.js';
 import { activeHeading, aliasTarget } from '../../src/render/client.js';
-import { foundNothing, statusText } from '../../src/render/search.js';
+import { isStatusShown, statusText } from '../../src/render/search.js';
 import { shellStrings, UI_STRINGS } from '../../src/ui/strings.js';
 import { goldenPage } from '../support/golden.js';
 
@@ -111,13 +112,25 @@ describe('what the search live region says', () => {
 		expect(statusText(withQuery('ndef', 0), shellStrings('en'))).toBe('No results for ndef.');
 	});
 
-	test('is shown only for a query an index answered with nothing', () => {
-		expect(foundNothing(withQuery('ndef', 0))).toBe(true);
-		expect(foundNothing(withQuery('ndef', 1))).toBe(false);
-		expect(foundNothing(withQuery('   ', 0))).toBe(false);
-		// Nothing was searched in either of these, so there is no answer to show.
-		expect(foundNothing({ ...withQuery('ndef', 0), status: 'loading' })).toBe(false);
-		expect(foundNothing({ ...withQuery('ndef', 0), status: 'failed' })).toBe(false);
+	test('is shown for a query that matched nothing, and for a search that is broken', () => {
+		expect(isStatusShown(withQuery('ndef', 0))).toBe(true);
+		expect(isStatusShown(withQuery('ndef', 1))).toBe(false);
+		expect(isStatusShown(withQuery('   ', 0))).toBe(false);
+		expect(isStatusShown({ ...withQuery('ndef', 0), status: 'loading' })).toBe(false);
+		// With and without a query: none will work, so the reader is told before typing one.
+		expect(isStatusShown({ ...withQuery('ndef', 0), status: 'failed' })).toBe(true);
+		expect(isStatusShown({ ...withQuery('', 0), status: 'failed' })).toBe(true);
+	});
+
+	test('never says there are no results when nothing was searched', () => {
+		for (const locale of LOCALES) {
+			const shell = shellStrings(locale);
+			for (const query of ['', 'ndef']) {
+				expect(statusText({ ...withQuery(query, 0), status: 'failed' }, shell)).toBe(
+					UI_STRINGS[locale].searchFailed,
+				);
+			}
+		}
 	});
 
 	test('counts results in the form the language needs', () => {

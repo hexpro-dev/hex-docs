@@ -24,6 +24,7 @@ export const bn: ShellStrings = {
 		searchClose: 'সার্চ বন্ধ করুন',
 		searchNoResults: '“{query}” সার্চ করে কোনো ফলাফল পাওয়া যায়নি।',
 		searchLoading: 'সার্চ ইনডেক্স লোড হচ্ছে',
+		searchFailed: 'সার্চ লোড করা যায়নি। আবার চেষ্টা করতে পেজটি রিলোড করুন।',
 		searchHint: 'সার্চ করতে / চাপুন',
 		searchOtherAudienceUser: 'ইউজার গাইডেও আছে',
 		searchOtherAudienceDeveloper: 'ডেভেলপার ডকুমেন্টেশনেও আছে',

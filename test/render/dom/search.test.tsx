@@ -35,7 +35,7 @@ import type { DocsEventMap } from '../../../src/contracts/theme.js';
 import { DocsSearch } from '../../../src/render/search.js';
 import { PlainLink } from '../../../src/render/nodes.js';
 import { IDS, searchOptionId } from '../../../src/site/ids.js';
-import { shellStrings } from '../../../src/ui/strings.js';
+import { UI_STRINGS, shellStrings } from '../../../src/ui/strings.js';
 
 /**
  * The smallest index a query can score against.
@@ -375,7 +375,13 @@ describe('the dialog', () => {
 		mount();
 		fireEvent.click(trigger());
 		fireEvent.change(input(), { target: { value: 'ndef' } });
-		await waitFor(() => expect(screen.queryAllByRole('option').length).toBe(0));
+		// Refused is a search that could not be loaded, and not one that found nothing.
+		await waitFor(() =>
+			expect(document.getElementById(IDS.searchStatus)?.textContent).toBe(
+				UI_STRINGS.en.searchFailed,
+			),
+		);
+		expect(screen.queryAllByRole('option').length).toBe(0);
 	});
 
 	test('a query that matches nothing says so where the reader can see it, and only then', async () => {
@@ -415,12 +421,47 @@ describe('the dialog', () => {
 			vi.fn(async () => ({ ok: false, json: async () => ({}) })),
 		);
 		mount();
+		// Asked for by the click, so this one fails while the dialog is open. The line that
+		// changes is the one that was there, or the live region would not be announced.
+		fireEvent.click(trigger());
+		const line = document.getElementById(IDS.searchStatus) as HTMLElement;
+		expect(line.textContent).toBe(UI_STRINGS.en.searchLoading);
+		expect(input().hasAttribute('aria-describedby')).toBe(false);
+		await waitFor(() => expect(line.textContent).toBe(UI_STRINGS.en.searchFailed));
+		expect(document.getElementById(IDS.searchStatus)).toBe(line);
+
+		fireEvent.change(input(), { target: { value: 'ndef' } });
+		expect(input().value).toBe('ndef');
+		expect(screen.queryAllByRole('option').length).toBe(0);
+	});
+
+	test('a search that could not be loaded says so, to everybody and at once', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+		);
+		const line = (): HTMLElement => document.getElementById(IDS.searchStatus) as HTMLElement;
+		mount();
+		// The pointer asks for the index, so it has failed before there is a dialog to say it in.
+		fireEvent.pointerEnter(trigger());
+		await waitFor(() => expect(line().textContent).toBe(UI_STRINGS.en.searchFailed));
+		fireEvent.click(trigger());
+		expect(line().className).toBe('hx-search-status');
+		// A live region is not announced for what it already held. The focused input's
+		// description is read when the dialog opens.
+		expect(input().getAttribute('aria-describedby')).toBe(IDS.searchStatus);
+
+		fireEvent.change(input(), { target: { value: 'ndef' } });
+		expect(line().textContent).toBe(UI_STRINGS.en.searchFailed);
+		expect(line().className).toBe('hx-search-status');
+	});
+
+	test('the input has no description while the search works', async () => {
+		mount();
 		fireEvent.click(trigger());
 		fireEvent.change(input(), { target: { value: 'ndef' } });
-		await waitFor(() => expect(screen.queryAllByRole('option').length).toBe(0));
-		expect(document.getElementById(IDS.searchInput)).toBeTruthy();
-		// Nothing was searched, so nothing is shown as an answer.
-		expect(document.querySelector('.hx-search-status')).toBeNull();
+		await waitFor(() => expect(screen.getAllByRole('option').length).toBe(1));
+		expect(input().hasAttribute('aria-describedby')).toBe(false);
 	});
 });
 

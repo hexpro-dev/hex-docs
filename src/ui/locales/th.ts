@@ -24,6 +24,7 @@ export const th: ShellStrings = {
 		searchClose: 'ปิดการค้นหา',
 		searchNoResults: 'ไม่พบผลลัพธ์สำหรับ “{query}”',
 		searchLoading: 'กำลังโหลดดัชนีการค้นหา',
+		searchFailed: 'โหลดการค้นหาไม่ได้ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง',
 		searchHint: 'กด / เพื่อค้นหา',
 		searchOtherAudienceUser: 'พบในคู่มือผู้ใช้ด้วย',
 		searchOtherAudienceDeveloper: 'พบในเอกสารประกอบสำหรับนักพัฒนาด้วย',

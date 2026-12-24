@@ -24,6 +24,7 @@ export const nb: ShellStrings = {
 		searchClose: 'Lukk søk',
 		searchNoResults: 'Ingen resultater for {query}.',
 		searchLoading: 'Laster inn søkeindeksen',
+		searchFailed: 'Kunne ikke laste inn søkefunksjonen. Last inn siden på nytt for å prøve igjen.',
 		searchHint: 'Trykk på / for å søke',
 		searchOtherAudienceUser: 'Også i brukerveiledningen',
 		searchOtherAudienceDeveloper: 'Også i utviklerdokumentasjonen',

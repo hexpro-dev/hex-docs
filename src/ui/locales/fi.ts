@@ -24,6 +24,7 @@ export const fi: ShellStrings = {
 		searchClose: 'Sulje haku',
 		searchNoResults: 'Haulla {query} ei löytynyt tuloksia.',
 		searchLoading: 'Ladataan hakuindeksiä',
+		searchFailed: 'Hakua ei voitu ladata. Kokeile ladata sivu uudelleen.',
 		searchHint: 'Hae painamalla /',
 		searchOtherAudienceUser: 'Myös käyttöoppaassa',
 		searchOtherAudienceDeveloper: 'Myös kehittäjädokumentaatiossa',
