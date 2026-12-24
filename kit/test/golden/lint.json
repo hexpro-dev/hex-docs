@@ -137,7 +137,7 @@
 			"locale": "ar",
 			"message": "The ar translation of \"guide/first-tag\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"4e22d5c5dd2d\", and unchangedBecause: with the reason in a sentence.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 4e22d5c5dd2d and unchangedBecause: with the reason in a sentence.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -422,7 +422,7 @@
 			"locale": "es",
 			"message": "The es translation of \"guide/first-tag\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"4e22d5c5dd2d\", and unchangedBecause: with the reason in a sentence.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 4e22d5c5dd2d and unchangedBecause: with the reason in a sentence.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -437,7 +437,7 @@
 			"locale": "fr",
 			"message": "The fr translation of \"guide/first-tag\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"4e22d5c5dd2d\", and unchangedBecause: with the reason in a sentence.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 4e22d5c5dd2d and unchangedBecause: with the reason in a sentence.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -452,7 +452,7 @@
 			"locale": "ja",
 			"message": "The ja translation of \"guide/first-tag\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"4e22d5c5dd2d\", and unchangedBecause: with the reason in a sentence.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 4e22d5c5dd2d and unchangedBecause: with the reason in a sentence.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -467,7 +467,7 @@
 			"locale": "pt-BR",
 			"message": "The pt-BR translation of \"guide/first-tag\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"4e22d5c5dd2d\", and unchangedBecause: with the reason in a sentence.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 4e22d5c5dd2d and unchangedBecause: with the reason in a sentence.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -482,7 +482,7 @@
 			"locale": "zh",
 			"message": "The zh translation of \"guide/first-tag\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"4e22d5c5dd2d\", and unchangedBecause: with the reason in a sentence.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 4e22d5c5dd2d and unchangedBecause: with the reason in a sentence.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -497,7 +497,7 @@
 			"locale": "ar",
 			"message": "The ar translation of the snippet \"safety-note\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"2ac28ff09438\", and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 2ac28ff09438 and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -542,7 +542,7 @@
 			"locale": "es",
 			"message": "The es translation of the snippet \"safety-note\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"2ac28ff09438\", and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 2ac28ff09438 and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -557,7 +557,7 @@
 			"locale": "fr",
 			"message": "The fr translation of the snippet \"safety-note\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"2ac28ff09438\", and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 2ac28ff09438 and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -572,7 +572,7 @@
 			"locale": "ja",
 			"message": "The ja translation of the snippet \"safety-note\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"2ac28ff09438\", and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 2ac28ff09438 and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -587,7 +587,7 @@
 			"locale": "pt-BR",
 			"message": "The pt-BR translation of the snippet \"safety-note\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"2ac28ff09438\", and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 2ac28ff09438 and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
 			"suggestion": null,
 			"excerpt": null
 		},
@@ -602,7 +602,7 @@
 			"locale": "zh",
 			"message": "The zh translation of the snippet \"safety-note\" is older than its source.",
 			"consequence": "A stale translation describes behaviour the app no longer has, and it carries no sign of that on the page. It is worse than a missing translation, which at least tells the reader what they are looking at.",
-			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: \"2ac28ff09438\", and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
+			"remediation": "Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: 2ac28ff09438 and unchangedBecause: with the reason in a sentence. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.",
 			"suggestion": null,
 			"excerpt": null
 		}

@@ -85,7 +85,7 @@ export function staleFinding(
 	if (compared === undefined) {
 		return {
 			message: `${subject} is older than its source.`,
-			remediation: `Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: "${commit}", and unchangedBecause: with the reason in a sentence.`,
+			remediation: `Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: ${commit} and unchangedBecause: with the reason in a sentence.`,
 		};
 	}
 	if (reasonIn(front) === undefined) {
@@ -96,6 +96,6 @@ export function staleFinding(
 	}
 	return {
 		message: `${subject} was compared with ${String(compared)}, and its source last changed in ${commit}.`,
-		remediation: `Compare it again. If it still holds, set comparedWith: "${commit}" and say why in unchangedBecause. If you retranslate it, remove both lines.`,
+		remediation: `Compare it again. If it still holds, set comparedWith: ${commit} and say why in unchangedBecause. If you retranslate it, remove both lines.`,
 	};
 }

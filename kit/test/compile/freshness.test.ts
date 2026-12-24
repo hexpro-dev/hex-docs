@@ -143,7 +143,7 @@ function lastEnglish(repo: string): string {
 const note =
 	(sha: string, reason = REASON) =>
 	(text: string) =>
-		text.replace(/^---\n/, `---\ncomparedWith: "${sha}"\nunchangedBecause: ${reason}\n`);
+		text.replace(/^---\n/, `---\ncomparedWith: ${sha}\nunchangedBecause: ${reason}\n`);
 
 function outcome(repo: string): {
 	state: string | undefined;
@@ -173,7 +173,7 @@ describe('a page compared with a changed source', () => {
 		const before = outcome(repo);
 		expect(before.state).toBe('stale');
 		expect(before.stale).toHaveLength(1);
-		expect(before.stale[0]?.remediation).toContain(`comparedWith: "${lastEnglish(repo)}"`);
+		expect(before.stale[0]?.remediation).toContain(`comparedWith: ${lastEnglish(repo)}`);
 
 		edit(repo, ARABIC, note(lastEnglish(repo)));
 		const uncommitted = outcome(repo);
