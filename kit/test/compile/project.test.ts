@@ -434,6 +434,26 @@ describe('the one file read from outside the publishable root', () => {
 		expect(only(loaded, 'docs.private.json').message).toContain('is not part of a documentation');
 	});
 
+	test('an exception for a language the project does not publish is an error', () => {
+		// `sv` for `es` is a slip nobody would see otherwise: the entry reads as in force.
+		const strings = [
+			'Fabrikam',
+			{ string: 'Contoso', exceptLocales: ['fr', 'sv'], why: 'An ordinary word there.' },
+		];
+		const loaded = loadProject(
+			writeTree({ privateJson: JSON.stringify({ private: 1, strings, patterns: [] }) }),
+		);
+		expect(loaded.findings).toHaveLength(1);
+		expect(loaded.findings[0]?.location).toEqual({
+			kind: 'pointer',
+			file: 'docs.private.json',
+			pointer: '/strings/1/exceptLocales/1',
+		});
+		expect(loaded.findings[0]?.message).toContain('names sv');
+		// The list is still in force, for everything the slip is not about.
+		expect(loaded.denyList?.strings).toHaveLength(2);
+	});
+
 	test('a deny list that does not validate is a finding, not a throw', () => {
 		// Unlike the two configs, a bad deny list still leaves a project to compile. It
 		// leaves `null`, so the run reports both the schema failure and, downstream, that

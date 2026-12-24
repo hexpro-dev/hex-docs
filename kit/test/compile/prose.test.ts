@@ -699,6 +699,30 @@ describe('the deny list rules', () => {
 		).toBe(1);
 	});
 
+	describe('a name that is an ordinary word in one language', () => {
+		const denyList: DenyList = {
+			...DENY,
+			strings: [
+				'Fabrikam',
+				{ string: 'Contoso Tap', exceptLocales: ['es'], why: 'An ordinary phrase there.' },
+			],
+		};
+		const text = [paragraph('The contoso tap is here, and Fabrikam is too.')];
+
+		test('is let through there, and nothing else is', () => {
+			const spanish = run('no-competitor-name', text, { denyList, locale: 'es' });
+			expect(spanish.map((finding) => finding.message)).toEqual([
+				expect.stringContaining('"Fabrikam"'),
+			]);
+		});
+
+		test('is refused in every language the entry does not name', () => {
+			for (const locale of ['en', 'fr'] as const) {
+				expect(run('no-competitor-name', text, { denyList, locale })).toHaveLength(2);
+			}
+		});
+	});
+
 	test('internal-leak reports the pattern id and never the match', () => {
 		const findings = run('internal-leak', [
 			segmentOf(['Our internal builds add station-pack-alpha, the profile set'], { firstLine: 84 }),

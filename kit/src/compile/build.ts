@@ -76,7 +76,12 @@ import { buildSearchIndex, type IndexablePage } from './search.js';
 import { canonicalJson, gzipMember, sha256Hex, utf8Bytes } from './serialise.js';
 import { pageFindings } from './lint/page.js';
 import { projectFindings } from './lint/project.js';
-import { PROSE_RULES } from './lint/prose.js';
+import {
+	PROSE_RULES,
+	exceptedUses,
+	type ExceptedUse,
+	type ProseRuleContext,
+} from './lint/prose.js';
 import { runLint, type BlockSpan, type LintRunResult } from './lint/run.js';
 import {
 	raw,
@@ -114,6 +119,8 @@ export interface BuildResult {
 	project: LoadedProject;
 	/** Slug to locale to the compiled page, for a golden test and for the CLI. */
 	pages: Map<string, Map<Locale, CompiledPageOutput>>;
+	/** Every place a deny list exception let a name through, one entry per document. */
+	excepted: ExceptedUse[];
 	/** Problems the manifest's own invariants report, which must be empty. */
 	manifestProblems: string[];
 }
@@ -368,6 +375,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 	}
 
 	// ---- compile ------------------------------------------------------------
+	const excepted: ExceptedUse[] = [];
 	const pages = new Map<string, Map<Locale, CompiledPageOutput>>();
 	const pageStates = new Map<string, Map<Locale, TranslationState>>();
 
@@ -474,7 +482,11 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 					locale,
 				}),
 			);
-			findings.push(...proseFindings(output, locale, project, drafts.has(slug)));
+			const prose = proseContext(output, locale, project, drafts.has(slug));
+			findings.push(
+				...Object.values(PROSE_RULES).flatMap((rule) => rule(output.parsed.prose, prose)),
+			);
+			excepted.push(...exceptedUses(output.parsed.prose, prose));
 		}
 
 		pages.set(slug, compiled);
@@ -515,20 +527,18 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 		);
 		snippetDisables.push(...parsed.disables);
 		snippetSpans.push(...proseSpans(parsed.prose));
-		for (const rule of Object.values(PROSE_RULES)) {
-			findings.push(
-				...rule(parsed.prose, {
-					file: document.file,
-					locale,
-					sourceLocale: SOURCE_LOCALE,
-					project: config,
-					denyList: project.denyList,
-					sourceLines: sourceLines(document.text),
-					pageKind: 'article',
-					isDraft: false,
-				}),
-			);
-		}
+		const prose: ProseRuleContext = {
+			file: document.file,
+			locale,
+			sourceLocale: SOURCE_LOCALE,
+			project: config,
+			denyList: project.denyList,
+			sourceLines: sourceLines(document.text),
+			pageKind: 'article',
+			isDraft: false,
+		};
+		findings.push(...Object.values(PROSE_RULES).flatMap((rule) => rule(parsed.prose, prose)));
+		excepted.push(...exceptedUses(parsed.prose, prose));
 	}
 
 	findings.push(...projectFindings({ project, pages, pageStates, snippetStates, drafts }));
@@ -756,6 +766,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 		lint,
 		project,
 		pages,
+		excepted,
 		manifestProblems: validateManifestShape(manifest),
 	};
 }
@@ -981,13 +992,13 @@ function pageServices(options: PageServiceOptions): ParseServices {
 	};
 }
 
-function proseFindings(
+function proseContext(
 	output: CompiledPageOutput,
 	locale: Locale,
 	project: LoadedProject,
 	isDraft: boolean,
-): RawFinding[] {
-	const context = {
+): ProseRuleContext {
+	return {
 		file: output.page.sourceFile,
 		locale,
 		sourceLocale: SOURCE_LOCALE,
@@ -1000,7 +1011,6 @@ function proseFindings(
 		pageKind: output.page.pageKind,
 		isDraft,
 	};
-	return Object.values(PROSE_RULES).flatMap((rule) => rule(output.parsed.prose, context));
 }
 
 /**

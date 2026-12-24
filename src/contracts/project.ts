@@ -316,8 +316,31 @@ export interface DenyList {
 	 * of things that must not ship, shipped. One list, outside the publishable root,
 	 * with the reason written where somebody moving it will read it.
 	 */
-	strings: string[];
+	strings: (string | DenyException)[];
 	patterns: { id: string; pattern: string; flags: string; why: string }[];
+}
+
+/**
+ * A name on the deny list that is an ordinary word in some of the project's languages.
+ *
+ * The match ignores case and word boundaries, so a product called by a common noun of one
+ * language refuses every page in it, and no wording gets round that. The entry stays on the
+ * list for every language it does not name. Taking it off the list instead would clear it
+ * everywhere, silently.
+ *
+ * An exception is not a pass. The scan cannot tell the word from the product, so each one
+ * is a row in every report, with its reason and the number of places somebody has to read.
+ */
+export interface DenyException {
+	string: string;
+	/**
+	 * Never the source locale, which is the one the name was put on the list to protect. A
+	 * locale the project does not publish is reported by the loader, because a slip in one
+	 * of these would otherwise look like an exception that is in force.
+	 */
+	exceptLocales: Locale[];
+	/** Why it is a word there, for whoever reads the report. */
+	why: string;
 }
 
 /**
