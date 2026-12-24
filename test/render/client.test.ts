@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { INITIAL_SEARCH, type SearchState } from '../../src/site/search-state.js';
 import { activeHeading, aliasTarget } from '../../src/render/client.js';
-import { statusText } from '../../src/render/search.js';
+import { foundNothing, statusText } from '../../src/render/search.js';
 import { shellStrings, UI_STRINGS } from '../../src/ui/strings.js';
 import { goldenPage } from '../support/golden.js';
 
@@ -109,6 +109,15 @@ describe('what the search live region says', () => {
 
 	test('names the query when nothing matched', () => {
 		expect(statusText(withQuery('ndef', 0), shellStrings('en'))).toBe('No results for ndef.');
+	});
+
+	test('is shown only for a query an index answered with nothing', () => {
+		expect(foundNothing(withQuery('ndef', 0))).toBe(true);
+		expect(foundNothing(withQuery('ndef', 1))).toBe(false);
+		expect(foundNothing(withQuery('   ', 0))).toBe(false);
+		// Nothing was searched in either of these, so there is no answer to show.
+		expect(foundNothing({ ...withQuery('ndef', 0), status: 'loading' })).toBe(false);
+		expect(foundNothing({ ...withQuery('ndef', 0), status: 'failed' })).toBe(false);
 	});
 
 	test('counts results in the form the language needs', () => {

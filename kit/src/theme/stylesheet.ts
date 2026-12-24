@@ -1481,6 +1481,17 @@ const SEARCH = `.hx-root .hx-search-trigger {
 	cursor: pointer;
 }
 
+/*
+ * The status line, on the one occasion it is shown: a query that matched nothing. It quotes
+ * the query, so a long word with nowhere to break must not widen the dialog.
+ */
+.hx-search .hx-search-status {
+	margin: 0;
+	padding: 1rem 1rem 0.5rem;
+	color: ${t('dim')};
+	overflow-wrap: anywhere;
+}
+
 .hx-search .hx-search-results {
 	list-style: none;
 	margin: 0;

@@ -34,7 +34,14 @@
  * on the page for a feature most visits do not use.
  */
 
-import { useCallback, useEffect, useReducer, useRef, type ReactElement } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useReducer,
+	useRef,
+	type ReactElement,
+} from 'react';
 
 import type { Locale } from '../contracts/locales.js';
 import { searchKey } from '../contracts/manifest.js';
@@ -165,7 +172,10 @@ export function DocsSearch(props: SearchProps): ReactElement {
 		if (!state.open && element.open) element.close();
 	}, [state.open]);
 
-	useEffect(() => {
+	// A layout effect, so a query and its results reach the screen in one paint. Between the
+	// two the state holds the new query with the old list, and for the first letter typed that
+	// list is empty: painted, it is "no results" said about a query nobody has scored yet.
+	useLayoutEffect(() => {
 		if (!state.open) return;
 		const current = index.current;
 		if (current === null) return;
@@ -299,7 +309,11 @@ export function DocsSearch(props: SearchProps): ReactElement {
 					</button>
 				</div>
 
-				<p id={IDS.searchStatus} className="hx-sr" role="status">
+				<p
+					id={IDS.searchStatus}
+					className={foundNothing(state) ? 'hx-search-status' : 'hx-sr'}
+					role="status"
+				>
 					{statusText(state, props.shell)}
 				</p>
 
@@ -354,6 +368,18 @@ export function DocsSearch(props: SearchProps): ReactElement {
 			</dialog>
 		</>
 	);
+}
+
+/**
+ * Whether the reader has to be shown that a query matched nothing.
+ *
+ * The one thing the status line says that the list cannot. A count is beside the rows it
+ * counts, and an empty list is a box with nothing in it, which looks the same as a search
+ * that is broken. Only from an index that loaded: with none, nothing was searched, and
+ * "no results" would be an answer nobody worked out.
+ */
+export function foundNothing(state: SearchState): boolean {
+	return state.status === 'ready' && state.query.trim() !== '' && state.results.length === 0;
 }
 
 /**
