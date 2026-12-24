@@ -1456,8 +1456,14 @@ const SEARCH = `.hx-root .hx-search-trigger {
 	border-block-end: 1px solid ${t('edge')};
 }
 
+/*
+ * The input gives way to the button and not the other way round. By itself an input is never
+ * narrower than its twenty characters, and a button labelled with one long word, as in Polish
+ * and Greek, was pushed out of the dialog on a phone.
+ */
 .hx-search .hx-search-input {
 	flex: 1;
+	min-inline-size: 0;
 	background: ${t('ground')};
 	border: 1px solid ${t('control')};
 	border-radius: 8px;

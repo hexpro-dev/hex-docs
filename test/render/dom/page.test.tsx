@@ -26,6 +26,7 @@ import type { DocsLinkComponent } from '../../../src/render/context.js';
 import { DocsPage } from '../../../src/render/page.js';
 import { IDS } from '../../../src/site/ids.js';
 import type { DocsPageData } from '../../../src/site/route.js';
+import { UI_STRINGS } from '../../../src/ui/strings.js';
 import { REPO_ROOT, goldenManifest, goldenPages } from '../../support/golden.js';
 import { pageData } from '../../support/render.js';
 
@@ -231,6 +232,40 @@ describe('the page menu', () => {
 		menu.open = true;
 		fireEvent.focusIn(document.querySelector('.hx-edit') as HTMLElement);
 		expect(menu.open).toBe(false);
+	});
+});
+
+describe('the search, when the page under it changes', () => {
+	const trigger = (): HTMLElement => document.getElementById(IDS.searchTrigger) as HTMLElement;
+	const line = (): string | null | undefined =>
+		document.getElementById(IDS.searchStatus)?.textContent;
+
+	test('belongs to one language, and to every page in it', async () => {
+		// A host's language menu moves between two addresses of one route, so the shell stays
+		// mounted. The search did too, and kept the first language's index until a reload.
+		const asked: (string | undefined)[] = [];
+		vi.stubGlobal('fetch', (address: string) => {
+			asked.push(address.split('/').pop());
+			return address.endsWith('/fr.idx.json')
+				? Promise.resolve(new Response('', { status: 503 }))
+				: new Promise(() => undefined);
+		});
+		const { rerender } = render(<DocsPage {...await data('fr', 'guide/first-tag')} />);
+		fireEvent.pointerEnter(trigger());
+		await waitFor(() => expect(line()).toBe(UI_STRINGS.fr.searchFailed));
+
+		rerender(<DocsPage {...await data('ja', 'guide/first-tag')} />);
+		expect(line()).toBe('');
+		fireEvent.pointerEnter(trigger());
+		expect(line()).toBe(UI_STRINGS.ja.searchLoading);
+		expect(asked).toEqual(['fr.idx.json', 'ja.idx.json']);
+
+		// Within a language it is one search, and the index is asked for once.
+		const kept = trigger();
+		rerender(<DocsPage {...await data('ja', 'guide/index')} />);
+		expect(trigger()).toBe(kept);
+		fireEvent.pointerEnter(trigger());
+		expect(asked).toHaveLength(2);
 	});
 });
 
