@@ -491,8 +491,8 @@ const ROWS: Row[] = [
 		frontMatterSchema,
 		VALID.frontMatter,
 		'comparedWith',
-		'800216798392',
-		'twelve decimal digits standing alone are what the scaffolded deny list takes for an account number',
+		'2ac28ff09438',
+		'twelve digits are allowed to be all decimal, and the scaffolded deny list takes those for an account number',
 	],
 	[
 		'frontMatter',
