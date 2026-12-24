@@ -24,7 +24,11 @@
 import type { FindingLocation } from '../../../../src/contracts/diagnostics.js';
 import type { PageKind } from '../../../../src/contracts/frontmatter.js';
 import type { Locale } from '../../../../src/contracts/locales.js';
-import type { DenyList, DocsProjectConfig } from '../../../../src/contracts/project.js';
+import type {
+	DenyException,
+	DenyList,
+	DocsProjectConfig,
+} from '../../../../src/contracts/project.js';
 import { DENY_LIST_RELATIVE } from '../../../../src/contracts/project.js';
 import {
 	type BannedPhrase,
@@ -807,7 +811,9 @@ const noCompetitorName: ProseRule = (segments, context) => {
 	}
 
 	const findings: RawFinding[] = [];
-	for (const needle of denyList.strings) {
+	for (const entry of denyList.strings) {
+		if (typeof entry !== 'string' && entry.exceptLocales.includes(context.locale)) continue;
+		const needle = typeof entry === 'string' ? entry : entry.string;
 		for (const hit of denyHits(segments, context, denyStringPattern(needle))) {
 			findings.push(
 				raw(
@@ -826,6 +832,35 @@ const noCompetitorName: ProseRule = (segments, context) => {
 	}
 	return findings;
 };
+
+/** One excepted name on one page or snippet, and every place it stands there. */
+export interface ExceptedUse {
+	entry: DenyException;
+	locale: Locale;
+	/** `file:line:column`, each place once. */
+	places: string[];
+}
+
+/**
+ * What `no-competitor-name` passed over in this document because the deny list says to.
+ *
+ * Read with the same function over the same two inputs as the rule, so the count is the
+ * number of errors the exception took away and not somebody's estimate of it. The two inputs
+ * overlap, and here nothing downstream collapses them as `runLint` does for the rule.
+ */
+export function exceptedUses(
+	segments: readonly ProseSegment[],
+	context: ProseRuleContext,
+): ExceptedUse[] {
+	return (context.denyList?.strings ?? []).flatMap((entry) => {
+		if (typeof entry === 'string' || !entry.exceptLocales.includes(context.locale)) return [];
+		const places = denyHits(segments, context, denyStringPattern(entry.string)).map(
+			({ location }) =>
+				location.kind === 'file' ? `${location.file}:${location.line}:${location.column}` : '',
+		);
+		return [{ entry, locale: context.locale, places: [...new Set(places)] }];
+	});
+}
 
 /**
  * A pattern from the deny list, compiled once and cached against the entry it came from.

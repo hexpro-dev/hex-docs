@@ -132,6 +132,23 @@ device identifier and a public page. It is matched case-insensitively against tw
 every source line, so a sample command in a fenced block is covered, and the extracted
 prose, which catches a name folded across a soft wrap.
 
+A name that is an ordinary word in one of the project's languages would refuse every page in it.
+Except that language, and never take the name off the list, which would clear it in all of them:
+
+```json
+{
+	"string": "Contoso",
+	"exceptLocales": ["fr"],
+	"why": "It is the French for a kind of tag."
+}
+```
+
+The entry goes in `strings` beside the plain names. English cannot be excepted, and a language the
+project does not publish is an error. Every `hexdocs check` and `hexdocs build` then carries a row
+with the reason and the number of places the name stands in that language, and `docs_check` returns
+the same rows under `exceptions`. The scan cannot tell the word from the product, so somebody has to
+read those places.
+
 ## 7. Confirm
 
 ```hexdocs-cli

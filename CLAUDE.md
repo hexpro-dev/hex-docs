@@ -764,6 +764,16 @@ that stands between a device UDID and a public mirror. It now reads the raw sour
 as well, and `DenyList`'s contract says which two inputs and why. An empty deny list is
 refused out loud for the same reason an absent one always was.
 
+**A name on the deny list can be an ordinary word in one of a project's languages**, and the
+match ignores case and word boundaries, so it refuses every page in that language and no
+wording gets round it. An entry of `strings` may except that language, with the reason
+(`DenyException`). `no-competitor-name` stays a protected rule, because what is excepted is one
+name in one language and not the scan. Each exception is a `skipped` row of `check` and `build`
+with the number of places somebody has to read, and a row rather than a finding because
+`--locale`, `--severity` and the limit all drop findings. `check` also puts the rows in its data,
+under `exceptions`, because the data is all an MCP client is given. The count is held by running
+one tree with the exception and without it: it has to equal the errors that went away.
+
 **Nine rule arms could be deleted with the suite green.** `kit/test/compile/rules-fire.test.ts`
 is the answer and it is the highest-value file in the package: every rule in
 `LINT_RULE_IDS` is claimed by a case, the union is checked against the contract in both

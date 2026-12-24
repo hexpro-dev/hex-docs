@@ -15,8 +15,70 @@
 		"strings": {
 			"type": "array",
 			"items": {
-				"type": "string",
-				"minLength": 1
+				"anyOf": [
+					{
+						"type": "string",
+						"minLength": 1
+					},
+					{
+						"type": "object",
+						"properties": {
+							"string": {
+								"type": "string",
+								"minLength": 1
+							},
+							"exceptLocales": {
+								"minItems": 1,
+								"type": "array",
+								"items": {
+									"type": "string",
+									"enum": [
+										"en",
+										"zh",
+										"ar",
+										"es",
+										"ja",
+										"fr",
+										"pt-BR",
+										"de",
+										"ko",
+										"zh-Hant",
+										"it",
+										"nl",
+										"pl",
+										"tr",
+										"hi",
+										"id",
+										"vi",
+										"th",
+										"bn",
+										"ur",
+										"ms",
+										"sv",
+										"nb",
+										"da",
+										"fi",
+										"he",
+										"cs",
+										"ro",
+										"el",
+										"uk"
+									]
+								}
+							},
+							"why": {
+								"type": "string",
+								"minLength": 8
+							}
+						},
+						"required": [
+							"string",
+							"exceptLocales",
+							"why"
+						],
+						"additionalProperties": false
+					}
+				]
 			}
 		},
 		"patterns": {

@@ -37,6 +37,7 @@ import type { Locale } from '../../../src/contracts/locales.js';
 import { defineCommand } from '../registry/command.js';
 
 import { LOCALE_MANY, ROOT, rootOf } from './common.js';
+import { denyExceptionRows } from './deny-exceptions.js';
 
 /**
  * The slug a finding is about, from the file path the compiler recorded.
@@ -255,9 +256,21 @@ export const check = defineCommand({
 			);
 		}
 
+		const exceptions = denyExceptionRows(
+			result.project.denyList,
+			result.project.config.i18n.locales,
+			result.excepted,
+		);
+		rows.push(...exceptions);
+
 		const counted = result.project.pages.size + result.project.snippets.size;
 		return {
-			data: envelope as unknown as JsonValue,
+			// Rows are printed and never part of `data`, and `data` is all an MCP client is
+			// given. An agent would read a page full of an excepted name as clean.
+			data: {
+				...envelope,
+				...(exceptions.length === 0 ? {} : { exceptions }),
+			} as unknown as JsonValue,
 			lines: [
 				`${result.manifest.project}: ${counted} page(s) and snippet(s) across ` +
 					`${result.manifest.locales.length} locale(s), ${result.project.examined} file(s) read.`,

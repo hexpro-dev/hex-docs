@@ -390,6 +390,29 @@ describe('docs.private.json, the deny list', () => {
 	});
 });
 
+describe('an exception in the deny list', () => {
+	const entry = { string: 'Contoso', exceptLocales: ['es'], why: 'An ordinary word there.' };
+	const parsed = (exception: Record<string, unknown>) =>
+		denyListSchema.safeParse({ private: 1, strings: ['Fabrikam', exception], patterns: [] });
+
+	test('sits beside the plain names', () => {
+		expect(parsed(entry).success).toBe(true);
+	});
+
+	test.each([
+		['no reason', { ...entry, why: undefined }],
+		['a word for a reason', { ...entry, why: 'ok' }],
+		['no language', { ...entry, exceptLocales: [] }],
+		['a language twice', { ...entry, exceptLocales: ['es', 'es'] }],
+		['a code nobody knows', { ...entry, exceptLocales: ['xx'] }],
+		['English', { ...entry, exceptLocales: ['es', 'en'] }],
+		['a key it does not take', { ...entry, locales: ['es'] }],
+		['no name', { ...entry, string: '' }],
+	])('is refused with %s', (_name, exception) => {
+		expect(parsed(exception).success).toBe(false);
+	});
+});
+
 describe('<project>.docs.json, the consumer config', () => {
 	test('the worked hex-nfc mount validates', () => {
 		const parsed = docsSiteConfigSchema.safeParse(SITE);

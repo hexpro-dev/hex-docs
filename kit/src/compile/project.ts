@@ -167,6 +167,41 @@ function parseConfig<T>(
 	return undefined;
 }
 
+/**
+ * An exception in the deny list for a language this project does not publish.
+ *
+ * An error, although it excepts nothing. Whoever wrote it believes a language is covered,
+ * and the code beside the one they meant is one letter away.
+ */
+function unpublishedExceptions(
+	denyList: DenyList | null,
+	published: readonly Locale[],
+): RawFinding[] {
+	return (denyList?.strings ?? []).flatMap((entry, index) =>
+		typeof entry === 'string'
+			? []
+			: entry.exceptLocales.flatMap((locale, position) =>
+					published.includes(locale)
+						? []
+						: [
+								raw(
+									'front-matter-invalid',
+									{
+										kind: 'pointer',
+										file: 'docs.private.json',
+										pointer: `/strings/${index}/exceptLocales/${position}`,
+									},
+									null,
+									`The exception for "${entry.string}" names ${locale}, which this project does not publish.`,
+									{
+										remediation: `Write the language you meant, or remove it. This project publishes ${published.join(', ')}.`,
+									},
+								),
+							],
+				),
+	);
+}
+
 /** Every file under `directory`, relative to it, with symlinks refused rather than followed. */
 function walk(directory: string, base: string, findings: RawFinding[]): string[] {
 	const found: string[] = [];
@@ -453,6 +488,7 @@ export function loadProject(appRoot: string): LoadedProject {
 	} catch {
 		denyList = null;
 	}
+	findings.push(...unpublishedExceptions(denyList, config.i18n.locales));
 
 	const repository = readRepository(appRoot);
 	const repoPrefix =

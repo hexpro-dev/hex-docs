@@ -11,7 +11,7 @@
 
 import { z } from 'zod';
 
-import { matchLocale } from '../../../src/contracts/locales.js';
+import { SOURCE_LOCALE, matchLocale } from '../../../src/contracts/locales.js';
 
 import type { AssertExactUnion, Expect } from '../../../src/contracts/exact.js';
 
@@ -34,6 +34,7 @@ import {
 import type {
 	BudgetConfig,
 	CodeConfig,
+	DenyException,
 	DenyList,
 	DocsProjectConfig,
 	GlossaryEntry,
@@ -375,10 +376,30 @@ export function protectedRuleViolations(config: DocsProjectConfig): string[] {
 	return problems;
 }
 
+const denyExceptionSchema = z.strictObject({
+	string: z.string().min(1),
+	exceptLocales: z
+		.array(localeSchema)
+		.min(1)
+		.refine((locales) => !locales.includes(SOURCE_LOCALE), {
+			error: `cannot name ${SOURCE_LOCALE}, the language every page is written in first`,
+		})
+		.refine((locales) => new Set(locales).size === locales.length, {
+			error: 'names a language twice',
+		}),
+	// A sentence, as in `unchangedBecause`: a word is not a reason.
+	why: z.string().min(8),
+});
+
 export const denyListSchema = z.strictObject({
 	$schema: schemaRefSchema,
 	private: z.literal(1),
-	strings: z.array(z.string().min(1)),
+	strings: z.array(
+		z.union([z.string().min(1), denyExceptionSchema], {
+			error:
+				'must be a name, or a name with an exception: string, exceptLocales (a list of language codes) and why (a sentence)',
+		}),
+	),
 	patterns: z.array(
 		z.strictObject({
 			id: z.string().min(1),
@@ -566,6 +587,7 @@ export function versionTableProblems(config: DocsSiteConfig): string[] {
 export type {
 	BudgetConfig,
 	CodeConfig,
+	DenyException,
 	DenyList,
 	DocFrontMatter,
 	DocsProjectConfig,

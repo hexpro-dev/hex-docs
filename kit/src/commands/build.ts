@@ -27,6 +27,7 @@ import type { CheckRow } from '../../../src/contracts/diagnostics.js';
 import { defineCommand } from '../registry/command.js';
 
 import { ROOT, rootOf } from './common.js';
+import { denyExceptionRows } from './deny-exceptions.js';
 
 export const build = defineCommand({
 	name: 'build',
@@ -90,6 +91,15 @@ export const build = defineCommand({
 						'problems',
 						result.manifestProblems.join(' '),
 					),
+		);
+
+		// The publish workflow runs this command and may never run `check`.
+		rows.push(
+			...denyExceptionRows(
+				result.project.denyList,
+				result.project.config.i18n.locales,
+				result.excepted,
+			),
 		);
 
 		let written = 0;
