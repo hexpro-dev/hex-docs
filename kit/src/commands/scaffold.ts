@@ -285,9 +285,10 @@ interface SourceFacts {
  *
  * `draft` is read from the source locale's file only, because a missing translation has no
  * front matter to agree with. `translated` is what the stub itself sets, and copying a
- * source page's own value would be copying a key the source should not have had.
+ * source page's own value would be copying a key the source should not have had. The two
+ * comparison keys are about one translation, and a stub is not one yet.
  */
-const NOT_INHERITED = new Set(['draft', 'translated']);
+const NOT_INHERITED = new Set(['draft', 'translated', 'comparedWith', 'unchangedBecause']);
 
 /**
  * What a translation stub needs from the page it is a translation of.

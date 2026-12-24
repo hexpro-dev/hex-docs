@@ -47,6 +47,7 @@ import { countWords } from '../../../src/search/tokenise.js';
 import { isNavGroup, type NavGroupItem, type NavItem } from '../../../src/contracts/nav.js';
 
 import { probeAsset, traceOutline } from './assets.js';
+import { freshnessOf, lastChangeOf, type LastChange } from './freshness.js';
 import { readFrontMatter } from './frontmatter.js';
 import { compilePage, rawSnippetBody, type CompiledPageOutput } from './page.js';
 import {
@@ -265,6 +266,8 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 	// ---- states -------------------------------------------------------------
 	const dateOf = (document: SourceDocument): string | undefined =>
 		project.repository?.dates.get(document.repoPath);
+	const changeOf = (document: SourceDocument): LastChange | undefined =>
+		lastChangeOf(project.repository, document);
 
 	const snippetStates = new Map<string, Map<Locale, TranslationState>>();
 	for (const [id, byLocale] of project.snippets) {
@@ -293,7 +296,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 					locale,
 					document,
 					source,
-					dateOf,
+					changeOf,
 					readFrontMatter(document.text, document.file).data,
 					sourceBody !== undefined && body !== '' && body === sourceBody,
 				),
@@ -413,7 +416,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 				locale,
 				document,
 				source,
-				dateOf,
+				changeOf,
 				output.parsed.frontMatter.data,
 				sourceOutput === undefined ? undefined : isSourceText(sourceOutput, output),
 			);
@@ -731,7 +734,7 @@ function stateOf(
 	locale: Locale,
 	document: SourceDocument,
 	source: SourceDocument | undefined,
-	dateOf: (document: SourceDocument) => string | undefined,
+	changeOf: (document: SourceDocument) => LastChange | undefined,
 	front: Record<string, unknown> = {},
 	isSourceText = false,
 ): TranslationState {
@@ -742,10 +745,7 @@ function stateOf(
 	// committed after the source it copies, so its dates read current forever.
 	if (front.translated === false || isSourceText) return 'scaffolded';
 	if (source === undefined) return 'current';
-	const sourceDate = dateOf(source);
-	const own = dateOf(document);
-	if (sourceDate === undefined || own === undefined) return 'current';
-	return own < sourceDate ? 'stale' : 'current';
+	return freshnessOf(front, changeOf(document), changeOf(source));
 }
 
 /**

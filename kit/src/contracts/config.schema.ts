@@ -95,6 +95,14 @@ const schemaRefSchema = z.string().optional();
 // Front matter
 // ---------------------------------------------------------------------------
 
+/** Lower case and at least twelve digits, so a prefix names one commit. */
+const comparedWithSchema = z.string().regex(/^[0-9a-f]{12,40}$/, {
+	error: 'must be the commit that last changed the source page, at least 12 hex digits',
+});
+
+/** A sentence, for the same reason `hidden` in nav.json takes one. */
+const unchangedBecauseSchema = z.string().min(8).max(300);
+
 export const frontMatterSchema = z.strictObject({
 	// Non-empty, and nothing more. This was `min(3)` until the fixture corpus was
 	// translated and the Chinese guide came back titled 指南, which is two characters and
@@ -115,6 +123,8 @@ export const frontMatterSchema = z.strictObject({
 	draft: z.boolean().optional(),
 	toc: z.literal(false).optional(),
 	translated: z.literal(false).optional(),
+	comparedWith: comparedWithSchema.optional(),
+	unchangedBecause: unchangedBecauseSchema.optional(),
 });
 
 /**
@@ -132,6 +142,8 @@ export function describeForbiddenKey(key: string): string | undefined {
 
 export const snippetFrontMatterSchema = z.strictObject({
 	title: z.string().min(1),
+	comparedWith: comparedWithSchema.optional(),
+	unchangedBecause: unchangedBecauseSchema.optional(),
 });
 
 export const translationRecordSchema = z.strictObject({

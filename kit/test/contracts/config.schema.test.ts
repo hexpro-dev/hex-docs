@@ -125,6 +125,24 @@ describe('front matter', () => {
 		).toBe(false);
 	});
 
+	test('comparedWith is a commit long enough to name one, on a page and on a snippet', () => {
+		const page = { title: 'A page', description: 'x', unchangedBecause: 'A comma moved.' };
+		const snippet = { title: 'A note', unchangedBecause: 'A comma moved.' };
+		for (const good of ['2ac28ff09438', '2ac28ff09438d705535ba5ecc3175cbfa8f45ba6']) {
+			expect(frontMatterSchema.safeParse({ ...page, comparedWith: good }).success).toBe(true);
+			expect(snippetFrontMatterSchema.safeParse({ ...snippet, comparedWith: good }).success).toBe(
+				true,
+			);
+		}
+		// A short prefix, capitals, a branch, a date, one digit too many and nothing at all.
+		for (const bad of ['2ac28ff', '2AC28FF09438', 'main', '2026-06-01', 'a'.repeat(41), '']) {
+			expect(frontMatterSchema.safeParse({ ...page, comparedWith: bad }).success).toBe(false);
+			expect(snippetFrontMatterSchema.safeParse({ ...snippet, comparedWith: bad }).success).toBe(
+				false,
+			);
+		}
+	});
+
 	test('since must be three numeric parts with no v prefix', () => {
 		expect(
 			frontMatterSchema.safeParse({ title: 'A page', description: 'x', since: '1.0.0' }).success,

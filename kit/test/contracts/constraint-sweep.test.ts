@@ -486,6 +486,22 @@ const ROWS: Row[] = [
 		'a',
 		'a one-character sidebar label',
 	],
+	[
+		'frontMatter',
+		frontMatterSchema,
+		VALID.frontMatter,
+		'comparedWith',
+		'2ac28ff',
+		'a prefix this short stops naming one commit as the repository grows',
+	],
+	[
+		'frontMatter',
+		frontMatterSchema,
+		VALID.frontMatter,
+		'unchangedBecause',
+		'ok',
+		'a word is not a reason, and the reason is the only thing a reviewer has',
+	],
 
 	// Diagnostics: the shape three renderers read.
 	[

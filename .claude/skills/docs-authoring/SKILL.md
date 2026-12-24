@@ -238,6 +238,21 @@ Two independent things then make the compiler grade the file `scaffolded`, and e
 alone is enough: the flag, and a body that is byte-identical to the source. Remove the
 flag when you have actually translated the file, and not before.
 
+A translation goes stale when its English page changes. Retranslate it, or, when you have read
+the change against the translation and nothing needs to follow it, say so in the translation's
+front matter:
+
+```yaml
+comparedWith: '3f2a9c1d4e5b'
+unchangedBecause: The English only corrected a spelling.
+```
+
+`hexdocs check` prints the commit to name. The page reads current for as long as that commit is
+the last one to change the English page, and goes stale by itself after the next. Write the
+reason for the person reviewing the page, and never add the two lines to a page you have not
+compared: no command writes them, on purpose. When you do retranslate the page, remove both. A
+snippet takes the same two lines.
+
 While translating:
 
 - The glossary in `docs/site/docs.json` is binding. A `do-not-translate` term stays in

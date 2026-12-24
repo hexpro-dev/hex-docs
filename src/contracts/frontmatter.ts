@@ -43,8 +43,8 @@ export const DEFAULT_PAGE_KIND: PageKind = 'article';
  * A page's state in one locale.
  *
  * `source` is the English original. `current` and `stale` are decided by comparing
- * git committer dates, English against the translation. `missing` is a locale with
- * no file.
+ * git committer dates, English against the translation, unless the translation carries
+ * `comparedWith`, which then decides instead. `missing` is a locale with no file.
  *
  * `scaffolded` exists because timestamps have the same hole the abandoned
  * `sourceDigest` had: `hexdocs scaffold` writes a locale file holding the source's
@@ -148,6 +148,28 @@ export interface DocFrontMatter {
 	 * graded scaffolded whether or not the flag is still there.
 	 */
 	translated?: false;
+
+	/**
+	 * The commit that last changed the source page, on a translation somebody compared with
+	 * it and left as it was. At least twelve hex digits, which `hexdocs check` prints.
+	 *
+	 * Only valid on a non-source locale, and only together with `unchangedBecause`. While it
+	 * names the last change to the source the page is current, whatever the dates say. The
+	 * next change to the source makes the page stale, and so does a later edit to the
+	 * translation that leaves an outdated commit here. Retranslating the page is what removes
+	 * both keys.
+	 *
+	 * Git owns the dates and cannot know that a comparison took place, so this is not a
+	 * second record of something git holds. It is also not `sourceDigest`, which one command
+	 * could refresh: nothing in the kit writes this, and it has to say why.
+	 */
+	comparedWith?: string;
+
+	/**
+	 * Why the translation needed no change, in a sentence for whoever reviews it. It is not
+	 * published in a bundle, and it is in the source file for anybody who can read that.
+	 */
+	unchangedBecause?: string;
 }
 
 /**
@@ -189,13 +211,19 @@ export const FORBIDDEN_FRONT_MATTER_KEYS: Readonly<Record<string, string>> = {
  * Front matter for a snippet.
  *
  * A separate schema, not a partial of the page one. A snippet has no slug, no
- * address, no nav position, no audience and no translation state of its own, so
+ * address, no nav position, no audience and no state a reader is shown, so
  * reusing the page schema would either reject every snippet or loosen the page
  * schema to the point where a real page could omit its description.
  */
 export interface SnippetFrontMatter {
 	/** For the diagnostic when a snippet fails to resolve, and for nothing else. */
 	title: string;
+
+	/** As on a page: a snippet is a file with a source and goes stale the same way. */
+	comparedWith?: string;
+
+	/** As on a page. */
+	unchangedBecause?: string;
 }
 
 /**

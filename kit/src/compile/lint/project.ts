@@ -18,6 +18,8 @@ import type { DocsProjectConfig, GlossaryEntry } from '../../../../src/contracts
 import { normaliseText } from '../../../../src/search/normalise.js';
 import { tokenise } from '../../../../src/search/tokenise.js';
 
+import { lastChangeOf, staleFinding } from '../freshness.js';
+import { readFrontMatter } from '../frontmatter.js';
 import type { CompiledPageOutput } from '../page.js';
 import type { LoadedProject } from '../project.js';
 import { locate, raw, type RawFinding } from '../types.js';
@@ -315,16 +317,21 @@ function translationFindings(context: ProjectRuleContext): RawFinding[] {
 
 			const state = context.pageStates.get(slug)?.get(locale);
 			if (state === 'stale') {
+				const stale = staleFinding(
+					`The ${locale} translation of "${slug}"`,
+					output.parsed.frontMatter.data,
+					lastChangeOf(
+						context.project.repository,
+						context.project.pages.get(slug)?.get(SOURCE_LOCALE),
+					),
+				);
 				findings.push(
 					raw(
 						'translation-stale',
 						{ kind: 'file', file: output.page.sourceFile },
 						locale,
-						`The ${locale} translation of "${slug}" is older than its source.`,
-						{
-							remediation:
-								'Retranslate it. Staleness comes from git committer dates rather than from a field, so there is nothing to refresh but the text.',
-						},
+						stale.message,
+						{ remediation: stale.remediation },
 					),
 				);
 			}
@@ -355,17 +362,17 @@ function translationFindings(context: ProjectRuleContext): RawFinding[] {
 				continue;
 			}
 			if (state === 'stale') {
+				const files = context.project.snippets.get(id);
+				const document = files?.get(locale);
+				const stale = staleFinding(
+					`The ${locale} translation of the snippet "${id}"`,
+					document === undefined ? {} : readFrontMatter(document.text, document.file).data,
+					lastChangeOf(context.project.repository, files?.get(SOURCE_LOCALE)),
+				);
 				findings.push(
-					raw(
-						'translation-stale',
-						{ kind: 'file', file },
-						locale,
-						`The ${locale} translation of the snippet "${id}" is older than its source.`,
-						{
-							remediation:
-								'Retranslate it. Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.',
-						},
-					),
+					raw('translation-stale', { kind: 'file', file }, locale, stale.message, {
+						remediation: `${stale.remediation} Every page that transcludes it is no fresher than this fragment, which is what the effective state on those pages already says.`,
+					}),
 				);
 			}
 		}

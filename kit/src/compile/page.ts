@@ -16,7 +16,7 @@ import {
 	type DocFrontMatter,
 	type TranslationRecord,
 } from '../../../src/contracts/frontmatter.js';
-import type { Locale } from '../../../src/contracts/locales.js';
+import { SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
 import {
 	RAW_ASSET_LINK,
 	RAW_PAGE_LINK,
@@ -97,6 +97,7 @@ export function compilePage(options: CompilePageOptions): CompiledPageOutput {
 	);
 
 	const front = readValidatedFrontMatter(parsed, document.file, options.slug, findings);
+	findings.push(...misplacedComparison(front, parsed, document.file, locale));
 	const { headings, toc, anchors } = assignHeadingIds(
 		parsed.blocks,
 		options.sourceHeadingIds,
@@ -196,6 +197,55 @@ function readValidatedFrontMatter(
 					// of a poor fallback, while still satisfying the schema.
 					`This page's front matter did not validate, so it has no description.`,
 	};
+}
+
+/**
+ * A comparison note where it says nothing.
+ *
+ * The schema takes both keys on any page, because it sees one file and not which locale
+ * it is in. `comparedWith` without a reason is not here: that page is graded stale, and
+ * its finding says what is missing.
+ */
+function misplacedComparison(
+	front: DocFrontMatter,
+	parsed: ParsedDocument,
+	file: string,
+	locale: Locale,
+): RawFinding[] {
+	const key = front.comparedWith === undefined ? 'unchangedBecause' : 'comparedWith';
+	if (front[key] === undefined) return [];
+	const line = parsed.frontMatter.keyLines[key];
+	const at =
+		line === undefined
+			? ({ kind: 'file', file } as const)
+			: ({ kind: 'file', file, line } as const);
+	if (locale === SOURCE_LOCALE) {
+		return [
+			raw(
+				'front-matter-invalid',
+				at,
+				locale,
+				`${key}: a source page is not compared with anything.`,
+				{
+					remediation:
+						'Remove it here. It belongs in the translation that was compared with this page.',
+				},
+			),
+		];
+	}
+	if (key === 'comparedWith') return [];
+	return [
+		raw(
+			'front-matter-invalid',
+			at,
+			locale,
+			'unchangedBecause: there is no comparedWith beside it, so the reason belongs to no comparison.',
+			{
+				remediation:
+					'Add comparedWith: with the commit that last changed the source page, or remove this line if the page has been retranslated.',
+			},
+		),
+	];
 }
 
 interface HeadingPass {
