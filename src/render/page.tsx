@@ -197,7 +197,13 @@ export function DocsPage(props: DocsPageProps): ReactElement {
 					onKeyDown={escapeCloses(treeDisclosure)}
 				>
 					{props.chrome?.treeTop}
+					{/*
+					 * Keyed by the index it reads. A host's language menu keeps this shell mounted,
+					 * and a search that outlived the change would go on answering from the last
+					 * language's index, or go on saying that one could not be loaded.
+					 */}
 					<DocsSearch
+						key={`${props.bundleBase}/${props.searchLocale}`}
 						locale={props.locale}
 						shell={props.shell}
 						searchLocale={props.searchLocale}
