@@ -84,43 +84,66 @@ export function freshnessOf(
 		: 'stale';
 }
 
+/** The two keys a comparison note is made of. */
+export const NOTE_KEYS: ReadonlySet<string> = new Set(['comparedWith', 'unchangedBecause']);
+
+/** The source file a translation is graded against, as a finding has to name it. */
+export interface SourceFile {
+	text: string;
+	/** Relative to the repository root, which is where the command in the finding runs. */
+	repoPath: string;
+}
+
+const REASON_LINE = 'unchangedBecause: with the reason in a sentence, on one line';
+
 /**
  * What a stale translation's finding says, for a page or a snippet.
  *
- * It prints the id to write, so the note can be made from the message.
+ * It prints the line to write, and it says only what is true of the lines already there: a
+ * key that is present is never one to add, because the reader refuses a key given twice.
  */
 export function staleFinding(
 	subject: string,
 	front: FrontMatter,
-	sourceText: string,
+	source: SourceFile,
 ): { message: string; remediation: string } {
-	const id = sourceId(sourceText).slice(0, PRINTED_ID);
+	const id = sourceId(source.text).slice(0, PRINTED_ID);
+	const compared = front.data['comparedWith'];
+	const hasReason = declares(front, 'unchangedBecause');
+
 	if (!declares(front, 'comparedWith')) {
 		return {
 			message: `${subject} is older than its source.`,
-			remediation: `Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: ${id} and unchangedBecause: with the reason in a sentence.`,
+			remediation: `Retranslate it. If you have compared it with the source and nothing needs to change, add ${
+				hasReason
+					? `comparedWith: ${id} beside the reason that is already in its front matter.`
+					: `two lines to its front matter: comparedWith: ${id} and ${REASON_LINE}.`
+			}`,
 		};
 	}
-	const compared = front.data['comparedWith'];
-	const unreadable = ['comparedWith', 'unchangedBecause'].find(
-		(key) => declares(front, key) && front.data[key] === undefined,
-	);
-	if (typeof compared !== 'string' || !SOURCE_ID.test(compared) || unreadable !== undefined) {
+	if (typeof compared !== 'string' || !SOURCE_ID.test(compared)) {
 		return {
-			message: `${subject} has a comparison note that cannot be read, so it is not counted as compared.`,
-			remediation: `Correct the ${unreadable ?? 'comparedWith'} line, which has a finding of its own. The source as it stands is ${id}.`,
+			message: `${subject} has a comparedWith that is not an id, so it does not count as compared.`,
+			remediation: `Write comparedWith: ${id}, without quotes, if the source as it stands is what you compared it with.`,
 		};
 	}
-	if (!sourceId(sourceText).startsWith(compared)) {
+	if (!sourceId(source.text).startsWith(compared)) {
 		return {
 			message: `${subject} was compared with ${compared}, and its source has changed since.`,
-			remediation: `See what changed with git diff ${compared} ${id} and compare again. If the translation still holds, set comparedWith: ${id} and say why in unchangedBecause. If you retranslate it, remove both lines.`,
+			// The file and not its id. The file may not be committed yet, and git knows an id
+			// only for text it has stored.
+			remediation: `See what changed with git diff ${compared} ${source.repoPath}, from the top of the repository, and compare again. If the translation still holds, set comparedWith: ${id} and say why in unchangedBecause. If you retranslate it, remove both lines.`,
 		};
 	}
-	return {
-		message: `${subject} says what it was compared with and gives no reason for leaving it unchanged.`,
-		remediation: 'Add unchangedBecause: with the reason in a sentence.',
-	};
+	return hasReason
+		? {
+				message: `${subject} has an unchangedBecause that cannot be read as a reason.`,
+				remediation: `Write that line again: ${REASON_LINE}, and in double quotes if it has a colon in it.`,
+			}
+		: {
+				message: `${subject} says what it was compared with and gives no reason for leaving it unchanged.`,
+				remediation: `Add ${REASON_LINE}.`,
+			};
 }
 
 /**
@@ -130,19 +153,20 @@ export function staleFinding(
  * is in. An id with no reason is not here. That file is graded stale, and its finding says
  * what is missing.
  */
-export function misplacedNote(front: FrontMatter, file: string, locale: Locale): RawFinding[] {
-	const at = (key: string): RawFinding['location'] => ({
-		kind: 'file',
-		file,
-		line: front.keyLines[key] as number,
-	});
-	const key = ['comparedWith', 'unchangedBecause'].find((one) => declares(front, one));
+export function misplacedNote(
+	front: FrontMatter,
+	file: string,
+	locale: Locale,
+	source: SourceFile | undefined,
+): RawFinding[] {
+	const key = [...NOTE_KEYS].find((one) => declares(front, one));
 	if (key === undefined) return [];
+	const at: RawFinding['location'] = { kind: 'file', file, line: front.keyLines[key] as number };
 	if (locale === SOURCE_LOCALE) {
 		return [
 			raw(
 				'front-matter-invalid',
-				at(key),
+				at,
 				locale,
 				`${key}: a source file is not compared with anything.`,
 				{
@@ -153,15 +177,15 @@ export function misplacedNote(front: FrontMatter, file: string, locale: Locale):
 		];
 	}
 	if (key === 'comparedWith') return [];
+	const id = source === undefined ? '' : ` ${sourceId(source.text).slice(0, PRINTED_ID)}`;
 	return [
 		raw(
 			'front-matter-invalid',
-			at(key),
+			at,
 			locale,
 			'unchangedBecause: there is no comparedWith beside it, so the reason belongs to no comparison.',
 			{
-				remediation:
-					'Add comparedWith: with the id `hexdocs check` prints for the source, or remove this line if the text has been retranslated.',
+				remediation: `Add comparedWith:${id} if the source as it stands is what you compared it with. Remove this line if the text has been retranslated.`,
 			},
 		),
 	];

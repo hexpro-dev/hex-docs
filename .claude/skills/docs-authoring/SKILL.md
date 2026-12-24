@@ -248,12 +248,15 @@ unchangedBecause: The English only corrected a spelling.
 ```
 
 `hexdocs check` prints the id to copy, without quotes. It is git's id for the English file as it
-stands, so `git show 3f2a9c1d4e5b6a78` prints the text that was compared. The page reads current
-for as long as the English is that text, and goes stale by itself when it changes; the finding
-then gives the `git diff` that shows what changed. Write the reason for the person reviewing the
-page. It is not published, but anybody who can read the file can read it. Never add the two lines
-to a page you have not compared: no command writes them, on purpose. When you do retranslate the
-page, remove both. A snippet takes the same two lines.
+stands. The page reads current for as long as the English is that text, and goes stale by itself
+when it changes. The finding then gives the `git diff` that shows what changed since the text you
+compared. If git does not know the id, that text was never kept, which happens when it was only
+ever on a branch that was squashed: compare the whole page.
+
+Write the reason for the person reviewing the page. It is not published, but anybody who can read
+the file can read it. Never add the two lines to a page you have not compared: no command writes
+them, on purpose. When you do retranslate the page, remove both. A snippet takes the same two
+lines.
 
 While translating:
 

@@ -255,10 +255,11 @@ export interface TranslationRecord {
 	 *
 	 * The consequence is worth stating rather than discovering: a page can be `stale` here
 	 * with a `translationUpdated` later than its `sourceUpdated`, because the two
-	 * timestamps are the page's own and the state is not. A page with an outdated
-	 * `comparedWith` is a second way to the same pair, and a page whose note holds is the
-	 * opposite one: `current`, with a `translationUpdated` earlier than its `sourceUpdated`. The fixture corpus carries
+	 * timestamps are the page's own and the state is not. The fixture corpus carries
 	 * exactly that pair, and `kit/test/compile/corpus.test.ts` pins it.
+	 *
+	 * A note of a comparison parts them too. A page with an outdated `comparedWith` can be
+	 * `stale` with the later date, and one whose note holds is `current` with the earlier.
 	 */
 	state: TranslationState;
 	/** ISO 8601, UTC, second precision, from the source locale's file. */

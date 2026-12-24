@@ -47,9 +47,15 @@ import { countWords } from '../../../src/search/tokenise.js';
 import { isNavGroup, type NavGroupItem, type NavItem } from '../../../src/contracts/nav.js';
 
 import { probeAsset, traceOutline } from './assets.js';
-import { freshnessOf, misplacedNote } from './freshness.js';
+import { NOTE_KEYS, freshnessOf, misplacedNote } from './freshness.js';
 import { readFrontMatter } from './frontmatter.js';
-import { compilePage, rawSnippetBody, schemaFindings, type CompiledPageOutput } from './page.js';
+import {
+	SNIPPET_SCHEMA_REMEDY,
+	compilePage,
+	rawSnippetBody,
+	schemaFindings,
+	type CompiledPageOutput,
+} from './page.js';
 import {
 	createImageResolver,
 	createLinkResolver,
@@ -441,7 +447,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 						`git has no committer date for ${source.repoPath}, so its freshness cannot be compared.`,
 						{
 							remediation:
-								'Commit the file. Staleness is a comparison of committer dates, so a file with no history reads as current against everything and nothing says otherwise.',
+								'Commit the file. Unless a translation says what it was compared with, staleness is a comparison of committer dates, so a source with no history makes every other translation of it read as current.',
 						},
 					),
 				);
@@ -458,6 +464,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 
 			compiled.set(locale, output);
 			findings.push(...output.findings);
+			findings.push(...misplacedNote(output.parsed.frontMatter, document.file, locale, source));
 			findings.push(
 				...pageFindings({
 					config,
@@ -486,10 +493,25 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 			...schemaFindings(
 				snippetFrontMatterSchema.safeParse(parsed.frontMatter.data),
 				parsed.frontMatter,
+				{
+					file: document.file,
+					locale,
+					remediation: SNIPPET_SCHEMA_REMEDY,
+					// A value the reader refused is not in the data, and it has its finding.
+					reported: new Set([
+						...(locale === SOURCE_LOCALE ? NOTE_KEYS : []),
+						...Object.keys(parsed.frontMatter.keyLines).filter(
+							(key) => !Object.hasOwn(parsed.frontMatter.data, key),
+						),
+					]),
+				},
+			),
+			...misplacedNote(
+				parsed.frontMatter,
 				document.file,
 				locale,
+				project.snippets.get(document.id)?.get(SOURCE_LOCALE),
 			),
-			...misplacedNote(parsed.frontMatter, document.file, locale),
 		);
 		snippetDisables.push(...parsed.disables);
 		snippetSpans.push(...proseSpans(parsed.prose));

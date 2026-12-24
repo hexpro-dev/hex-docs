@@ -18,11 +18,14 @@ import type { DocsProjectConfig, GlossaryEntry } from '../../../../src/contracts
 import { normaliseText } from '../../../../src/search/normalise.js';
 import { tokenise } from '../../../../src/search/tokenise.js';
 
-import { staleFinding } from '../freshness.js';
+import { staleFinding, type SourceFile } from '../freshness.js';
 import { readFrontMatter } from '../frontmatter.js';
 import type { CompiledPageOutput } from '../page.js';
 import type { LoadedProject } from '../project.js';
 import { locate, raw, type RawFinding } from '../types.js';
+
+/** Never graded: a translation with no source is `current`, and only a stale one is described. */
+const NO_SOURCE: SourceFile = { text: '', repoPath: '' };
 
 export interface ProjectRuleContext {
 	project: LoadedProject;
@@ -320,7 +323,7 @@ function translationFindings(context: ProjectRuleContext): RawFinding[] {
 				const stale = staleFinding(
 					`The ${locale} translation of "${slug}"`,
 					output.parsed.frontMatter,
-					context.project.pages.get(slug)?.get(SOURCE_LOCALE)?.text ?? '',
+					context.project.pages.get(slug)?.get(SOURCE_LOCALE) ?? NO_SOURCE,
 				);
 				findings.push(
 					raw(
@@ -364,7 +367,7 @@ function translationFindings(context: ProjectRuleContext): RawFinding[] {
 				const stale = staleFinding(
 					`The ${locale} translation of the snippet "${id}"`,
 					readFrontMatter(document?.text ?? '', file),
-					files?.get(SOURCE_LOCALE)?.text ?? '',
+					files?.get(SOURCE_LOCALE) ?? NO_SOURCE,
 				);
 				findings.push(
 					raw('translation-stale', { kind: 'file', file }, locale, stale.message, {

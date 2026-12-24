@@ -1,8 +1,9 @@
 /**
  * What git knows about the tree, read once.
  *
- * Translation staleness is a comparison of committer dates, so this is the only source
- * of truth for how fresh a page is. Two things about that are worth stating where the
+ * Translation staleness is a comparison of committer dates, except where a translation says
+ * which source text it was compared with (`freshness.ts`), so this is the only source of the
+ * dates and not the only evidence of how fresh a page is. Two things about that are worth stating where the
  * reading happens rather than where it is used.
  *
  * **One walk, not one call per file.** A fourteen-hundred-file project would otherwise

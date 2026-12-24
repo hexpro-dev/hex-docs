@@ -16,7 +16,7 @@ import {
 	type DocFrontMatter,
 	type TranslationRecord,
 } from '../../../src/contracts/frontmatter.js';
-import type { Locale } from '../../../src/contracts/locales.js';
+import { SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
 import {
 	RAW_ASSET_LINK,
 	RAW_PAGE_LINK,
@@ -27,7 +27,7 @@ import type { DocsProjectConfig } from '../../../src/contracts/project.js';
 import { countWords } from '../../../src/search/tokenise.js';
 import { frontMatterSchema, type snippetFrontMatterSchema } from '../contracts/config.schema.js';
 
-import { misplacedNote } from './freshness.js';
+import { NOTE_KEYS } from './freshness.js';
 import { assertLowered, lowerDirectives, type RawLowering } from './lower.js';
 import { parseDocument } from './markdown/index.js';
 import type { SourceDocument } from './project.js';
@@ -98,8 +98,7 @@ export function compilePage(options: CompilePageOptions): CompiledPageOutput {
 		finding.locale === null ? { ...finding, locale } : finding,
 	);
 
-	const front = readValidatedFrontMatter(parsed, document.file, options.slug, findings);
-	findings.push(...misplacedNote(parsed.frontMatter, document.file, locale));
+	const front = readValidatedFrontMatter(parsed, document.file, options.slug, locale, findings);
 	const { headings, toc, anchors } = assignHeadingIds(
 		parsed.blocks,
 		options.sourceHeadingIds,
@@ -148,29 +147,45 @@ export function compilePage(options: CompilePageOptions): CompiledPageOutput {
 	};
 }
 
-/** One finding for each thing a front matter schema refused, on the line of its key. */
+const PAGE_SCHEMA_REMEDY =
+	'The schema is generated to kit/schema/frontmatter-1.json, so an editor with the relative $schema set will complete the shape.';
+
+export const SNIPPET_SCHEMA_REMEDY =
+	'A snippet takes a title, and a translated one may carry comparedWith and unchangedBecause. Nothing else belongs in its front matter.';
+
+/**
+ * One finding for each thing a front matter schema refused, on the line of its key.
+ *
+ * `reported` are the keys something else has already spoken for, so that one mistake is not
+ * told to two people with two remedies.
+ */
 export function schemaFindings(
 	result: ReturnType<
 		typeof frontMatterSchema.safeParse | typeof snippetFrontMatterSchema.safeParse
 	>,
 	block: Pick<FrontMatterBlock, 'keyLines'>,
-	file: string,
-	locale: Locale | null,
+	options: {
+		file: string;
+		locale: Locale | null;
+		remediation: string;
+		reported?: ReadonlySet<string>;
+	},
 ): RawFinding[] {
 	if (result.success) return [];
-	return result.error.issues.map((issue) => {
+	const { file, locale, remediation, reported } = options;
+	return result.error.issues.flatMap((issue) => {
 		const key = issue.path[0];
+		if (typeof key === 'string' && reported?.has(key) === true) return [];
 		const line = typeof key === 'string' ? block.keyLines[key] : undefined;
-		return raw(
-			'front-matter-invalid',
-			line === undefined ? { kind: 'file', file } : { kind: 'file', file, line },
-			locale,
-			`${issue.path.length === 0 ? 'front matter' : issue.path.join('.')}: ${issue.message}`,
-			{
-				remediation:
-					'The schema is generated to kit/schema/frontmatter-1.json, so an editor with the relative $schema set will complete the shape.',
-			},
-		);
+		return [
+			raw(
+				'front-matter-invalid',
+				line === undefined ? { kind: 'file', file } : { kind: 'file', file, line },
+				locale,
+				`${issue.path.length === 0 ? 'front matter' : issue.path.join('.')}: ${issue.message}`,
+				{ remediation },
+			),
+		];
 	});
 }
 
@@ -191,11 +206,20 @@ function readValidatedFrontMatter(
 	parsed: ParsedDocument,
 	file: string,
 	slug: string,
+	locale: Locale,
 	findings: RawFinding[],
 ): DocFrontMatter {
 	const result = frontMatterSchema.safeParse(parsed.frontMatter.data);
 	if (result.success) return result.data;
-	findings.push(...schemaFindings(result, parsed.frontMatter, file, null));
+	findings.push(
+		...schemaFindings(result, parsed.frontMatter, {
+			file,
+			locale: null,
+			remediation: PAGE_SCHEMA_REMEDY,
+			// `misplacedNote` tells a source page to drop the key, whatever it holds.
+			...(locale === SOURCE_LOCALE ? { reported: NOTE_KEYS } : {}),
+		}),
+	);
 
 	const data = parsed.frontMatter.data;
 	const title = typeof data.title === 'string' && data.title !== '' ? data.title : slug;

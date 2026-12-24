@@ -74,9 +74,9 @@ next action names the one that is blocking the others.
 ## Failures that do not look like what they are
 
 **Every translation reads `current` and you know some are stale.** The clone is shallow.
-Freshness is a comparison of committer dates, and in a shallow clone every file carries
-the same date, so nothing is ever newer than anything. Set `fetch-depth: 0` on
-`actions/checkout`. `bundle-shallow-clone` reports it, but only if it ran.
+Without a `comparedWith`, freshness is a comparison of committer dates, and in a shallow
+clone every file carries the same date, so nothing is ever newer than anything. Set
+`fetch-depth: 0` on `actions/checkout`. `bundle-shallow-clone` reports it, but only if it ran.
 
 **A translation's state does not match its dates.** It carries `comparedWith`, which outranks
 them: the page is current while the English is the text it names, and stale once it is not,

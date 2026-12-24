@@ -90,7 +90,8 @@ describe('freshnessOf', () => {
 });
 
 describe('staleFinding', () => {
-	const about = (...lines: string[]) => staleFinding('The ar translation', front(...lines), TEXT);
+	const SOURCE = { text: TEXT, repoPath: 'docs/site/content/en/x.md' };
+	const about = (...lines: string[]) => staleFinding('The ar translation', front(...lines), SOURCE);
 	const printed = ID.slice(0, PRINTED_ID);
 
 	test('with no note it prints both lines, and they are lines the reader accepts', () => {
@@ -106,15 +107,27 @@ describe('staleFinding', () => {
 	test('with an outdated note it gives the diff between the two texts', () => {
 		const { message, remediation } = about(`comparedWith: ${OTHER}`, `unchangedBecause: ${REASON}`);
 		expect(message).toContain(OTHER);
-		expect(remediation).toContain(`git diff ${OTHER} ${printed}`);
+		expect(remediation).toContain(`git diff ${OTHER} docs/site/content/en/x.md`);
+		expect(remediation).toContain(`comparedWith: ${printed}`);
 		expect(remediation).toContain('remove both lines');
 	});
 
-	test('with no reason it asks for one, and does not when the reader refused it', () => {
+	test('it never asks for a line that is already there, because a key given twice is refused', () => {
+		const reason = `unchangedBecause: ${REASON}`;
+		expect(about(reason).remediation).toContain(`add comparedWith: ${printed} beside the reason`);
+		expect(about(`comparedWith: ${ID.slice(0, 12)}`, reason).remediation).toMatch(
+			/^Write compared/,
+		);
+		expect(about(`comparedWith: '${ID}'`, reason).remediation).toMatch(/^Write comparedWith/);
+		for (const bad of ['true', '"  "', 'One word: colour.']) {
+			const { message, remediation } = about(`comparedWith: ${ID}`, `unchangedBecause: ${bad}`);
+			expect(message).toContain('cannot be read as a reason');
+			expect(remediation).toMatch(/^Write that line again/);
+		}
+	});
+
+	test('with no reason at all it asks for one', () => {
 		expect(about(`comparedWith: ${ID}`).message).toContain('gives no reason');
-		const refused = about(`comparedWith: ${ID}`, 'unchangedBecause: One word: colour.');
-		expect(refused.message).toContain('cannot be read');
-		expect(refused.remediation).toContain('Correct the unchangedBecause line');
 	});
 });
 
@@ -122,7 +135,15 @@ describe('misplacedNote', () => {
 	test('a value the reader refused is there, so nothing says it is missing', () => {
 		const note = front(`comparedWith: '${ID}'`, `unchangedBecause: ${REASON}`);
 		expect(note.problems).toHaveLength(1);
-		expect(misplacedNote(note, 'content/ar/x.md', 'ar')).toEqual([]);
+		expect(misplacedNote(note, 'content/ar/x.md', 'ar', undefined)).toEqual([]);
+	});
+
+	test('a reason with no id is given the id, since a page the dates call current prints none', () => {
+		const [finding] = misplacedNote(front(`unchangedBecause: ${REASON}`), 'content/ar/x.md', 'ar', {
+			text: TEXT,
+			repoPath: 'docs/site/content/en/x.md',
+		});
+		expect(finding?.remediation).toContain(`Add comparedWith: ${ID.slice(0, PRINTED_ID)} if`);
 	});
 
 	test('a reason is not linted as prose, and a title is', () => {
@@ -231,6 +252,11 @@ describe.each(Object.entries(FILES))('a %s compared with a changed source', (_na
 		edit(repo, translation, withNote(compared));
 		commit(repo, '2026-07-01T00:00:00Z');
 		edit(repo, source, (text) => `${text}\nOne more sentence.\n`);
+		const [finding] = findings(build(repo), 'translation-stale', translation);
+		const diff = /git (diff [0-9a-f]+ \S+), from/.exec(finding?.remediation ?? '')?.[1];
+		// Before the source is committed, which is when somebody is most likely to run it.
+		const shown = execFileSync('git', (diff ?? '').split(' '), { cwd: repo }).toString();
+		expect(shown).toContain('+One more sentence.');
 		commit(repo, '2026-07-02T00:00:00Z');
 		edit(repo, translation, (text) => text.replace(REASON, 'The English only moved one comma.'));
 		commit(repo, '2026-07-03T00:00:00Z');
@@ -256,6 +282,31 @@ describe.each(Object.entries(FILES))('a %s compared with a changed source', (_na
 			expect(complaints(repo, file).join('\n')).toContain(expected);
 		}
 	}, 120_000);
+});
+
+describe('one mistake is reported once', () => {
+	const invalid = (repo: string, file: string): string[] =>
+		findings(build(repo), 'front-matter-invalid', file).map((finding) => finding.message);
+
+	test.each(Object.values(FILES))(
+		'a malformed id on a source file, %s',
+		(kind) => {
+			const repo = corpus();
+			edit(repo, english(kind), (text) => text.replace(/^---\n/, '---\ncomparedWith: main\n'));
+			expect(invalid(repo, english(kind))).toEqual([
+				'comparedWith: a source file is not compared with anything.',
+			]);
+		},
+		60_000,
+	);
+
+	test('a snippet title the reader refused', () => {
+		const repo = corpus();
+		edit(repo, arabic(FILES.snippet), (text) => text.replace(/^title: .*$/m, "title: 'x'"));
+		expect(invalid(repo, arabic(FILES.snippet))).toEqual([
+			expect.stringContaining('single-quoted scalar'),
+		]);
+	}, 60_000);
 });
 
 describe('what does not change a word leaves a note alone', () => {
