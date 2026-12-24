@@ -63,8 +63,8 @@ after a submodule bump is that exact shape and is not a content change.
 In practice this runs from the workflow rather than from a terminal. The workflow has no
 `paths:` filter on purpose: release commits are precisely the commits least likely to be
 docs commits, and a filter means the commit somebody wants to label has no bundle. It also
-checks out with full history, because freshness is a comparison of commit dates and a
-shallow clone makes every page read `current`.
+checks out with full history, because the freshness of most pages is a comparison of commit
+dates and a shallow clone makes every one of those read `current`.
 
 ## In the web repository
 

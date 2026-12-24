@@ -65,6 +65,15 @@
 		"translated": {
 			"type": "boolean",
 			"const": false
+		},
+		"comparedWith": {
+			"type": "string",
+			"pattern": "^[0-9a-f]{16,40}$"
+		},
+		"unchangedBecause": {
+			"type": "string",
+			"minLength": 8,
+			"maxLength": 300
 		}
 	},
 	"required": [

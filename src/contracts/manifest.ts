@@ -169,12 +169,12 @@ export interface PageLocaleRecord {
 	 */
 	createdAt?: string;
 	/**
-	 * The one translation fact that is stored rather than derived.
+	 * The translation's state, stored because the two dates beside it do not decide it.
 	 *
-	 * `stale` on its own would be storable and is not stored: it is
-	 * `updatedAt < sourceUpdatedAt`, one comparison over two fields already here. But
-	 * `scaffolded` cannot be derived from timestamps at all, which is the whole reason
-	 * it exists, so the state is recorded and the comparison is not.
+	 * For most pages `stale` is `updatedAt < sourceUpdatedAt`. A translation that says it was
+	 * compared with its source is graded by that note instead, so it can be `current` with
+	 * the older date and `stale` with the newer one, and `scaffolded` cannot be derived from
+	 * timestamps at all. Read the state, and never work it out again from the dates.
 	 *
 	 * This is the page's **own** state, and `coverage` counts it. The effective state, the
 	 * worst of the page and every snippet it transcludes, is on the compiled page where

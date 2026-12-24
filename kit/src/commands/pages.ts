@@ -197,7 +197,7 @@ export type PagesLocaleEntry = {
 	 */
 	effectiveState: TranslationState | null;
 	title: string | null;
-	/** The source locale's committer date, so staleness is a comparison a reader can do. */
+	/** The source locale's committer date. `state` is the verdict: a comparison note outranks the dates. */
 	sourceUpdated: string | null;
 	/**
 	 * This file's own committer date, and `null` in the source locale, which is its own

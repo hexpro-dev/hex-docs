@@ -43,8 +43,8 @@ export const DEFAULT_PAGE_KIND: PageKind = 'article';
  * A page's state in one locale.
  *
  * `source` is the English original. `current` and `stale` are decided by comparing
- * git committer dates, English against the translation. `missing` is a locale with
- * no file.
+ * git committer dates, English against the translation, unless the translation carries
+ * `comparedWith`, which then decides instead. `missing` is a locale with no file.
  *
  * `scaffolded` exists because timestamps have the same hole the abandoned
  * `sourceDigest` had: `hexdocs scaffold` writes a locale file holding the source's
@@ -148,6 +148,28 @@ export interface DocFrontMatter {
 	 * graded scaffolded whether or not the flag is still there.
 	 */
 	translated?: false;
+
+	/**
+	 * The source text this translation was compared with, on a page somebody read against a
+	 * changed source and left as it was. It is the id git gives that text, at least sixteen
+	 * hex digits of it, and `hexdocs check` prints the one to write.
+	 *
+	 * Only valid on a non-source locale, and only together with `unchangedBecause`. While the
+	 * source is still that text the page is current, whatever the dates say. When the source
+	 * changes the page is stale, and a later edit to the translation does not hide that.
+	 * Retranslating the page is what removes both keys.
+	 *
+	 * Git owns the dates and cannot know that a comparison took place, so this is not a
+	 * second record of something git holds. It is also not `sourceDigest`, which one command
+	 * could refresh: nothing in the kit writes this, and it has to say why.
+	 */
+	comparedWith?: string;
+
+	/**
+	 * Why the translation needed no change, in a sentence for whoever reviews it. It is not
+	 * published in a bundle, and it is in the source file for anybody who can read that.
+	 */
+	unchangedBecause?: string;
 }
 
 /**
@@ -177,7 +199,7 @@ export const FORBIDDEN_FRONT_MATTER_KEYS: Readonly<Record<string, string>> = {
 	template: 'There is one layout, and per-page selection is not a thing this package has.',
 	hide_toc: 'Spelled `toc: false`.',
 	sourceDigest:
-		'Removed on purpose. It was a hash an agent could refresh with one command, so six digests would match and not one word would have been translated. Staleness comes from git committer dates now.',
+		'Removed on purpose. It was a hash an agent could refresh with one command, so six digests would match and not one word would have been translated. Staleness comes from git committer dates now. A translation that was compared with a changed source and still holds says so with `comparedWith` and `unchangedBecause`.',
 	noindex:
 		'Derived, not authored: a page is noindex when its translation is missing or its version is not the default. A page nobody should find should not be published.',
 	summary: 'Removed. `llms.txt` and the MCP listing use the first paragraph.',
@@ -189,13 +211,19 @@ export const FORBIDDEN_FRONT_MATTER_KEYS: Readonly<Record<string, string>> = {
  * Front matter for a snippet.
  *
  * A separate schema, not a partial of the page one. A snippet has no slug, no
- * address, no nav position, no audience and no translation state of its own, so
+ * address, no nav position, no audience and no state a reader is shown, so
  * reusing the page schema would either reject every snippet or loosen the page
  * schema to the point where a real page could omit its description.
  */
 export interface SnippetFrontMatter {
 	/** For the diagnostic when a snippet fails to resolve, and for nothing else. */
 	title: string;
+
+	/** As on a page: a snippet is a file with a source and goes stale the same way. */
+	comparedWith?: string;
+
+	/** As on a page. */
+	unchangedBecause?: string;
 }
 
 /**
@@ -229,6 +257,9 @@ export interface TranslationRecord {
 	 * with a `translationUpdated` later than its `sourceUpdated`, because the two
 	 * timestamps are the page's own and the state is not. The fixture corpus carries
 	 * exactly that pair, and `kit/test/compile/corpus.test.ts` pins it.
+	 *
+	 * A note of a comparison parts them too. A page with an outdated `comparedWith` can be
+	 * `stale` with the later date, and one whose note holds is `current` with the earlier.
 	 */
 	state: TranslationState;
 	/** ISO 8601, UTC, second precision, from the source locale's file. */

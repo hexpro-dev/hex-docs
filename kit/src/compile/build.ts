@@ -47,8 +47,15 @@ import { countWords } from '../../../src/search/tokenise.js';
 import { isNavGroup, type NavGroupItem, type NavItem } from '../../../src/contracts/nav.js';
 
 import { probeAsset, traceOutline } from './assets.js';
+import { NOTE_KEYS, freshnessOf, misplacedNote } from './freshness.js';
 import { readFrontMatter } from './frontmatter.js';
-import { compilePage, rawSnippetBody, type CompiledPageOutput } from './page.js';
+import {
+	SNIPPET_SCHEMA_REMEDY,
+	compilePage,
+	rawSnippetBody,
+	schemaFindings,
+	type CompiledPageOutput,
+} from './page.js';
 import {
 	createImageResolver,
 	createLinkResolver,
@@ -64,6 +71,7 @@ import {
 } from './project.js';
 import { parseDocument } from './markdown/index.js';
 import { highlight } from './highlight/index.js';
+import { snippetFrontMatterSchema } from '../contracts/config.schema.js';
 import { buildSearchIndex, type IndexablePage } from './search.js';
 import { canonicalJson, gzipMember, sha256Hex, utf8Bytes } from './serialise.js';
 import { pageFindings } from './lint/page.js';
@@ -73,6 +81,7 @@ import { runLint, type BlockSpan, type LintRunResult } from './lint/run.js';
 import {
 	raw,
 	type DisableComment,
+	type FrontMatterBlock,
 	type NodeOrigins,
 	type OutlineResult,
 	type OutlineTrace,
@@ -294,7 +303,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 					document,
 					source,
 					dateOf,
-					readFrontMatter(document.text, document.file).data,
+					readFrontMatter(document.text, document.file),
 					sourceBody !== undefined && body !== '' && body === sourceBody,
 				),
 			);
@@ -414,7 +423,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 				document,
 				source,
 				dateOf,
-				output.parsed.frontMatter.data,
+				output.parsed.frontMatter,
 				sourceOutput === undefined ? undefined : isSourceText(sourceOutput, output),
 			);
 			states.set(locale, own);
@@ -438,7 +447,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 						`git has no committer date for ${source.repoPath}, so its freshness cannot be compared.`,
 						{
 							remediation:
-								'Commit the file. Staleness is a comparison of committer dates, so a file with no history reads as current against everything and nothing says otherwise.',
+								'Commit the file. Unless a translation says what it was compared with, staleness is a comparison of committer dates, so a source with no history makes every other translation of it read as current.',
 						},
 					),
 				);
@@ -455,6 +464,7 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 
 			compiled.set(locale, output);
 			findings.push(...output.findings);
+			findings.push(...misplacedNote(output.parsed.frontMatter, document.file, locale, source));
 			findings.push(
 				...pageFindings({
 					config,
@@ -476,6 +486,33 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 	const snippetSpans: BlockSpan[] = [];
 	for (const { locale, document, parsed } of snippetParses) {
 		findings.push(...parsed.problems);
+		// A snippet has its own front matter schema and nothing applied it, so a key the
+		// contract refuses was accepted here in silence. That was harmless while the only key
+		// was a title nothing reads. A misspelt `comparedWith` is a note its author believes in.
+		findings.push(
+			...schemaFindings(
+				snippetFrontMatterSchema.safeParse(parsed.frontMatter.data),
+				parsed.frontMatter,
+				{
+					file: document.file,
+					locale,
+					remediation: SNIPPET_SCHEMA_REMEDY,
+					// A value the reader refused is not in the data, and it has its finding.
+					reported: new Set([
+						...(locale === SOURCE_LOCALE ? NOTE_KEYS : []),
+						...Object.keys(parsed.frontMatter.keyLines).filter(
+							(key) => !Object.hasOwn(parsed.frontMatter.data, key),
+						),
+					]),
+				},
+			),
+			...misplacedNote(
+				parsed.frontMatter,
+				document.file,
+				locale,
+				project.snippets.get(document.id)?.get(SOURCE_LOCALE),
+			),
+		);
 		snippetDisables.push(...parsed.disables);
 		snippetSpans.push(...proseSpans(parsed.prose));
 		for (const rule of Object.values(PROSE_RULES)) {
@@ -732,7 +769,7 @@ function stateOf(
 	document: SourceDocument,
 	source: SourceDocument | undefined,
 	dateOf: (document: SourceDocument) => string | undefined,
-	front: Record<string, unknown> = {},
+	front: Pick<FrontMatterBlock, 'data' | 'keyLines'>,
 	isSourceText = false,
 ): TranslationState {
 	if (locale === SOURCE_LOCALE) return 'source';
@@ -740,12 +777,9 @@ function stateOf(
 	// writes `translated: false`, and the text itself says so when somebody removed the
 	// flag without translating the page. Timestamps can see neither: a scaffolded file is
 	// committed after the source it copies, so its dates read current forever.
-	if (front.translated === false || isSourceText) return 'scaffolded';
+	if (front.data.translated === false || isSourceText) return 'scaffolded';
 	if (source === undefined) return 'current';
-	const sourceDate = dateOf(source);
-	const own = dateOf(document);
-	if (sourceDate === undefined || own === undefined) return 'current';
-	return own < sourceDate ? 'stale' : 'current';
+	return freshnessOf(front, source.text, { own: dateOf(document), source: dateOf(source) });
 }
 
 /**

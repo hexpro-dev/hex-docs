@@ -601,6 +601,16 @@ Two independent things set `scaffolded`, and either alone is enough: the `transl
 false` flag, and the body text being byte for byte the source's. Timestamps can see
 neither, because a scaffolded file is committed after the source it copies.
 
+One thing overrides the dates in the other direction: `comparedWith` with `unchangedBecause`,
+on a translation somebody compared with a changed source and left alone. While it is there
+the note decides alone (`kit/src/compile/freshness.ts`), so a page can be `current` with the
+older date and `stale` with the newer one. It holds only while the source is the text it
+names, so a later edit to the translation cannot turn a page with an outdated note current,
+which the dates by themselves would allow. A retranslated page has to lose both keys for the
+same reason. It names the text, by git's blob id, and not a commit: a squash, a rebase and a
+page move all give the same words a new last commit, and a merge that takes one side whole
+leaves the log walk naming a version nobody publishes.
+
 ### Snippets are linted once, and parsed per page
 
 A snippet is parsed fresh for every page that includes it, so its nodes land in that
