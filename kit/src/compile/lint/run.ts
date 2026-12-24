@@ -145,8 +145,24 @@ function toFinding(entry: RawFinding, severity: Severity): Finding {
 
 export interface LintRunResult {
 	envelope: DiagnosticEnvelope;
+	/**
+	 * Every finding, worst first, before `MAX_FINDINGS` cuts the list.
+	 *
+	 * A caller that shows part of a report filters this, never `envelope.findings`. The
+	 * envelope holds the worst five hundred of the whole tree, so a filter over it answers
+	 * for the part of a language that happened to sort into them, and a language that sorts
+	 * late reads as clean.
+	 */
+	all: readonly Finding[];
 	/** Suppressions that dropped nothing, so a stale one is visible rather than free. */
 	unusedDisables: DisableComment[];
+}
+
+/** The worst `MAX_FINDINGS` of a list already in report order, and whether that left any out. */
+export function limitFindings(
+	sorted: readonly Finding[],
+): Pick<DiagnosticEnvelope, 'findings' | 'truncated'> {
+	return { findings: sorted.slice(0, MAX_FINDINGS), truncated: sorted.length > MAX_FINDINGS };
 }
 
 export function runLint(entries: readonly RawFinding[], options: LintRunOptions): LintRunResult {
@@ -242,8 +258,7 @@ export function runLint(entries: readonly RawFinding[], options: LintRunOptions)
 		return true;
 	});
 	unique.sort(compareFindings);
-	const truncated = unique.length > MAX_FINDINGS;
-	const findings = truncated ? unique.slice(0, MAX_FINDINGS) : unique;
+	const { findings, truncated } = limitFindings(unique);
 
 	const summary: DiagnosticSummary = {
 		errors: unique.filter((finding) => finding.severity === 'error').length,
@@ -262,6 +277,7 @@ export function runLint(entries: readonly RawFinding[], options: LintRunOptions)
 			truncated,
 			nextAction: nextAction(unique, truncated),
 		},
+		all: unique,
 		unusedDisables,
 	};
 }

@@ -7,8 +7,10 @@
  * straight back. `runLint` computes the summary, the next action and `truncated` over
  * every finding it produced, so an envelope that kept those three after `--severity
  * error` would report thirty-two warnings it does not contain and tell a reader to start
- * with a finding it dropped. None of that throws and none of it is visible in a golden
- * file, because the golden is the unfiltered list.
+ * with a finding it dropped. It also cuts the list at `MAX_FINDINGS`, so a filter over
+ * what is left calls a language clean when its findings sorted past the cut. None of that
+ * throws and none of it is visible in a golden file, because the golden is the unfiltered
+ * list.
  *
  * The other direction is the tree that could not be read. A run that examined nothing
  * has to be a `not-run` row, and the reason is specific rather than procedural: freshness
@@ -27,6 +29,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { materialiseCorpus } from '../../../fixtures/index.js';
 import type { DiagnosticEnvelope, Finding, Severity } from '../../../src/contracts/diagnostics.js';
 import { check, filterEnvelope } from '../../src/commands/check.js';
+import { MAX_FINDINGS, limitFindings, type LintRunResult } from '../../src/compile/lint/run.js';
 import { exitCodeFor, invoke, type Ctx } from '../../src/registry/command.js';
 
 const KIT_VERSION = '@hex-pro/docs-kit@0.0.0';
@@ -83,42 +86,56 @@ function finding(rule: string, severity: Severity, message: string): Finding {
 }
 
 /** Three findings, one of each severity, so a filter always has something to drop. */
-function envelope(truncated: boolean): DiagnosticEnvelope {
-	const findings = [
-		finding('no-em-dash', 'error', 'An em dash in prose.'),
-		finding('australian-spelling', 'warning', 'A spelling.'),
-		finding('title-length', 'info', 'A long title.'),
-	];
+const THREE: readonly Finding[] = [
+	finding('no-em-dash', 'error', 'An em dash in prose.'),
+	finding('australian-spelling', 'warning', 'A spelling.'),
+	finding('title-length', 'info', 'A long title.'),
+];
+
+/** What `runLint` hands over for `all`: the envelope is cut at the limit, `all` is not. */
+function lint(all: readonly Finding[] = THREE): Pick<LintRunResult, 'envelope' | 'all'> {
+	const count = (severity: Severity): number =>
+		all.filter((one) => one.severity === severity).length;
 	return {
-		kitVersion: KIT_VERSION,
-		summary: { errors: 1, warnings: 1, infos: 1, passing: 12 },
-		findings,
-		truncated,
-		nextAction: {
-			kind: 'command',
-			argv: ['hexdocs', 'check'],
-			why: 'Start with no-em-dash: An em dash in prose.',
+		envelope: {
+			kitVersion: KIT_VERSION,
+			summary: {
+				errors: count('error'),
+				warnings: count('warning'),
+				infos: count('info'),
+				passing: 12,
+			},
+			...limitFindings(all),
+			nextAction:
+				all.length === 0
+					? { kind: 'none', why: 'Nothing to do.' }
+					: {
+							kind: 'command',
+							argv: ['hexdocs', 'check'],
+							why: 'Start with no-em-dash: An em dash in prose.',
+						},
 		},
+		all,
 	};
 }
 
 describe('filterEnvelope', () => {
 	test('the summary counts what the envelope kept, not what it was handed', () => {
-		const kept = filterEnvelope(envelope(false), (one) => one.severity === 'warning');
+		const kept = filterEnvelope(lint(), (one) => one.severity === 'warning');
 
 		expect(kept.findings.map((one) => one.rule)).toEqual(['australian-spelling']);
 		expect(kept.summary).toEqual({ errors: 0, warnings: 1, infos: 0, passing: 12 });
 	});
 
 	test('a filter that keeps everything changes nothing about the counts', () => {
-		const all = filterEnvelope(envelope(false), () => true);
+		const all = filterEnvelope(lint(), () => true);
 
 		expect(all.summary).toEqual({ errors: 1, warnings: 1, infos: 1, passing: 12 });
 		expect(all.findings).toHaveLength(3);
 	});
 
 	test('nextAction names a finding the envelope still contains', () => {
-		const kept = filterEnvelope(envelope(false), (one) => one.severity === 'info');
+		const kept = filterEnvelope(lint(), (one) => one.severity === 'info');
 
 		expect(kept.nextAction.kind).toBe('command');
 		const rules = kept.findings.map((one) => one.rule);
@@ -131,7 +148,7 @@ describe('filterEnvelope', () => {
 	});
 
 	test('nothing matched is said out loud, not reported as a clean run', () => {
-		const none = filterEnvelope(envelope(false), () => false);
+		const none = filterEnvelope(lint(), () => false);
 
 		expect(none.findings).toEqual([]);
 		expect(none.summary).toEqual({ errors: 0, warnings: 0, infos: 0, passing: 12 });
@@ -143,32 +160,46 @@ describe('filterEnvelope', () => {
 		// `check` filters every run, including one with no filter flags, so a tree with no
 		// findings reached the "nothing matched this filter" arm and told an agent to widen
 		// a filter it never passed.
-		const clean: DiagnosticEnvelope = {
-			...envelope(false),
-			findings: [],
-			summary: { errors: 0, warnings: 0, infos: 0, passing: 12 },
-			nextAction: { kind: 'none', why: 'Nothing to do.' },
-		};
-		const result = filterEnvelope(clean, () => true);
+		const result = filterEnvelope(lint([]), () => true);
 
 		expect(result.nextAction).toEqual({ kind: 'none', why: 'Nothing to do.' });
 		expect(result.nextAction.why).not.toContain('filter');
 	});
 
-	test('truncated is re-derived: a filter that dropped something clears it', () => {
-		// `truncated` published on a filtered list is a claim about a different list. The
-		// original said "there were more findings after these three"; after a filter that
-		// dropped two of the three, carrying it through says "there were more warnings",
-		// which nothing measured.
-		const dropped = filterEnvelope(envelope(true), (one) => one.severity === 'error');
-		expect(dropped.findings).toHaveLength(1);
-		expect(dropped.truncated).toBe(false);
+	/** More English warnings than one report carries, then three in Vietnamese that sort after. */
+	const long: readonly Finding[] = [
+		...Array.from({ length: MAX_FINDINGS + 1 }, (_unused, index) =>
+			finding('australian-spelling', 'warning', `Spelling ${index}.`),
+		),
+		...Array.from({ length: 3 }, (_unused, index): Finding => ({
+			...finding('translation-stale', 'warning', `Stale ${index}.`),
+			locale: 'vi',
+		})),
+	];
 
-		const untouched = filterEnvelope(envelope(true), () => true);
-		expect(untouched.truncated).toBe(true);
+	test('a filter finds what sorted past the limit', () => {
+		// The report itself holds none of the three, and a filter over it said that
+		// Vietnamese was clean, with `truncated: false` beside it.
+		expect(lint(long).envelope.findings.some((one) => one.locale === 'vi')).toBe(false);
 
-		const wasNotTruncated = filterEnvelope(envelope(false), () => true);
-		expect(wasNotTruncated.truncated).toBe(false);
+		const vietnamese = filterEnvelope(lint(long), (one) => one.locale === 'vi');
+		expect(vietnamese.findings).toHaveLength(3);
+		expect(vietnamese.summary).toEqual({ errors: 0, warnings: 3, infos: 0, passing: 12 });
+		expect(vietnamese.truncated).toBe(false);
+	});
+
+	test('truncated and the counts are about what the filter matched', () => {
+		const english = filterEnvelope(lint(long), (one) => one.locale === 'en');
+		expect(english.findings).toHaveLength(MAX_FINDINGS);
+		expect(english.summary.warnings).toBe(MAX_FINDINGS + 1);
+		expect(english.truncated).toBe(true);
+
+		const everything = filterEnvelope(lint(long), () => true);
+		expect(everything.findings).toHaveLength(MAX_FINDINGS);
+		expect(everything.summary.warnings).toBe(MAX_FINDINGS + 4);
+		expect(everything.truncated).toBe(true);
+
+		expect(filterEnvelope(lint(), () => true).truncated).toBe(false);
 	});
 });
 

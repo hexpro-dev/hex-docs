@@ -845,6 +845,9 @@ describe('truncated', () => {
 		const result = runLint(errors(MAX_FINDINGS + 1), options());
 		expect(result.envelope.truncated).toBe(true);
 		expect(result.envelope.findings).toHaveLength(MAX_FINDINGS);
+		// The one that was cut is still there for a caller that filters.
+		expect(result.all).toHaveLength(MAX_FINDINGS + 1);
+		expect(result.all.slice(0, MAX_FINDINGS)).toEqual(result.envelope.findings);
 	});
 
 	test('what survives truncation is the worst of the list, because the sort came first', () => {
