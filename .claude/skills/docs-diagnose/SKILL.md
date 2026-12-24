@@ -78,6 +78,10 @@ Freshness is a comparison of committer dates, and in a shallow clone every file 
 the same date, so nothing is ever newer than anything. Set `fetch-depth: 0` on
 `actions/checkout`. `bundle-shallow-clone` reports it, but only if it ran.
 
+**A translation's state does not match its dates.** It carries `comparedWith`, which outranks
+them: the page is current while the English is the text it names, and stale once it is not,
+however recently the translation was edited. `hexdocs check` says which.
+
 **A version in the picker serves 404s on every page.** The commit is labelled and no
 bundle exists for it. Either the publish workflow has not run for that commit, or
 `hexdocs prefetch` has not run on this machine. `hexdocs bundle <cache>/<project>/<sha>/ast-2`

@@ -150,14 +150,14 @@ export interface DocFrontMatter {
 	translated?: false;
 
 	/**
-	 * The commit that last changed the source page, on a translation somebody compared with
-	 * it and left as it was. At least twelve hex digits, which `hexdocs check` prints.
+	 * The source text this translation was compared with, on a page somebody read against a
+	 * changed source and left as it was. It is the id git gives that text, at least sixteen
+	 * hex digits of it, and `hexdocs check` prints the one to write.
 	 *
-	 * Only valid on a non-source locale, and only together with `unchangedBecause`. While it
-	 * names the last change to the source the page is current, whatever the dates say. The
-	 * next change to the source makes the page stale, and so does a later edit to the
-	 * translation that leaves an outdated commit here. Retranslating the page is what removes
-	 * both keys.
+	 * Only valid on a non-source locale, and only together with `unchangedBecause`. While the
+	 * source is still that text the page is current, whatever the dates say. When the source
+	 * changes the page is stale, and a later edit to the translation does not hide that.
+	 * Retranslating the page is what removes both keys.
 	 *
 	 * Git owns the dates and cannot know that a comparison took place, so this is not a
 	 * second record of something git holds. It is also not `sourceDigest`, which one command
@@ -199,7 +199,7 @@ export const FORBIDDEN_FRONT_MATTER_KEYS: Readonly<Record<string, string>> = {
 	template: 'There is one layout, and per-page selection is not a thing this package has.',
 	hide_toc: 'Spelled `toc: false`.',
 	sourceDigest:
-		'Removed on purpose. It was a hash an agent could refresh with one command, so six digests would match and not one word would have been translated. Staleness comes from git committer dates now.',
+		'Removed on purpose. It was a hash an agent could refresh with one command, so six digests would match and not one word would have been translated. Staleness comes from git committer dates now. A translation that was compared with a changed source and still holds says so with `comparedWith` and `unchangedBecause`.',
 	noindex:
 		'Derived, not authored: a page is noindex when its translation is missing or its version is not the default. A page nobody should find should not be published.',
 	summary: 'Removed. `llms.txt` and the MCP listing use the first paragraph.',
@@ -255,7 +255,9 @@ export interface TranslationRecord {
 	 *
 	 * The consequence is worth stating rather than discovering: a page can be `stale` here
 	 * with a `translationUpdated` later than its `sourceUpdated`, because the two
-	 * timestamps are the page's own and the state is not. The fixture corpus carries
+	 * timestamps are the page's own and the state is not. A page with an outdated
+	 * `comparedWith` is a second way to the same pair, and a page whose note holds is the
+	 * opposite one: `current`, with a `translationUpdated` earlier than its `sourceUpdated`. The fixture corpus carries
 	 * exactly that pair, and `kit/test/compile/corpus.test.ts` pins it.
 	 */
 	state: TranslationState;

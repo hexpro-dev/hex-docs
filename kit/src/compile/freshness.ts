@@ -3,67 +3,82 @@
  *
  * Two answers, and the file chooses which. Without a comparison note the committer dates
  * decide: a translation last touched before its source is stale. With one, the note decides
- * alone: it names the commit that last changed the source, and it holds for exactly as long
- * as that is still the last one.
+ * alone: it names the source text the translation was compared with, and it holds for
+ * exactly as long as the source is that text.
  *
  * The note is for the page somebody compared with a changed source and left as it was,
  * because the change was a spelling or a sentence the translation already said. Dates cannot
  * record that. Its file has nothing to commit, so it stayed stale and its reader was told so.
  *
- * It asks for a reason and nothing in the kit writes it. `sourceDigest` was a marker one
+ * **It names the text and not a commit.** The commit that last changed a file is a different
+ * one after a squash or a move, with the same words in it, and after a merge that took one
+ * side whole it can name a version nobody publishes. The words are what was compared.
+ *
+ * It asks for a reason and nothing in the kit writes it. `sourceDigest` was a hash one
  * command could refresh over pages nobody had read, and it was removed for that.
  */
 
+import { createHash } from 'node:crypto';
+
 import type { TranslationState } from '../../../src/contracts/frontmatter.js';
+import type { Locale } from '../../../src/contracts/locales.js';
+import { SOURCE_LOCALE } from '../../../src/contracts/locales.js';
 
-import type { RepositoryState } from './git.js';
+import { raw } from './types.js';
+import type { FrontMatterBlock, RawFinding } from './types.js';
 
-/** Long enough that a prefix is one commit, and what the findings print. */
-export const COMMIT_ABBREVIATION = 12;
+/**
+ * How much of an id a finding prints.
+ *
+ * Not twelve, although git would take it. One id in 280 starts with twelve decimal digits,
+ * and the deny list `hexdocs scaffold` writes refuses twelve digits standing alone as an AWS
+ * account number, so an author who copied the line would be told off for it.
+ */
+export const PRINTED_ID = 16;
 
-const COMMIT = /^[0-9a-f]{12,40}$/;
+const SOURCE_ID = /^[0-9a-f]{16,40}$/;
 
-/** What git knows about one file: the last commit that touched it, and when. */
-export interface LastChange {
-	commit: string;
-	/** Committer date, UTC, second precision. */
-	at: string;
+/** The id git gives a file with this text, so `git show` and `git diff` take it as it is. */
+export function sourceId(text: string): string {
+	const bytes = Buffer.from(text, 'utf8');
+	return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 }
 
-/** The last change to a file, or nothing for one git has never seen. */
-export function lastChangeOf(
-	repository: RepositoryState | undefined,
-	document: { readonly repoPath: string } | undefined,
-): LastChange | undefined {
-	if (document === undefined) return undefined;
-	const at = repository?.dates.get(document.repoPath);
-	const commit = repository?.commits.get(document.repoPath);
-	return at === undefined || commit === undefined ? undefined : { commit, at };
+/** The two halves of a front matter block that say whether a key is there and what it holds. */
+type FrontMatter = Pick<FrontMatterBlock, 'data' | 'keyLines'>;
+
+/** The committer dates of a translation and its source, where git has them. */
+export interface CommitterDates {
+	own: string | undefined;
+	source: string | undefined;
 }
 
-type FrontMatterData = Readonly<Record<string, unknown>>;
+/** Declared, whether or not the reader could take the value beside it. */
+const declares = (front: FrontMatter, key: string): boolean => Object.hasOwn(front.keyLines, key);
 
-function reasonIn(front: FrontMatterData): string | undefined {
-	const reason = front['unchangedBecause'];
+function reasonIn(front: FrontMatter): string | undefined {
+	const reason = front.data['unchangedBecause'];
 	return typeof reason === 'string' && reason.trim() !== '' ? reason : undefined;
 }
 
 /** `current` or `stale` for a translation that is neither missing nor scaffolded. */
 export function freshnessOf(
-	front: FrontMatterData,
-	own: LastChange | undefined,
-	source: LastChange | undefined,
+	front: FrontMatter,
+	sourceText: string,
+	dates: CommitterDates,
 ): Extract<TranslationState, 'current' | 'stale'> {
-	// A file git has never seen has nothing to be compared by. `bundle-file-undated` says so.
-	if (source === undefined || own === undefined) return 'current';
-	const compared = front['comparedWith'];
-	if (compared === undefined) return own.at < source.at ? 'stale' : 'current';
+	if (!declares(front, 'comparedWith')) {
+		// A file git has never seen has nothing to be compared by.
+		if (dates.source === undefined || dates.own === undefined) return 'current';
+		return dates.own < dates.source ? 'stale' : 'current';
+	}
 	// The dates are not asked as well. A later commit that corrects a comma in the
 	// translation would otherwise turn a page compared with an older source current again,
 	// which is the hole the dates have and a page with a note does not.
+	const compared = front.data['comparedWith'];
 	return typeof compared === 'string' &&
-		COMMIT.test(compared) &&
-		source.commit.startsWith(compared) &&
+		SOURCE_ID.test(compared) &&
+		sourceId(sourceText).startsWith(compared) &&
 		reasonIn(front) !== undefined
 		? 'current'
 		: 'stale';
@@ -72,30 +87,82 @@ export function freshnessOf(
 /**
  * What a stale translation's finding says, for a page or a snippet.
  *
- * It names the commit to write, so the note can be made from the message and nobody has to
- * work out which commit counts.
+ * It prints the id to write, so the note can be made from the message.
  */
 export function staleFinding(
 	subject: string,
-	front: FrontMatterData,
-	source: LastChange | undefined,
+	front: FrontMatter,
+	sourceText: string,
 ): { message: string; remediation: string } {
-	const commit = source?.commit.slice(0, COMMIT_ABBREVIATION) ?? 'the last commit to its source';
-	const compared = front['comparedWith'];
-	if (compared === undefined) {
+	const id = sourceId(sourceText).slice(0, PRINTED_ID);
+	if (!declares(front, 'comparedWith')) {
 		return {
 			message: `${subject} is older than its source.`,
-			remediation: `Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: ${commit} and unchangedBecause: with the reason in a sentence.`,
+			remediation: `Retranslate it. If you have compared it with the source and nothing needs to change, add two lines to its front matter: comparedWith: ${id} and unchangedBecause: with the reason in a sentence.`,
 		};
 	}
-	if (reasonIn(front) === undefined) {
+	const compared = front.data['comparedWith'];
+	const unreadable = ['comparedWith', 'unchangedBecause'].find(
+		(key) => declares(front, key) && front.data[key] === undefined,
+	);
+	if (typeof compared !== 'string' || !SOURCE_ID.test(compared) || unreadable !== undefined) {
 		return {
-			message: `${subject} names the commit it was compared with and gives no reason for leaving it unchanged.`,
-			remediation: `Add unchangedBecause: with the reason in a sentence. The source last changed in ${commit}.`,
+			message: `${subject} has a comparison note that cannot be read, so it is not counted as compared.`,
+			remediation: `Correct the ${unreadable ?? 'comparedWith'} line, which has a finding of its own. The source as it stands is ${id}.`,
+		};
+	}
+	if (!sourceId(sourceText).startsWith(compared)) {
+		return {
+			message: `${subject} was compared with ${compared}, and its source has changed since.`,
+			remediation: `See what changed with git diff ${compared} ${id} and compare again. If the translation still holds, set comparedWith: ${id} and say why in unchangedBecause. If you retranslate it, remove both lines.`,
 		};
 	}
 	return {
-		message: `${subject} was compared with ${String(compared)}, and its source last changed in ${commit}.`,
-		remediation: `Compare it again. If it still holds, set comparedWith: ${commit} and say why in unchangedBecause. If you retranslate it, remove both lines.`,
+		message: `${subject} says what it was compared with and gives no reason for leaving it unchanged.`,
+		remediation: 'Add unchangedBecause: with the reason in a sentence.',
 	};
+}
+
+/**
+ * A comparison note where it says nothing: on a source file, or a reason with no id.
+ *
+ * The schemas take both keys on any file, because they see one file and not which locale it
+ * is in. An id with no reason is not here. That file is graded stale, and its finding says
+ * what is missing.
+ */
+export function misplacedNote(front: FrontMatter, file: string, locale: Locale): RawFinding[] {
+	const at = (key: string): RawFinding['location'] => ({
+		kind: 'file',
+		file,
+		line: front.keyLines[key] as number,
+	});
+	const key = ['comparedWith', 'unchangedBecause'].find((one) => declares(front, one));
+	if (key === undefined) return [];
+	if (locale === SOURCE_LOCALE) {
+		return [
+			raw(
+				'front-matter-invalid',
+				at(key),
+				locale,
+				`${key}: a source file is not compared with anything.`,
+				{
+					remediation:
+						'Remove it here. It belongs in the translation that was compared with this file.',
+				},
+			),
+		];
+	}
+	if (key === 'comparedWith') return [];
+	return [
+		raw(
+			'front-matter-invalid',
+			at(key),
+			locale,
+			'unchangedBecause: there is no comparedWith beside it, so the reason belongs to no comparison.',
+			{
+				remediation:
+					'Add comparedWith: with the id `hexdocs check` prints for the source, or remove this line if the text has been retranslated.',
+			},
+		),
+	];
 }

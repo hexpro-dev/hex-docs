@@ -96,8 +96,8 @@ export const READ_RECIPES = {
 		// and it is written as an escape because the character itself is invisible in a
 		// diff and this argv is the one thing a reviewer has to read literally. The parse
 		// half is `COMMIT_MARKER` in `compile/git.ts`; the two are one decision.
-		argv: ['log', '--format=\u0001%H %cI', '--name-only', '--diff-merges=combined'],
-		why: 'One walk for every file date and the commit behind it, instead of one process per file.',
+		argv: ['log', '--format=\u0001%cI', '--name-only', '--diff-merges=combined'],
+		why: 'One walk for every file date, instead of one process per file.',
 	},
 	'git.log-adds': {
 		bin: 'git',

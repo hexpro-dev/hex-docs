@@ -243,15 +243,17 @@ the change against the translation and nothing needs to follow it, say so in the
 front matter:
 
 ```yaml
-comparedWith: 3f2a9c1d4e5b
+comparedWith: 3f2a9c1d4e5b6a78
 unchangedBecause: The English only corrected a spelling.
 ```
 
-`hexdocs check` prints the commit to name; copy it without quotes. The page reads current for as
-long as that commit is the last one to change the English page, and goes stale by itself after
-the next. Write the reason for the person reviewing the page, and never add the two lines to a
-page you have not compared: no command writes them, on purpose. When you do retranslate the page,
-remove both. A snippet takes the same two lines.
+`hexdocs check` prints the id to copy, without quotes. It is git's id for the English file as it
+stands, so `git show 3f2a9c1d4e5b6a78` prints the text that was compared. The page reads current
+for as long as the English is that text, and goes stale by itself when it changes; the finding
+then gives the `git diff` that shows what changed. Write the reason for the person reviewing the
+page. It is not published, but anybody who can read the file can read it. Never add the two lines
+to a page you have not compared: no command writes them, on purpose. When you do retranslate the
+page, remove both. A snippet takes the same two lines.
 
 While translating:
 

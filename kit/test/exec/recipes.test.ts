@@ -87,7 +87,7 @@ const ARGV: Readonly<Record<string, readonly string[]>> = {
 	'git.is-shallow': ['rev-parse', '--is-shallow-repository'],
 	// The U+0001 opening each commit's date line, written as an escape because the
 	// character is invisible in a diff and this argv is the one a reviewer reads literally.
-	'git.log-walk': ['log', '--format=\u0001%H %cI', '--name-only', '--diff-merges=combined'],
+	'git.log-walk': ['log', '--format=\u0001%cI', '--name-only', '--diff-merges=combined'],
 	// The same marker. `--diff-filter=AR` dropped would still parse and would only cost time;
 	// `--find-renames` dropped dates a moved page to its move, and `--date-order` dropped lets
 	// a parent be listed before its child, which the rename tracking cannot recover from.

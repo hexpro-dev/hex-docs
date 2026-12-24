@@ -16,7 +16,7 @@ import {
 	type DocFrontMatter,
 	type TranslationRecord,
 } from '../../../src/contracts/frontmatter.js';
-import { SOURCE_LOCALE, type Locale } from '../../../src/contracts/locales.js';
+import type { Locale } from '../../../src/contracts/locales.js';
 import {
 	RAW_ASSET_LINK,
 	RAW_PAGE_LINK,
@@ -25,8 +25,9 @@ import {
 import type { CompiledPage, PageHeading } from '../../../src/contracts/page.js';
 import type { DocsProjectConfig } from '../../../src/contracts/project.js';
 import { countWords } from '../../../src/search/tokenise.js';
-import { frontMatterSchema } from '../contracts/config.schema.js';
+import { frontMatterSchema, type snippetFrontMatterSchema } from '../contracts/config.schema.js';
 
+import { misplacedNote } from './freshness.js';
 import { assertLowered, lowerDirectives, type RawLowering } from './lower.js';
 import { parseDocument } from './markdown/index.js';
 import type { SourceDocument } from './project.js';
@@ -34,6 +35,7 @@ import {
 	locate,
 	raw,
 	type DirectiveRecord,
+	type FrontMatterBlock,
 	type NodeOrigins,
 	type ParseServices,
 	type ParsedDocument,
@@ -97,7 +99,7 @@ export function compilePage(options: CompilePageOptions): CompiledPageOutput {
 	);
 
 	const front = readValidatedFrontMatter(parsed, document.file, options.slug, findings);
-	findings.push(...misplacedComparison(front, parsed, document.file, locale));
+	findings.push(...misplacedNote(parsed.frontMatter, document.file, locale));
 	const { headings, toc, anchors } = assignHeadingIds(
 		parsed.blocks,
 		options.sourceHeadingIds,
@@ -146,6 +148,32 @@ export function compilePage(options: CompilePageOptions): CompiledPageOutput {
 	};
 }
 
+/** One finding for each thing a front matter schema refused, on the line of its key. */
+export function schemaFindings(
+	result: ReturnType<
+		typeof frontMatterSchema.safeParse | typeof snippetFrontMatterSchema.safeParse
+	>,
+	block: Pick<FrontMatterBlock, 'keyLines'>,
+	file: string,
+	locale: Locale | null,
+): RawFinding[] {
+	if (result.success) return [];
+	return result.error.issues.map((issue) => {
+		const key = issue.path[0];
+		const line = typeof key === 'string' ? block.keyLines[key] : undefined;
+		return raw(
+			'front-matter-invalid',
+			line === undefined ? { kind: 'file', file } : { kind: 'file', file, line },
+			locale,
+			`${issue.path.length === 0 ? 'front matter' : issue.path.join('.')}: ${issue.message}`,
+			{
+				remediation:
+					'The schema is generated to kit/schema/frontmatter-1.json, so an editor with the relative $schema set will complete the shape.',
+			},
+		);
+	});
+}
+
 /**
  * Front matter, validated, with a usable value either way.
  *
@@ -167,23 +195,7 @@ function readValidatedFrontMatter(
 ): DocFrontMatter {
 	const result = frontMatterSchema.safeParse(parsed.frontMatter.data);
 	if (result.success) return result.data;
-
-	for (const issue of result.error.issues) {
-		const key = issue.path[0];
-		const line = typeof key === 'string' ? parsed.frontMatter.keyLines[key] : undefined;
-		findings.push(
-			raw(
-				'front-matter-invalid',
-				line === undefined ? { kind: 'file', file } : { kind: 'file', file, line },
-				null,
-				`${issue.path.length === 0 ? 'front matter' : issue.path.join('.')}: ${issue.message}`,
-				{
-					remediation:
-						'The schema is generated to kit/schema/frontmatter-1.json, so an editor with the relative $schema set will complete the shape.',
-				},
-			),
-		);
-	}
+	findings.push(...schemaFindings(result, parsed.frontMatter, file, null));
 
 	const data = parsed.frontMatter.data;
 	const title = typeof data.title === 'string' && data.title !== '' ? data.title : slug;
@@ -197,55 +209,6 @@ function readValidatedFrontMatter(
 					// of a poor fallback, while still satisfying the schema.
 					`This page's front matter did not validate, so it has no description.`,
 	};
-}
-
-/**
- * A comparison note where it says nothing.
- *
- * The schema takes both keys on any page, because it sees one file and not which locale
- * it is in. `comparedWith` without a reason is not here: that page is graded stale, and
- * its finding says what is missing.
- */
-function misplacedComparison(
-	front: DocFrontMatter,
-	parsed: ParsedDocument,
-	file: string,
-	locale: Locale,
-): RawFinding[] {
-	const key = front.comparedWith === undefined ? 'unchangedBecause' : 'comparedWith';
-	if (front[key] === undefined) return [];
-	const line = parsed.frontMatter.keyLines[key];
-	const at =
-		line === undefined
-			? ({ kind: 'file', file } as const)
-			: ({ kind: 'file', file, line } as const);
-	if (locale === SOURCE_LOCALE) {
-		return [
-			raw(
-				'front-matter-invalid',
-				at,
-				locale,
-				`${key}: a source page is not compared with anything.`,
-				{
-					remediation:
-						'Remove it here. It belongs in the translation that was compared with this page.',
-				},
-			),
-		];
-	}
-	if (key === 'comparedWith') return [];
-	return [
-		raw(
-			'front-matter-invalid',
-			at,
-			locale,
-			'unchangedBecause: there is no comparedWith beside it, so the reason belongs to no comparison.',
-			{
-				remediation:
-					'Add comparedWith: with the commit that last changed the source page, or remove this line if the page has been retranslated.',
-			},
-		),
-	];
 }
 
 interface HeadingPass {

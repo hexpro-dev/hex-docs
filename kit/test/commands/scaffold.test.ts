@@ -494,7 +494,7 @@ describe('scaffold page', () => {
 		expect(note).toContain('double quote');
 	});
 
-	test('a stub inherits every page-level fact except the two it must not', async () => {
+	test('a stub inherits every page-level fact except the ones it must not', async () => {
 		const root = repository({
 			[SOURCE]: page(
 				[
@@ -502,6 +502,8 @@ describe('scaffold page', () => {
 					'description: A sentence about the guide.',
 					'audience: user',
 					'draft: true',
+					'comparedWith: 3f2a9c1d4e5b6a78',
+					'unchangedBecause: The English only moved a comma.',
 					'tags:',
 					'  - scanning',
 				],
@@ -519,6 +521,9 @@ describe('scaffold page', () => {
 		// front matter to agree with, and asking six files to agree about a flag one of them
 		// can set is a rule with no right answer.
 		expect(stub).not.toContain('draft:');
+		// A source page should not have had these, and a stub has been compared with nothing.
+		expect(stub).not.toContain('comparedWith');
+		expect(stub).not.toContain('unchangedBecause');
 	});
 
 	test('a transcluded snippet is left out of the stub and named in a note', async () => {

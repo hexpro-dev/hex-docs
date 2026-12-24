@@ -18,7 +18,7 @@ import type { DocsProjectConfig, GlossaryEntry } from '../../../../src/contracts
 import { normaliseText } from '../../../../src/search/normalise.js';
 import { tokenise } from '../../../../src/search/tokenise.js';
 
-import { lastChangeOf, staleFinding } from '../freshness.js';
+import { staleFinding } from '../freshness.js';
 import { readFrontMatter } from '../frontmatter.js';
 import type { CompiledPageOutput } from '../page.js';
 import type { LoadedProject } from '../project.js';
@@ -319,11 +319,8 @@ function translationFindings(context: ProjectRuleContext): RawFinding[] {
 			if (state === 'stale') {
 				const stale = staleFinding(
 					`The ${locale} translation of "${slug}"`,
-					output.parsed.frontMatter.data,
-					lastChangeOf(
-						context.project.repository,
-						context.project.pages.get(slug)?.get(SOURCE_LOCALE),
-					),
+					output.parsed.frontMatter,
+					context.project.pages.get(slug)?.get(SOURCE_LOCALE)?.text ?? '',
 				);
 				findings.push(
 					raw(
@@ -366,8 +363,8 @@ function translationFindings(context: ProjectRuleContext): RawFinding[] {
 				const document = files?.get(locale);
 				const stale = staleFinding(
 					`The ${locale} translation of the snippet "${id}"`,
-					document === undefined ? {} : readFrontMatter(document.text, document.file).data,
-					lastChangeOf(context.project.repository, files?.get(SOURCE_LOCALE)),
+					readFrontMatter(document?.text ?? '', file),
+					files?.get(SOURCE_LOCALE)?.text ?? '',
 				);
 				findings.push(
 					raw('translation-stale', { kind: 'file', file }, locale, stale.message, {

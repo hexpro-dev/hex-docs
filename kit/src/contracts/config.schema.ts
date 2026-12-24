@@ -95,9 +95,9 @@ const schemaRefSchema = z.string().optional();
 // Front matter
 // ---------------------------------------------------------------------------
 
-/** Lower case and at least twelve digits, so a prefix names one commit. */
-const comparedWithSchema = z.string().regex(/^[0-9a-f]{12,40}$/, {
-	error: 'must be the commit that last changed the source page, at least 12 hex digits',
+/** Lower case and at least sixteen digits. `PRINTED_ID` in `compile/freshness.ts` says why. */
+const comparedWithSchema = z.string().regex(/^[0-9a-f]{16,40}$/, {
+	error: 'must be the id `hexdocs check` prints for the source, 16 to 40 hex digits',
 });
 
 /** A sentence, for the same reason `hidden` in nav.json takes one. */

@@ -68,7 +68,7 @@
 		},
 		"comparedWith": {
 			"type": "string",
-			"pattern": "^[0-9a-f]{12,40}$"
+			"pattern": "^[0-9a-f]{16,40}$"
 		},
 		"unchangedBecause": {
 			"type": "string",

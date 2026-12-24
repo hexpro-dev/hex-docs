@@ -53,6 +53,15 @@ const DELIMITER = '---';
 const KEY_LINE = /^([A-Za-z][A-Za-z0-9_]*):[ \t]*(.*)$/;
 const LIST_ITEM = /^[ \t]+-[ \t]+(.*)$/;
 
+/**
+ * The comparison note, which is written for a reviewer and published nowhere.
+ *
+ * A reason has to be able to say "the English dropped the word seamless" without being a
+ * page that uses it. The deny list is a different matter and still sees these lines: it
+ * reads the source file, and that can be public where the page is.
+ */
+const NOT_PROSE: ReadonlySet<string> = new Set(['comparedWith', 'unchangedBecause']);
+
 interface ScalarRefusal {
 	readonly pattern: RegExp;
 	/** A predicate about the value, naming the construct and what YAML does with it. */
@@ -481,8 +490,8 @@ export function readFrontMatter(source: string, file: string): FrontMatterBlock 
 		current = key;
 		refusedKey = false;
 
-		if (typeof read.value === 'string') {
-			// Every string value, not the two a lint rule is most likely to want. A rule that
+		if (typeof read.value === 'string' && !NOT_PROSE.has(key)) {
+			// Every string value but the two no reader is shown, not the two a lint rule is most likely to want. A rule that
 			// only saw `title` and `description` would let a banned phrase through in a
 			// `navTitle`, and the sidebar is where it would be read most.
 			prose.push({

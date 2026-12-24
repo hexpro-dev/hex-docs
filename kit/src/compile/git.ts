@@ -89,8 +89,6 @@ export interface RepositoryState {
 	shallow: boolean;
 	/** Repo-relative path to the committer date of the last commit that touched it. */
 	dates: Map<string, string>;
-	/** Repo-relative path to that same commit, 40 lower-case hex. One key set with `dates`. */
-	commits: Map<string, string>;
 	/**
 	 * Repo-relative path to the committer date of the commit that added it, following
 	 * renames back. Empty in a shallow clone, where the oldest commit present lists every
@@ -133,7 +131,6 @@ export function readRepository(from: string): RepositoryState | undefined {
 	const shallow = git(root, 'git.is-shallow').trim() === 'true';
 
 	const dates = new Map<string, string>();
-	const commits = new Map<string, string>();
 	// `--diff-merges=combined` is the option that makes the equivalence above true. A
 	// plain `--name-only` walk prints no file names for a merge commit at all, so a file
 	// whose most recent change was the merge's own conflict resolution is attributed to
@@ -149,20 +146,17 @@ export function readRepository(from: string): RepositoryState | undefined {
 	// which is exactly git's own history simplification, so both cases match `git log -1`.
 	// Measured against it on a conflict resolution and a side-branch-only file.
 	const log = git(root, 'git.log-walk');
-	let current: { commit: string; at: string } | undefined;
+	let current: string | undefined;
 	for (const line of log.split('\n')) {
 		if (line.startsWith(COMMIT_MARKER)) {
-			const [commit = '', date = ''] = line.slice(1).trim().split(' ');
-			current = { commit, at: toUtcTimestamp(date) };
+			current = toUtcTimestamp(line.slice(1).trim());
 			continue;
 		}
 		const path = line.trim();
 		if (path === '' || current === undefined) continue;
 		// The log is newest first, so the first time a path appears is the last commit
 		// that touched it. Later appearances are older and must not overwrite it.
-		if (dates.has(path)) continue;
-		dates.set(path, current.at);
-		commits.set(path, current.commit);
+		if (!dates.has(path)) dates.set(path, current);
 	}
 
 	return {
@@ -171,7 +165,6 @@ export function readRepository(from: string): RepositoryState | undefined {
 		headTimestamp,
 		shallow,
 		dates,
-		commits,
 		created: shallow ? new Map() : firstAdds(git(root, 'git.log-adds')),
 	};
 }

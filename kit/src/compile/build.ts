@@ -47,9 +47,9 @@ import { countWords } from '../../../src/search/tokenise.js';
 import { isNavGroup, type NavGroupItem, type NavItem } from '../../../src/contracts/nav.js';
 
 import { probeAsset, traceOutline } from './assets.js';
-import { freshnessOf, lastChangeOf, type LastChange } from './freshness.js';
+import { freshnessOf, misplacedNote } from './freshness.js';
 import { readFrontMatter } from './frontmatter.js';
-import { compilePage, rawSnippetBody, type CompiledPageOutput } from './page.js';
+import { compilePage, rawSnippetBody, schemaFindings, type CompiledPageOutput } from './page.js';
 import {
 	createImageResolver,
 	createLinkResolver,
@@ -65,6 +65,7 @@ import {
 } from './project.js';
 import { parseDocument } from './markdown/index.js';
 import { highlight } from './highlight/index.js';
+import { snippetFrontMatterSchema } from '../contracts/config.schema.js';
 import { buildSearchIndex, type IndexablePage } from './search.js';
 import { canonicalJson, gzipMember, sha256Hex, utf8Bytes } from './serialise.js';
 import { pageFindings } from './lint/page.js';
@@ -74,6 +75,7 @@ import { runLint, type BlockSpan, type LintRunResult } from './lint/run.js';
 import {
 	raw,
 	type DisableComment,
+	type FrontMatterBlock,
 	type NodeOrigins,
 	type OutlineResult,
 	type OutlineTrace,
@@ -266,8 +268,6 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 	// ---- states -------------------------------------------------------------
 	const dateOf = (document: SourceDocument): string | undefined =>
 		project.repository?.dates.get(document.repoPath);
-	const changeOf = (document: SourceDocument): LastChange | undefined =>
-		lastChangeOf(project.repository, document);
 
 	const snippetStates = new Map<string, Map<Locale, TranslationState>>();
 	for (const [id, byLocale] of project.snippets) {
@@ -296,8 +296,8 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 					locale,
 					document,
 					source,
-					changeOf,
-					readFrontMatter(document.text, document.file).data,
+					dateOf,
+					readFrontMatter(document.text, document.file),
 					sourceBody !== undefined && body !== '' && body === sourceBody,
 				),
 			);
@@ -416,8 +416,8 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 				locale,
 				document,
 				source,
-				changeOf,
-				output.parsed.frontMatter.data,
+				dateOf,
+				output.parsed.frontMatter,
 				sourceOutput === undefined ? undefined : isSourceText(sourceOutput, output),
 			);
 			states.set(locale, own);
@@ -479,6 +479,18 @@ export function buildBundle(appRoot: string, options: BuildOptions): BuildResult
 	const snippetSpans: BlockSpan[] = [];
 	for (const { locale, document, parsed } of snippetParses) {
 		findings.push(...parsed.problems);
+		// A snippet has its own front matter schema and nothing applied it, so a key the
+		// contract refuses was accepted here in silence. That was harmless while the only key
+		// was a title nothing reads. A misspelt `comparedWith` is a note its author believes in.
+		findings.push(
+			...schemaFindings(
+				snippetFrontMatterSchema.safeParse(parsed.frontMatter.data),
+				parsed.frontMatter,
+				document.file,
+				locale,
+			),
+			...misplacedNote(parsed.frontMatter, document.file, locale),
+		);
 		snippetDisables.push(...parsed.disables);
 		snippetSpans.push(...proseSpans(parsed.prose));
 		for (const rule of Object.values(PROSE_RULES)) {
@@ -734,8 +746,8 @@ function stateOf(
 	locale: Locale,
 	document: SourceDocument,
 	source: SourceDocument | undefined,
-	changeOf: (document: SourceDocument) => LastChange | undefined,
-	front: Record<string, unknown> = {},
+	dateOf: (document: SourceDocument) => string | undefined,
+	front: Pick<FrontMatterBlock, 'data' | 'keyLines'>,
 	isSourceText = false,
 ): TranslationState {
 	if (locale === SOURCE_LOCALE) return 'source';
@@ -743,9 +755,9 @@ function stateOf(
 	// writes `translated: false`, and the text itself says so when somebody removed the
 	// flag without translating the page. Timestamps can see neither: a scaffolded file is
 	// committed after the source it copies, so its dates read current forever.
-	if (front.translated === false || isSourceText) return 'scaffolded';
+	if (front.data.translated === false || isSourceText) return 'scaffolded';
 	if (source === undefined) return 'current';
-	return freshnessOf(front, changeOf(document), changeOf(source));
+	return freshnessOf(front, source.text, { own: dateOf(document), source: dateOf(source) });
 }
 
 /**

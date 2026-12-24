@@ -491,8 +491,8 @@ const ROWS: Row[] = [
 		frontMatterSchema,
 		VALID.frontMatter,
 		'comparedWith',
-		'2ac28ff',
-		'a prefix this short stops naming one commit as the repository grows',
+		'800216798392',
+		'twelve decimal digits standing alone are what the scaffolded deny list takes for an account number',
 	],
 	[
 		'frontMatter',
