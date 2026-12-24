@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { buildBundle } from '../compile/build.js';
-import { runLint } from '../compile/lint/run.js';
+import { limitFindings, runLint, type LintRunResult } from '../compile/lint/run.js';
 import {
 	MIRROR_SCRIPT_RELATIVE,
 	allowPathsFindings,
@@ -39,16 +39,6 @@ import { defineCommand } from '../registry/command.js';
 import { LOCALE_MANY, ROOT, rootOf } from './common.js';
 
 /**
- * Re-derives the summary and the next action over a filtered list.
- *
- * The filter is why this exists. `runLint` computes both over the whole finding set, so
- * an envelope that kept the original summary after `--severity error` would report
- * counts for findings it does not contain, and its `nextAction` would name one it
- * dropped. `truncated` is recomputed for the same reason: it is a published field
- * meaning "there were more", and after a filter the original value is a claim about a
- * different list.
- */
-/**
  * The slug a finding is about, from the file path the compiler recorded.
  *
  * `content/<locale>/<slug>.md` is the shape every page finding carries, so the slug falls
@@ -62,16 +52,29 @@ function slugOf(finding: Finding): string | null {
 	return match?.[1] ?? null;
 }
 
+/**
+ * The report over the findings a filter keeps, with everything derived from them again.
+ *
+ * `runLint` computes the summary and the next action over the whole finding set, so an
+ * envelope that kept the original summary after `--severity error` would report counts for
+ * findings it does not contain, and its `nextAction` would name one it dropped.
+ *
+ * The filter runs over every finding and the limit comes after it. It used to be the other
+ * way round, and a tree with 629 findings answered `--locale vi` with none and
+ * `truncated: false`, because the forty-one there were had all sorted past the limit.
+ * `truncated` is therefore a statement about the filtered list: this filter matched more
+ * than the envelope carries. The summary counts all it matched, as `runLint`'s does.
+ */
 export function filterEnvelope(
-	envelope: DiagnosticEnvelope,
+	{ envelope, all }: Pick<LintRunResult, 'envelope' | 'all'>,
 	keep: (finding: Finding) => boolean,
 ): DiagnosticEnvelope {
-	const findings = envelope.findings.filter(keep);
-	const dropped = envelope.findings.length - findings.length;
+	const matching = all.filter(keep);
+	const dropped = all.length - matching.length;
 	const count = (severity: Finding['severity']): number =>
-		findings.filter((finding) => finding.severity === severity).length;
+		matching.filter((finding) => finding.severity === severity).length;
 
-	const first = findings[0];
+	const first = matching[0];
 	// The action names the page to open, not the command that produced this report.
 	//
 	// It used to be `['hexdocs', 'check', '--severity', <severity>]`, which is byte for
@@ -117,8 +120,7 @@ export function filterEnvelope(
 			// coverage measure.
 			passing: envelope.summary.passing,
 		},
-		findings,
-		truncated: envelope.truncated && dropped === 0,
+		...limitFindings(matching),
 		nextAction,
 	};
 }
@@ -203,7 +205,7 @@ export const check = defineCommand({
 				? undefined
 				: SEVERITIES.indexOf(input.severity as (typeof SEVERITIES)[number]);
 
-		const envelope = filterEnvelope(result.lint.envelope, (finding) => {
+		const envelope = filterEnvelope(result.lint, (finding) => {
 			if (categories.size > 0 && !categories.has(finding.category)) return false;
 			if (locales.size > 0 && (finding.locale === null || !locales.has(finding.locale))) {
 				return false;
