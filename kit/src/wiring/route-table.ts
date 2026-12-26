@@ -81,9 +81,13 @@ function isNode(value: unknown): value is RouteNode {
 export function parseRouteTable(result: RunResult, site: SiteDescriptor): RouteTable {
 	const binary = joinPosix(site.site, 'node_modules/.bin/react-router');
 	if (result.status === null) {
+		// No verdict on why. A null status is a timeout, an output over the limit or a scratch
+		// file that could not be made as well as a program that did not start, and
+		// `readRouteTable` has already answered the one case that is a missing install.
+		const reason = result.stderr.trim().replace(/\.$/, '') || 'no reason given';
 		return {
 			kind: 'unread',
-			why: `\`react-router routes --json\` did not start: ${result.stderr.trim() || 'no reason given'}. It runs ${binary}, so this site's dependencies are not installed here, and nothing about its route table was read.`,
+			why: `\`react-router routes --json\` gave no answer: ${reason}. It runs ${binary}, and nothing about this site's route table was read.`,
 		};
 	}
 	if (result.status !== 0) {
