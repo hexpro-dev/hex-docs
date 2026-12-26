@@ -1148,6 +1148,27 @@ class for exactly that reason. The NUL is written
 as an escape, because it stood in that class as a raw byte for a while, invisible in every
 diff, in the one file where a reviewer most needs to read the characters literally.
 
+### A program that exits straight after printing loses its output to a pipe
+
+`react-router routes --json` prints the route table with `console.log` and calls
+`process.exit(0)` on the next line. On macOS Node writes to a pipe asynchronously, so what
+the pipe has not taken at `exit` is dropped: a table of 82,416 bytes arrived as exactly
+65,536, every time, and `wiring-routes` reported a correct site as one whose route table
+could not be read. A file is written synchronously everywhere and took all of it. Under
+64 KiB nothing shows, and on Linux a pipe is synchronous too, which is why it surfaced only
+when a consuming site's docs grew past that, on a Mac.
+
+So the recipe declares `stdoutToFile`, and `runRecipe` points that program's standard output
+at a scratch file from `kit/src/exec/capture.ts`: one `mkdtemp` directory under the OS temp
+directory, removed in a `finally` after a timeout, a failed start or an output over the
+limit as well. `maxBuffer` does not reach a file, so the size is checked before the read.
+Standard error stays a pipe, because only its first lines are read. git, aws and gh end by
+themselves and stay on pipes, and the recipe tests hold the declaration to that one entry.
+The scratch module is the second declared writer in the MCP tool graph
+(`kit/test/exec/no-write.test.ts`), imported by `exec/run.ts` alone; nothing is written in
+the tree a tool reads. `kit/test/exec/capture.test.ts` drives a stand-in that prints over
+64 KiB and exits, and without the file it fails on a Mac at 65,536.
+
 ### Two id namespaces that look like one
 
 `Finding.rule` is the closed union `LintRuleId | CheckId`. `CheckRow.id` is a plain string
