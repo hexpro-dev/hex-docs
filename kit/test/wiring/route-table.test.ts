@@ -117,6 +117,22 @@ describe('parseRouteTable', () => {
 		expect(silent.kind === 'unread' ? silent.why : '').toContain('no reason given');
 	});
 
+	test('a run that gave no answer is told by its reason, and never as a missing install', () => {
+		// All of these arrive as a null status with the binary in place, and a reader sent to
+		// reinstall a site over a full disk or a slow route config is sent the wrong way.
+		const reasons = [
+			'spawnSync ./node_modules/.bin/react-router ETIMEDOUT',
+			'The output was 5000 bytes, more than the 1024 this call allows.',
+			'Could not make a file to take the output of "react-router.routes": ENOSPC: no space left on device',
+		];
+		for (const stderr of reasons) {
+			const table = parseRouteTable({ status: null, stdout: '', stderr }, SITE);
+			expect(table.kind === 'unread' ? table.why : '').toBe(
+				`\`react-router routes --json\` gave no answer: ${stderr.replace(/\.$/, '')}. It runs apps/front/node_modules/.bin/react-router, and nothing about this site's route table was read.`,
+			);
+		}
+	});
+
 	test('a non-zero exit is the loader refusing the config, in its own words', () => {
 		const table = parseRouteTable(
 			{

@@ -384,6 +384,11 @@ describe('the tool graph reaches no writer', () => {
  */
 const FS_WRITERS_IN_GRAPH: readonly { path: string; names: readonly string[]; why: string }[] = [
 	{
+		path: 'kit/src/exec/capture.ts',
+		names: ['mkdtempSync', 'openSync', 'rmSync'],
+		why: 'runRecipe takes the standard output of react-router.routes through a scratch file, because that program exits before a pipe on macOS has taken all of a long output. The file is made by mkdtemp under the OS temp directory, never in the tree a tool reads, and removed in a finally; the test below holds the importer to exec/run.ts and the recipe to the one that declares it.',
+	},
+	{
 		path: 'kit/src/compile/bundle.ts',
 		names: ['mkdirSync', 'writeFileSync'],
 		why: 'writeBundle and verifyBundle share this module, and the tool graph reaches it for verifyBundle, which docs_bundle needs. The write-once refusal writeBundle implements is a stronger guarantee than the Writer interface can express, which is why it goes to the filesystem directly, and commands/build.ts says so where it calls it.',
@@ -476,6 +481,34 @@ describe('filesystem writes in the tool graph', () => {
 		walk(KIT_SRC);
 		expect(importers).toEqual(['kit/src/commands/build.ts']);
 		expect(WRITER_MODULES).toContain('kit/src/commands/build.ts');
+	});
+
+	test('the scratch file module is opened by runRecipe alone, for the recipe that declares it', () => {
+		// What turns the capture declaration into a proof. Its one export is imported by
+		// exec/run.ts and nothing else, and run.ts opens it only for a recipe declaring
+		// `stdoutToFile`, which the recipe tests hold to react-router.routes, a read. That
+		// the directory is made outside the tree and always removed is behaviour, and
+		// kit/test/exec/capture.test.ts drives it through every way a run can end.
+		const importers: string[] = [];
+		const walk = (directory: string): void => {
+			for (const entry of readdirSync(directory, { withFileTypes: true })) {
+				const path = join(directory, entry.name);
+				if (entry.isDirectory()) walk(path);
+				else if (entry.name.endsWith('.ts')) {
+					const file = relative(REPO_ROOT, path);
+					for (const { specifier } of importsOf(file)) {
+						if (specifier.endsWith('/capture.js')) importers.push(file);
+					}
+				}
+			}
+		};
+		walk(KIT_SRC);
+		expect(importers).toEqual(['kit/src/exec/run.ts']);
+		const declaring = (Object.keys(ALL_RECIPES) as RecipeId[]).filter(
+			(id) => (ALL_RECIPES[id] as Recipe).stdoutToFile === true,
+		);
+		expect(declaring).toEqual(['react-router.routes']);
+		expect(Object.keys(READ_RECIPES)).toContain('react-router.routes');
 	});
 });
 

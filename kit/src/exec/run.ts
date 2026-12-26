@@ -15,6 +15,7 @@
 
 import { spawnSync } from 'node:child_process';
 
+import { openCapture } from './capture.js';
 import { ALL_RECIPES, HOLE, type Recipe, type RecipeId } from './recipes.js';
 
 export interface RunOptions {
@@ -22,6 +23,11 @@ export interface RunOptions {
 	readonly timeoutMs?: number;
 	/** Bytes. A `git log` over a large history is the one call that needs headroom. */
 	readonly maxBuffer?: number;
+	/**
+	 * Where a recipe that declares `stdoutToFile` gets its scratch directory. The OS temp
+	 * directory unless a test names its own, so that it can see the directory go.
+	 */
+	readonly scratchRoot?: string;
 }
 
 export interface RunResult {
@@ -143,27 +149,52 @@ export function runRecipe(id: RecipeId, holes: readonly string[], options: RunOp
 		}
 	}
 
-	const result = spawnSync(recipe.bin, argv, {
-		cwd: options.cwd,
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe'],
-		shell: false,
-		timeout: options.timeoutMs ?? 120_000,
-		maxBuffer: options.maxBuffer ?? 64 * 1024 * 1024,
-	});
-
-	// A binary that is not installed arrives as `error` with no status, and the honest
-	// answer is a non-zero status with the message on stderr rather than a throw: every
-	// caller of this either has a `skipped` row for a missing tool or fails on the exit
-	// code, and neither wants an exception from a child process.
-	if (result.error !== undefined) {
-		return { status: null, stdout: '', stderr: result.error.message };
+	// Standard output through a file rather than a pipe, for the recipe whose program exits
+	// before a pipe has taken everything it printed. `exec/capture.ts` has the measurement.
+	const capture = recipe.stdoutToFile === true ? openCapture(options.scratchRoot) : undefined;
+	if (capture !== undefined && 'failed' in capture) {
+		return {
+			status: null,
+			stdout: '',
+			stderr: `Could not make a file to take the output of "${id}": ${capture.failed}`,
+		};
 	}
-	return {
-		status: result.status,
-		stdout: result.stdout ?? '',
-		stderr: result.stderr ?? '',
-	};
+	const limit = options.maxBuffer ?? 64 * 1024 * 1024;
+
+	try {
+		const result = spawnSync(recipe.bin, argv, {
+			cwd: options.cwd,
+			encoding: 'utf8',
+			stdio: ['ignore', capture === undefined ? 'pipe' : capture.fd, 'pipe'],
+			shell: false,
+			timeout: options.timeoutMs ?? 120_000,
+			maxBuffer: limit,
+		});
+
+		// A binary that is not installed arrives as `error` with no status, and the honest
+		// answer is a non-zero status with the message on stderr rather than a throw: every
+		// caller of this either has a `skipped` row for a missing tool or fails on the exit
+		// code, and neither wants an exception from a child process.
+		if (result.error !== undefined) {
+			return { status: null, stdout: '', stderr: result.error.message };
+		}
+		if (capture === undefined) {
+			return {
+				status: result.status,
+				stdout: result.stdout ?? '',
+				stderr: result.stderr ?? '',
+			};
+		}
+		// `maxBuffer` does not reach a file, so the limit is applied to what was written, and
+		// an output over it is answered as a pipe over it would be: no status, and why.
+		const read = capture.read(limit);
+		if ('refused' in read) {
+			return { status: null, stdout: '', stderr: read.refused };
+		}
+		return { status: result.status, stdout: read.text, stderr: result.stderr ?? '' };
+	} finally {
+		capture?.dispose();
+	}
 }
 
 /**
