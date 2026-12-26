@@ -57,6 +57,32 @@ function tree(directory: string): string[] {
 	return readdirSync(directory, { recursive: true, encoding: 'utf8' }).sort();
 }
 
+/**
+ * A directory that takes a scratch directory but no file inside one.
+ *
+ * Nested until `mkdtemp` in the next level down is refused for the length of its path, two
+ * characters at a time at the end. The scratch directory then fits with at most one character
+ * to spare, and `/stdout` does not. The limit is found rather than written down, because it
+ * is 1,024 on macOS and 4,096 on Linux.
+ */
+function rootWithNoRoomForAFile(): string {
+	let root = scratch;
+	for (const length of [100, 1]) {
+		for (;;) {
+			const next = join(root, 'd'.repeat(length));
+			try {
+				mkdirSync(next);
+				rmSync(mkdtempSync(join(next, 'hexdocs-stdout-')), { recursive: true });
+			} catch {
+				if (existsSync(next)) rmSync(next, { recursive: true });
+				break;
+			}
+			root = next;
+		}
+	}
+	return root;
+}
+
 beforeEach(() => {
 	base = mkdtempSync(join(tmpdir(), 'hexdocs-capture-test-'));
 	site = join(base, 'site');
@@ -152,5 +178,20 @@ describe('react-router.routes takes its output through a file', () => {
 		);
 		expect(existsSync(join(site, 'ran'))).toBe(false);
 		expect(existsSync(missing)).toBe(false);
+	});
+
+	test('a file that cannot be made in the scratch directory answers the same way, and the directory still goes', () => {
+		standIn("require('node:fs').writeFileSync('ran', '');");
+		const root = rootWithNoRoomForAFile();
+
+		const result = runRecipe('react-router.routes', [], { cwd: site, scratchRoot: root });
+
+		expect(result.status).toBeNull();
+		// `open` and not `mkdtemp`: the directory was made, so there was one to remove.
+		expect(result.stderr).toMatch(
+			/^Could not make a file to take the output of "react-router\.routes": ENAMETOOLONG: .*, open /,
+		);
+		expect(readdirSync(root)).toEqual([]);
+		expect(existsSync(join(site, 'ran'))).toBe(false);
 	});
 });
