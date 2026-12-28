@@ -57,6 +57,16 @@ export interface Recipe {
 	 * tested to hold no recipe that declares one.
 	 */
 	readonly outputHole?: number;
+	/**
+	 * The program's standard output is taken through a scratch file rather than a pipe.
+	 *
+	 * For a program that exits straight after printing: on macOS a pipe drops whatever it has
+	 * not taken when the process exits, so a long output arrives cut at 64 KiB. The file is
+	 * the kit's own, made under the OS temp directory and removed after the run, and nothing
+	 * is written where the program runs; `exec/capture.ts` has the measurement. Declared by
+	 * `react-router.routes` alone, and tested to stay that way.
+	 */
+	readonly stdoutToFile?: true;
 }
 
 /**
@@ -67,7 +77,10 @@ export interface Recipe {
  * `aws` and `gh` entries read over the network. `react-router.routes` writes nothing and
  * executes the consuming site's own route config, which is code the directory it runs in
  * chose. What these share is only that they change nothing; how far they reach is
- * `OPEN_WORLD` in `kit/src/mcp/server.ts`.
+ * `OPEN_WORLD` in `kit/src/mcp/server.ts`. The one file in this table's story is the kit's
+ * own: `react-router.routes` hands its output back through a scratch file the kit makes
+ * under the OS temp directory and removes after the run (`stdoutToFile`), and the program
+ * writes nothing.
  *
  * The five `git` entries at the top are exactly the five calls `kit/src/compile/git.ts`
  * makes. It was the one place in the package that spawned a process directly, and it
@@ -153,8 +166,15 @@ export const READ_RECIPES = {
 		// Pointed anywhere else, it is whatever that directory holds, which is why the MCP
 		// server refuses a root outside the project it was started in before this can run.
 		// It writes nothing: the command prints the table and exits.
+		//
+		// It exits with `process.exit` straight after printing, and on macOS a pipe drops what
+		// it has not yet taken when that happens: a table over 64 KiB arrived cut at exactly
+		// 65,536 bytes. So its output comes back through a scratch file the kit makes under the
+		// OS temp directory and removes after the run. That file is the kit's, not the
+		// program's, and nothing is written in the site.
 		argv: ['routes', '--json'],
-		why: "The consuming site's route table as its own React Router evaluates it, which executes that site's route config and writes nothing.",
+		stdoutToFile: true,
+		why: "The consuming site's route table as its own React Router evaluates it, which executes that site's route config and writes nothing in the site.",
 	},
 	'aws.head-object': {
 		bin: 'aws',

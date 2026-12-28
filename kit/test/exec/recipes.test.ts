@@ -253,6 +253,17 @@ describe('the recipe tables', () => {
 		expect(recipeOf('aws.get-object').outputHole).toBe(2);
 	});
 
+	test('only react-router.routes takes its output through a file, and it is a read', () => {
+		// The scratch file is the kit's, made and removed around one program that exits before
+		// a pipe on macOS has taken everything it printed. git, aws and gh end by themselves
+		// and stay on pipes; a second declaration is a change to argue for, not to inherit.
+		expect(allIds.filter((id) => recipeOf(id).stdoutToFile === true)).toEqual([
+			'react-router.routes',
+		]);
+		expect(READ_IDS).toContain('react-router.routes');
+		expect(recipeOf('react-router.routes').outputHole).toBeUndefined();
+	});
+
 	test('every recipe argv is exactly the pinned template, in both directions', () => {
 		const pinned = Object.keys(ARGV).sort();
 		expect(pinned, 'a recipe was added or removed without updating ARGV').toEqual(allIds);
