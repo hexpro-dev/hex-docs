@@ -24,6 +24,7 @@ import {
 } from '../../src/contracts/manifest.js';
 import type { CompiledPage } from '../../src/contracts/page.js';
 import type { DocsSiteConfig } from '../../src/contracts/site.js';
+import { etagOf } from '../../src/site/machine.js';
 import { docsRoute, indexableLanguages } from '../../src/site/route.js';
 import { docsMachineUrls, docsServer, type DocsSources } from '../../src/site/serve.js';
 import {
@@ -426,7 +427,6 @@ describe('resource()', () => {
 			'content-signal': 'search=yes, ai-input=yes, ai-train=yes',
 			'cache-control': 'public, max-age=3600',
 			etag: expect.stringMatching(/^"[0-9a-f]{32}"$/),
-			'last-modified': new Date(bundle.manifest.commitTimestamp).toUTCString(),
 		});
 		expect(await response.text()).toBe(bundle.objects.get('llms/en.txt'));
 	});
@@ -1104,7 +1104,6 @@ describe('what the host passes', () => {
 			`<https://docs.example/ja/fixture-app/docs/guide/first-tag>; rel="canonical", <${LICENCE.url}>; rel="license"`,
 		);
 		expect(response.headers.get('X-Robots-Tag')).toBeNull();
-		expect(response.headers.get('Last-Modified')).toBe('Tue, 10 Feb 2026 11:30:00 GMT');
 		const body = await response.text();
 		expect(body.startsWith('---\ntitle: ')).toBe(true);
 		expect(body).toContain('product: "Fixture App"');
@@ -1144,25 +1143,49 @@ describe('what the host passes', () => {
 		const server = withOptions();
 		const first = await server.resource(request('/fixture-app/docs/index.md'));
 		const etag = first.headers.get('ETag') as string;
-		const lastModified = first.headers.get('Last-Modified') as string;
 		const byTag = await server.resource(
 			request('/fixture-app/docs/index.md', { 'If-None-Match': etag }),
 		);
 		expect([byTag.status, byTag.body]).toEqual([304, null]);
-		const byDate = await server.resource(
-			request('/fixture-app/docs/llms.txt', {
-				'If-Modified-Since': 'Sat, 01 Jan 2050 00:00:00 GMT',
-			}),
-		);
-		expect(byDate.status).toBe(304);
 		const stale = await server.resource(
 			request('/fixture-app/docs/index.md', {
 				'If-None-Match': '"other"',
-				'If-Modified-Since': lastModified,
 			}),
 		);
 		expect(stale.status).toBe(200);
 		expect((await server.resource(url('/fixture-app/docs/index.md'))).status).toBe(200);
+	});
+
+	test('a client that checks by date alone gets the new price, and no answer carries a date to check by', async () => {
+		const server = withOptions();
+		// A page's markdown names the product and no price, so its fact is the name.
+		const at = (price: string) => ({
+			describe: () => ({ ...FACTS, name: `App at ${price}`, pricing: { model: price } }),
+		});
+		const since = { 'If-Modified-Since': 'Sat, 01 Jan 2050 00:00:00 GMT' };
+		for (const file of ['llms.txt', 'llms-full.txt', 'guide/first-tag.md']) {
+			const path = `/fixture-app/docs/${file}`;
+			const fact = (price: string) =>
+				file.endsWith('.md') ? `product: "App at ${price}"` : `- Price: ${price}`;
+			const before = await server.resource(request(path), at('US$10'));
+			const after = await server.resource(request(path, since), at('US$20'));
+			expect([before.status, after.status], file).toEqual([200, 200]);
+			for (const response of [before, after])
+				expect(response.headers.get('Last-Modified'), file).toBeNull();
+			const body = await before.text();
+			expect(body, file).toContain(fact('US$10'));
+			expect(await after.text(), file).toContain(fact('US$20'));
+			// By tag, over the whole body: the same change is a new body, and no change is a 304
+			// with the headers of the 200, so it carries no date either.
+			const etag = before.headers.get('ETag') as string;
+			expect(etag, file).toBe(await etagOf(body));
+			const byTag = async (price: string) =>
+				server.resource(request(path, { 'If-None-Match': etag }), at(price));
+			expect((await byTag('US$20')).status, file).toBe(200);
+			const same = await byTag('US$10');
+			expect(same.status, file).toBe(304);
+			expect(Object.fromEntries(same.headers), file).toEqual(Object.fromEntries(before.headers));
+		}
 	});
 
 	test('a page carries its update time and its markdown twin, absolute and with the licence once they are known', async () => {

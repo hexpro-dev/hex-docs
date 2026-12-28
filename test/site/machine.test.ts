@@ -22,7 +22,6 @@ import {
 	factLines,
 	frontMatter,
 	fullText,
-	httpDate,
 	machineLocale,
 	machineResponse,
 	newestUpdate,
@@ -125,10 +124,6 @@ describe('small pieces', () => {
 		const later: BundleManifest = structuredClone(bundle.manifest);
 		(later.pages['guide/first-tag'] as PageRecord).locales.ja!.updatedAt = '2026-09-01T00:00:00Z';
 		expect(newestUpdate(later)).toBe('2026-09-01T00:00:00Z');
-	});
-
-	test('an HTTP date from a stored timestamp', () => {
-		expect(httpDate('2026-04-02T10:45:00Z')).toBe('Thu, 02 Apr 2026 10:45:00 GMT');
 	});
 });
 
@@ -498,7 +493,6 @@ describe('a page as markdown', () => {
 				?.replaceAll('](hexdocs:page/', '](/fixture-app/docs/')
 				.replaceAll('](hexdocs:asset/', '](/_docs/fixture-app/1.1.0/assets/'),
 			languages: ['en'],
-			lastModified: '2026-03-15T08:15:00Z',
 		});
 	});
 
@@ -565,7 +559,6 @@ describe('llms-full.txt', () => {
 		expect(full.text.startsWith('# Fixture App documentation\n')).toBe(true);
 		expect(full.text).not.toContain('\n---\ntitle:');
 		expect(full.languages).toEqual(['en']);
-		expect(full.lastModified).toBe('2026-04-02T10:45:00Z');
 	});
 
 	test('with an origin, opens with a preamble and puts a delimiter carrying both addresses before every page', async () => {
@@ -610,6 +603,7 @@ describe('llms-full.txt', () => {
 			'url: "https://docs.example/fixture-app/docs/developer/architecture"',
 		);
 		expect(delimiters[8]).toContain('language: "en"');
+		expect(delimiters[2]).toContain('updatedAt: "2026-02-10T11:30:00Z"');
 	});
 
 	test('describes the docs home when the host described nothing, and leaves the facts out', async () => {
@@ -618,20 +612,6 @@ describe('llms-full.txt', () => {
 		expect(full.text).toContain(`> ${bundle.manifest.pages['index']?.locales.en?.description}`);
 		expect(full.text).not.toContain('- Maker:');
 		expect(full.text).not.toContain('- Licence:');
-	});
-
-	test('dates itself by the newest page when a page is newer than the commit', async () => {
-		const later = servedWith();
-		const manifest: BundleManifest = structuredClone(later.bundle.manifest);
-		(manifest.pages['index'] as PageRecord).locales.en!.updatedAt = '2026-12-01T00:00:00Z';
-		const full = await fullText(
-			{ site, bundle: { ...later.bundle, manifest } },
-			'en',
-			undefined,
-			'X',
-			{},
-		);
-		expect(full.ok && full.lastModified).toBe('2026-12-01T00:00:00Z');
 	});
 
 	test('names the first raw object the build lacks', async () => {
@@ -673,34 +653,26 @@ describe('HTTP', () => {
 		expect(tag).toMatch(/^"[0-9a-f]{32}"$/);
 		expect(await etagOf('body')).toBe(tag);
 		expect(await etagOf('body.')).not.toBe(tag);
+		const long = 'x'.repeat(100_000);
+		expect(await etagOf(`${long}a`)).not.toBe(await etagOf(`${long}b`));
 	});
 
-	test('If-None-Match wins, compares weakly, and takes a list or a star', () => {
-		const at = '2026-04-02T10:45:00Z';
-		const headers = (values: Record<string, string>) => new Headers(values);
-		expect(notModified(headers({ 'If-None-Match': '"a"' }), '"a"', at)).toBe(true);
-		expect(notModified(headers({ 'If-None-Match': 'W/"a"' }), '"a"', at)).toBe(true);
-		expect(notModified(headers({ 'If-None-Match': '"b", "a"' }), '"a"', at)).toBe(true);
-		expect(notModified(headers({ 'If-None-Match': '*' }), '"a"', at)).toBe(true);
-		// A tag that does not match is a full answer even when the date would have matched.
+	test('If-None-Match compares weakly, and takes a list or a star', () => {
+		const matches = (value: string) => notModified(new Headers({ 'If-None-Match': value }), '"a"');
+		expect(matches('"a"')).toBe(true);
+		expect(matches('W/"a"')).toBe(true);
+		expect(matches('"b", "a"')).toBe(true);
+		expect(matches('*')).toBe(true);
+		expect(matches('"b"')).toBe(false);
+		expect(notModified(new Headers(), '"a"')).toBe(false);
+	});
+
+	test('a date is never an answer: If-Modified-Since is ignored, alone or beside a tag', () => {
+		const since = 'Sat, 01 Jan 2050 00:00:00 GMT';
+		expect(notModified(new Headers({ 'If-Modified-Since': since }), '"a"')).toBe(false);
 		expect(
-			notModified(
-				headers({ 'If-None-Match': '"b"', 'If-Modified-Since': httpDate(at) }),
-				'"a"',
-				at,
-			),
+			notModified(new Headers({ 'If-None-Match': '"b"', 'If-Modified-Since': since }), '"a"'),
 		).toBe(false);
-	});
-
-	test('If-Modified-Since compares whole seconds, and means nothing unparsed or without a date', () => {
-		const at = '2026-04-02T10:45:00Z';
-		const since = (value: string) => new Headers({ 'If-Modified-Since': value });
-		expect(notModified(since(httpDate(at)), '"a"', at)).toBe(true);
-		expect(notModified(since('Fri, 03 Apr 2026 00:00:00 GMT'), '"a"', at)).toBe(true);
-		expect(notModified(since('Wed, 01 Apr 2026 00:00:00 GMT'), '"a"', at)).toBe(false);
-		expect(notModified(since('yesterday'), '"a"', at)).toBe(false);
-		expect(notModified(new Headers(), '"a"', at)).toBe(false);
-		expect(notModified(since(httpDate(at)), '"a"')).toBe(false);
 	});
 
 	test('a machine response carries every header, and a 304 carries the same ones with no body', async () => {
@@ -708,7 +680,6 @@ describe('HTTP', () => {
 			body: 'hello\n',
 			type: 'text/markdown; charset=utf-8',
 			languages: ['en', 'ja'] as const,
-			lastModified: '2026-04-02T10:45:00Z',
 			link: '<https://docs.example/x>; rel="canonical"',
 			noindex: false,
 		};
@@ -721,7 +692,6 @@ describe('HTTP', () => {
 			'content-signal': 'search=yes, ai-input=yes, ai-train=yes',
 			'cache-control': 'public, max-age=3600',
 			etag: await etagOf('hello\n'),
-			'last-modified': 'Thu, 02 Apr 2026 10:45:00 GMT',
 			link: '<https://docs.example/x>; rel="canonical"',
 		});
 		expect(await full.text()).toBe('hello\n');

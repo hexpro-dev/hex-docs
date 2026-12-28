@@ -129,10 +129,10 @@ export interface DocsServer {
 	/**
 	 * `llms.txt`, `llms-full.txt` and every `<slug>.md`. Always resolves to a `Response`.
 	 *
-	 * Pass the `Request` rather than its URL to have `If-None-Match` and `If-Modified-Since`
-	 * answered with a 304; a URL alone is still accepted and always gets the body. `host` is the
-	 * site's facts about the app, from a route module, which is what `llms.txt` describes the
-	 * app with and the markdown header names the product with.
+	 * Pass the `Request` rather than its URL to have `If-None-Match` answered with a 304; a URL
+	 * alone is still accepted and always gets the body. `host` is the site's facts about the
+	 * app, from a route module, which is what `llms.txt` describes the app with and the markdown
+	 * header names the product with.
 	 */
 	resource(input: URL | Request, host?: DocsHostFacts): Promise<Response>;
 	/**
@@ -494,7 +494,6 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 						body,
 						type: PLAIN_TEXT,
 						languages: [language],
-						lastModified: manifest.commitTimestamp,
 						noindex: true,
 					},
 					headers,
@@ -529,7 +528,6 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 						body: page.text,
 						type: MARKDOWN,
 						languages: page.languages,
-						lastModified: page.lastModified,
 						...(link === undefined ? {} : { link }),
 						noindex: link === undefined,
 					},
@@ -546,7 +544,6 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 					body: full.text,
 					type: PLAIN_TEXT,
 					languages: full.languages,
-					lastModified: full.lastModified,
 					noindex: true,
 				},
 				headers,
