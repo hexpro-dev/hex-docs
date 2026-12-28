@@ -302,17 +302,19 @@ function canonicalRedirect(url: URL, canonical: string): Response | undefined {
 
 /**
  * The app's facts for one project in one language: `describe` first, then the project's
- * catalogue entry. The language is the address's, the same one the machine text's labels use.
+ * catalogue entry. The caller gives the language: `machineLocale` for the two llms files, and
+ * the language of the words served for a page. A host with no answer in that language is asked
+ * in English, so the facts block is kept, in English, rather than dropped.
  */
 function factsFor(
 	site: DocsSiteConfig,
 	host: DocsHostFacts | undefined,
 	locale: Locale,
 ): DocsAppFacts | undefined {
-	return (
-		host?.describe?.(site.project, locale) ??
-		host?.apps?.(locale).find((app) => app.project === site.project)
-	);
+	const ask = (one: Locale): DocsAppFacts | undefined =>
+		host?.describe?.(site.project, one) ??
+		host?.apps?.(one).find((app) => app.project === site.project);
+	return ask(locale) ?? (locale === SOURCE_LOCALE ? undefined : ask(SOURCE_LOCALE));
 }
 
 export function docsServer(options: DocsServerOptions): DocsServer {

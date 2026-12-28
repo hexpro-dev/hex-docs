@@ -129,7 +129,8 @@ export interface DocsCatalogueApp extends DocsAppFacts {
  * back to English is described in English; the same for `get_page`, which takes a `lang`; and
  * `en` for `list_apps` and `get_app`, which take no language and link the English pages. The
  * answer is that language's names, sentences and addresses: a product page or privacy policy
- * the host publishes in it, its English one where it does not.
+ * the host publishes in it, its English one where it does not. An answer of `undefined` in
+ * another language means the English facts are used: the host is asked again in English.
  */
 export interface DocsHostFacts {
 	describe?: (project: string, locale: Locale) => DocsAppFacts | undefined;

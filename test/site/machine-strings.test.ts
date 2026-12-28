@@ -48,6 +48,18 @@ function everyString(): { where: string; locale: Locale; text: string }[] {
  */
 const ALLOWED_SAME = new Set(['listSeparator', 'makerLegalName', 'appStore', 'mcpName']);
 
+/**
+ * Lines that are word for word the English in some languages because those languages write them
+ * so, named language by language: `Status: {status}` in German, `Index: {url}` in Dutch and
+ * `Licence: {name}, {url}` in Czech. Any other line equal to the English is a line left
+ * untranslated.
+ */
+const SAME_IN: Record<string, readonly Locale[]> = {
+	status: ['de', 'nl', 'pl', 'id', 'ms', 'sv', 'nb', 'da'],
+	fullIndex: ['de', 'nl', 'sv', 'cs', 'ro'],
+	licence: ['cs'],
+};
+
 describe('the table', () => {
 	test('every language has a set, and every set says which language it is', () => {
 		expect(Object.keys(MACHINE_STRINGS).sort()).toEqual([...LOCALES].sort());
@@ -130,9 +142,9 @@ describe('the lines obey the house rules', () => {
 	});
 
 	test('no language is left in English', () => {
-		// A copied set passes every structural check above. A line can be the same in two
-		// languages (German writes "Index: {url}" too), so what is refused is a set that shares
-		// more than a couple of lines with English, beyond the ones that are names or marks.
+		// A copied set passes every structural check above, and so does one English sentence left
+		// in a translation. A line may equal the English only where it is a name or a mark
+		// (ALLOWED_SAME) or where that language is named as writing it so (SAME_IN).
 		const english = new Map(
 			everyString()
 				.filter((entry) => entry.locale === SOURCE_LOCALE)
@@ -143,10 +155,25 @@ describe('the lines obey the house rules', () => {
 				.filter((entry) => entry.locale === locale)
 				.map((entry) => ({ path: entry.where.slice(locale.length + 1), text: entry.text }))
 				.filter((entry) => !ALLOWED_SAME.has(entry.path.split('.')[0] as string))
+				.filter((entry) => !SAME_IN[entry.path]?.includes(locale))
 				.filter((entry) => english.get(entry.path) === entry.text)
 				.map((entry) => entry.path);
-			expect(same.length, `${locale}: ${same.join(', ')}`).toBeLessThan(3);
+			expect(same, locale).toEqual([]);
 		}
+	});
+
+	test('a right-to-left line opens with its own script or a mark, never with Latin or a token', () => {
+		// A line of Arabic, Hebrew or Urdu that begins with a Latin word or a {token} is laid out
+		// left to right by a plain-text reader, label and all. makerLegalName and platformMinimum
+		// stand inside another line, which sets the direction.
+		const inside = new Set(['makerLegalName', 'platformMinimum']);
+		const wrong = everyString().filter(
+			(entry) =>
+				['ar', 'he', 'ur'].includes(entry.locale) &&
+				!inside.has(entry.where.split('.')[1] as string) &&
+				/^[{A-Za-z]/.test(entry.text),
+		);
+		expect(wrong.map((entry) => entry.where)).toEqual([]);
 	});
 
 	test('q= is written as it is, because it is the query parameter and not a word', () => {
@@ -183,8 +210,12 @@ describe('the machine text never reaches a browser', () => {
 			.map((name) => join(dir, name));
 	}
 
-	test('nothing the renderer or the page shell imports leads to the machine text', () => {
-		const roots = [...filesUnder(join(ROOT, 'src/render')), ...filesUnder(join(ROOT, 'src/ui'))];
+	test('nothing the renderer, the page shell or the root SEO read imports leads to the machine text', () => {
+		const roots = [
+			...filesUnder(join(ROOT, 'src/render')),
+			...filesUnder(join(ROOT, 'src/ui')),
+			join(ROOT, 'src/site/seo.ts'),
+		];
 		expect(roots.length).toBeGreaterThan(10);
 		const reached = new Set<string>();
 		for (const root of roots) for (const file of reachable(root)) reached.add(file);

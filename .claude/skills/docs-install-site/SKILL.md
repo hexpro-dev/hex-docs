@@ -135,9 +135,17 @@ export function loader({ request }: LoaderFunctionArgs) {
 }
 ```
 
-`describe(project)` returns `DocsAppFacts` and `apps()` returns every `DocsCatalogueApp` the site
-sells, documented or not (`project` names the docs project of one that is). Either alone is enough.
-Prices come from the site's own formatter as display strings.
+`describe(project, locale)` returns `DocsAppFacts` and `apps(locale)` returns every
+`DocsCatalogueApp` the site sells, documented or not (`project` names the docs project of one that
+is). Either alone is enough. Both are called synchronously, with the language the text is served
+in: the address's when the bundle holds it, the source's when it does not, the page's own for a
+markdown twin or `get_page`, and `en` for `list_apps` and `get_app`. Answer in that language: the
+app's name and description as that language's pages give them, prices from the site's own
+formatter as that language writes them, and the product page and privacy policy at their address in
+that language where the site publishes them there, the English address where it does not. A site
+that has only English can ignore the argument. One with more loads each published language's
+strings before the call, because the language is not always the address's (`get_page` takes it in
+the request body).
 
 **Three resource routes**, top level beside `robots.txt`, each with no default export and no
 `headers` export:
