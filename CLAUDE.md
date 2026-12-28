@@ -2248,10 +2248,20 @@ this module's. A serve-time line transform would duplicate the compiler's fence 
 
 Every machine response carries `Content-Signal: search=yes, ai-input=yes, ai-train=yes`, a strong
 `ETag` (SHA-256 of the body through Web Crypto, which every runtime has as a global, so the module
-still imports nothing), `Last-Modified` (the page's `updatedAt` for a `.md`, the commit for the two
-`llms` files), `Cache-Control: public, max-age=3600`, `nosniff` and the served `Content-Language`.
-`If-None-Match` wins outright when present, as RFC 9110 says, and compares weakly; without it
-`If-Modified-Since` compares whole seconds. A 304 carries the same headers as the 200.
+still imports nothing), `Cache-Control: public, max-age=3600`, `nosniff` and the served
+`Content-Language`. `If-None-Match` compares weakly, as RFC 9110 says for a GET, and a 304 carries
+the same headers as the 200.
+
+There is no `Last-Modified`, and `If-Modified-Since` is ignored. The bundle dates the pages, but the
+same body carries the host's facts and this package's own labels, which nothing dates. These files
+used to send the page's date or the commit's, and a client that asks by date alone was told nothing
+had changed after a price had (28 December 2026). Ignoring the request header while still sending a
+date does not help: `curl -z` and `wget -N` compare the date in the answer with their own copy and
+keep the old one. With an origin the text gives the dates itself: `updatedAt` in each page's front
+matter and before each page of `llms-full.txt`. A composed `llms.txt` gives one date, the newest, on
+its documentation line, and a compiled one gives none. Without an origin a `.md` and `llms-full.txt`
+carry no facts and no date, and they send no header either: their image links hold the version
+label, which can change when the page's date has not.
 
 A `.md` answered with an origin carries `Link: <html>; rel="canonical"` (and `rel="license"`) and no
 `X-Robots-Tag`, because the twin is the same page as the HTML one and a canonical consolidates a

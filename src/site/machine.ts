@@ -468,8 +468,7 @@ export function absoluteCompiledLlms(
 // ---------------------------------------------------------------------------
 
 export type Composed =
-	| { ok: true; text: string; languages: Locale[]; lastModified: string }
-	| { ok: false; missing: string };
+	{ ok: true; text: string; languages: Locale[] } | { ok: false; missing: string };
 
 /**
  * One page's markdown at one address: the compiled body with its links resolved, and with an
@@ -499,7 +498,7 @@ export async function pageMarkdown(
 	const origin = options.origin;
 	const body = resolveLinks(text, served, locale, origin);
 	if (origin === undefined) {
-		return { ok: true, text: body, languages: [language], lastModified: record.updatedAt };
+		return { ok: true, text: body, languages: [language] };
 	}
 	const canonical = pageUrl(origin, served, language, slug);
 	const header = frontMatter([
@@ -518,7 +517,6 @@ export async function pageMarkdown(
 		ok: true,
 		text: `${header}\n${body}`,
 		languages: [language],
-		lastModified: record.updatedAt,
 		canonical,
 	};
 }
@@ -547,7 +545,6 @@ export async function fullText(
 	const origin = options.origin;
 	const bodies: string[] = [];
 	const languages = new Set<Locale>();
-	let lastModified = manifest.commitTimestamp;
 	for (const slug of manifest.llmsOrder) {
 		const { locale: language, record } = servedRecord(
 			manifest,
@@ -558,7 +555,6 @@ export async function fullText(
 		const text = await readText(files, key);
 		if (text === undefined) return { ok: false, missing: stored(key) };
 		languages.add(language);
-		if (record.updatedAt > lastModified) lastModified = record.updatedAt;
 		const body = resolveLinks(text, served, locale, origin).replace(/\n+$/, '');
 		if (origin === undefined) {
 			bodies.push(body);
@@ -576,7 +572,7 @@ export async function fullText(
 	}
 	const ordered = LOCALES.filter((one) => languages.has(one));
 	if (origin === undefined) {
-		return { ok: true, text: `${bodies.join('\n\n')}\n`, languages: ordered, lastModified };
+		return { ok: true, text: `${bodies.join('\n\n')}\n`, languages: ordered };
 	}
 
 	const home = servedRecord(manifest, manifest.pages['index'] as PageRecord, locale).record;
@@ -606,7 +602,6 @@ export async function fullText(
 		// The preamble's language as well as the pages': with every page falling back, the
 		// preamble is still written in the address's language when the bundle holds it.
 		languages: LOCALES.filter((one) => languages.has(one) || one === language),
-		lastModified,
 	};
 }
 
@@ -638,37 +633,25 @@ export async function etagOf(body: string): Promise<string> {
 	return `"${hex.slice(0, 32)}"`;
 }
 
-/** An HTTP date, from a stored UTC timestamp. */
-export function httpDate(timestamp: string): string {
-	return new Date(timestamp).toUTCString();
-}
-
 /**
  * Whether a conditional request can be answered with 304, by RFC 9110's rules.
  *
- * `If-None-Match` wins outright when it is present, which is what lets a validator the host
- * cannot date, a changed description, still produce a fresh body. The comparison is the weak
- * one, which is the one a GET uses, so a cache that weakened the tag still matches. Without it,
- * `If-Modified-Since` compares whole seconds, because that is all an HTTP date carries, and a
- * body with no `Last-Modified`, a JSON answer, has nothing to compare it with.
+ * Only `If-None-Match` is answered. The comparison is the weak one, which is the one a GET
+ * uses, so a cache that weakened the tag still matches. `If-Modified-Since` is ignored, as the
+ * RFC asks where a body has no modification date, and none of these has one: the bundle dates
+ * the pages, and nothing dates the host's facts or this package's own labels in the same body.
  */
-export function notModified(headers: Headers, etag: string, lastModified?: string): boolean {
+export function notModified(headers: Headers, etag: string): boolean {
 	const match = headers.get('If-None-Match');
-	if (match !== null) {
-		const tags = match.split(',').map((tag) => tag.trim().replace(/^W\//, ''));
-		return tags.includes('*') || tags.includes(etag);
-	}
-	if (lastModified === undefined) return false;
-	const since = Date.parse(headers.get('If-Modified-Since') ?? '');
-	if (Number.isNaN(since)) return false;
-	return Math.floor(Date.parse(lastModified) / 1000) * 1000 <= since;
+	if (match === null) return false;
+	const tags = match.split(',').map((tag) => tag.trim().replace(/^W\//, ''));
+	return tags.includes('*') || tags.includes(etag);
 }
 
 export interface MachineText {
 	body: string;
 	type: string;
 	languages: readonly Locale[];
-	lastModified: string;
 	/** A `Link` header, the canonical and the licence for a page's markdown. */
 	link?: string;
 	/**
@@ -681,8 +664,9 @@ export interface MachineText {
 /**
  * A machine text response, or the 304 a conditional request earned.
  *
- * The 304 carries the same validators and cache policy as the 200 would, as RFC 9110 asks, so
- * a cache refreshing its copy keeps the same headers.
+ * The 304 carries the same validator and cache policy as the 200 would, as RFC 9110 asks, so
+ * a cache refreshing its copy keeps the same headers. There is no `Last-Modified`: with one, a
+ * client that asks by date alone was told nothing had changed after the host changed a price.
  */
 export async function machineResponse(
 	text: MachineText,
@@ -696,11 +680,10 @@ export async function machineResponse(
 		'Content-Signal': CONTENT_SIGNAL,
 		'Cache-Control': MACHINE_CACHE_CONTROL,
 		ETag: etag,
-		'Last-Modified': httpDate(text.lastModified),
 	};
 	if (text.link !== undefined) out['Link'] = text.link;
 	if (text.noindex) out['X-Robots-Tag'] = 'noindex';
-	if (headers !== undefined && notModified(headers, etag, text.lastModified)) {
+	if (headers !== undefined && notModified(headers, etag)) {
 		return new Response(null, { status: 304, headers: out });
 	}
 	return new Response(text.body, { status: 200, headers: out });
