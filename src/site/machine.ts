@@ -51,6 +51,9 @@ import type { DocsSiteConfig } from '../contracts/site.js';
 import { docsHref, docsRawHref } from './address.js';
 import { readText, stored, type Bundle } from './bundle.js';
 import { servedLocale } from './route.js';
+import { machineStrings, type MachineStrings } from './machine-strings/index.js';
+import { interpolate } from '../ui/shell.js';
+import { pluralForm } from '../ui/plural.js';
 
 export const PLAIN_TEXT = 'text/plain; charset=utf-8';
 export const MARKDOWN = 'text/markdown; charset=utf-8';
@@ -271,43 +274,107 @@ export function outlineOf(manifest: BundleManifest, locale: Locale): Outline {
 // The facts block
 // ---------------------------------------------------------------------------
 
-const STATUS_TEXT: Record<DocsAppFacts['status'], string> = {
-	released: 'Released',
-	'near-release': 'Near release, and not yet available to download',
-	'in-development': 'In development, and not yet available',
-};
+/**
+ * The language of the machine text's own lines, and of the facts the host is asked for: the
+ * address's when the bundle holds it, and otherwise the source's, which is the language every
+ * page then falls back to. A Chinese address over a bundle with no Chinese is an English file,
+ * labels included, rather than Chinese labels over English pages.
+ */
+export function machineLocale(manifest: BundleManifest, locale: Locale): Locale {
+	return manifest.locales.includes(locale) ? locale : manifest.sourceLocale;
+}
 
-/** One app's facts as plain lines, in the order an assistant needs them to recommend it. */
-export function factLines(facts: DocsAppFacts): string[] {
+/**
+ * Languages that write no space between words, and a half-width space where their text meets
+ * Latin letters or digits (`Hex NFC 文档`, `Sol 闹钟文档`). Their templates put nothing after
+ * `{product}`, and `productIn` adds the space when the name ends in a Latin letter or a digit.
+ */
+const SPACED_BESIDE_LATIN: readonly Locale[] = ['zh', 'zh-Hant', 'ja'];
+
+/** The product's name as a template in `locale` takes it, before the words that follow it. */
+export function productIn(locale: Locale, name: string): string {
+	return SPACED_BESIDE_LATIN.includes(locale) && /[A-Za-z0-9]$/.test(name) ? `${name} ` : name;
+}
+
+function statusText(words: MachineStrings, status: DocsAppFacts['status']): string {
+	switch (status) {
+		case 'released':
+			return words.statusReleased;
+		case 'near-release':
+			return words.statusNearRelease;
+		case 'in-development':
+			return words.statusInDevelopment;
+	}
+}
+
+/** A counted line in the form its language needs, with every value filled in. */
+function counted(
+	locale: Locale,
+	forms: MachineStrings['documentation'],
+	count: number,
+	values: Readonly<Record<string, string>>,
+): string {
+	return interpolate(pluralForm(locale, forms, count), { ...values, count: String(count) });
+}
+
+/**
+ * One app's facts as plain lines, in the order an assistant needs them to recommend it, with
+ * the labels of `locale`. The values are the host's, in whatever language it gave them: a host
+ * that describes an app in one language only is shown in that language under these labels.
+ * The agent interface has no language and passes `en`.
+ */
+export function factLines(facts: DocsAppFacts, locale: Locale): string[] {
+	const words = machineStrings(locale);
 	const lines: string[] = [];
 	const publisher = facts.publisher;
 	const maker =
 		publisher.legalName === undefined
 			? publisher.name
-			: `${publisher.name} (${publisher.legalName})`;
-	lines.push(`- Maker: ${maker}, ${publisher.url}`);
+			: interpolate(words.makerLegalName, {
+					name: publisher.name,
+					legalName: publisher.legalName,
+				});
+	lines.push(`- ${interpolate(words.maker, { maker, url: publisher.url })}`);
 	if (facts.platforms.length > 0) {
 		const platforms = facts.platforms.map((platform) =>
 			platform.minimumOs === undefined
 				? platform.name
-				: `${platform.name} (${platform.minimumOs} or later)`,
+				: interpolate(words.platformMinimum, {
+						platform: platform.name,
+						os: platform.minimumOs,
+					}),
 		);
-		lines.push(`- Platforms: ${platforms.join(', ')}`);
+		lines.push(
+			`- ${interpolate(words.platforms, { platforms: platforms.join(words.listSeparator) })}`,
+		);
 	}
 	const prices = facts.pricing.prices ?? [];
 	lines.push(
-		`- Price: ${facts.pricing.model}${prices.length === 0 ? '' : `. ${prices.join(', ')}`}`,
+		`- ${
+			prices.length === 0
+				? interpolate(words.price, { model: facts.pricing.model })
+				: interpolate(words.priceList, {
+						model: facts.pricing.model,
+						prices: prices.join(words.listSeparator),
+					})
+		}`,
 	);
-	lines.push(`- Status: ${STATUS_TEXT[facts.status]}`);
-	lines.push(`- Product page: ${facts.productUrl}`);
-	if (facts.privacyUrl !== undefined) lines.push(`- Privacy policy: ${facts.privacyUrl}`);
-	if (facts.appStoreUrl !== undefined) lines.push(`- App Store: ${facts.appStoreUrl}`);
+	lines.push(`- ${interpolate(words.status, { status: statusText(words, facts.status) })}`);
+	lines.push(`- ${interpolate(words.productPage, { url: facts.productUrl })}`);
+	if (facts.privacyUrl !== undefined) {
+		lines.push(`- ${interpolate(words.privacyPolicy, { url: facts.privacyUrl })}`);
+	}
+	if (facts.appStoreUrl !== undefined) {
+		lines.push(`- ${interpolate(words.appStore, { url: facts.appStoreUrl })}`);
+	}
 	return lines;
 }
 
 /** `Licence: CC BY 4.0, <url>`, or nothing when the host named no licence. */
-function licenceLine(licence: DocsLicence | undefined): string[] {
-	return licence === undefined ? [] : [`- Licence: ${licence.name}, ${licence.url}`];
+function licenceLine(licence: DocsLicence | undefined, words: MachineStrings): string[] {
+	return licence === undefined
+		? []
+		: [`- ${interpolate(words.licence, { name: licence.name, url: licence.url })}`];
 }
 
 // ---------------------------------------------------------------------------
@@ -336,35 +403,37 @@ export function composeLlms(
 		return `- [${record.title}](${link(slug)}): ${record.description}`;
 	};
 	const outline = outlineOf(manifest, locale);
+	const language = machineLocale(manifest, locale);
+	const words = machineStrings(language);
 
 	const lines: string[] = [`# ${facts.name}`, '', quote(facts.description), ''];
-	lines.push(...factLines(facts));
+	lines.push(...factLines(facts, language));
+	const pages = Object.keys(manifest.pages).length;
 	lines.push(
-		`- Documentation: version ${label}, updated ${isoDate(newestUpdate(manifest))}, ${Object.keys(manifest.pages).length} pages`,
+		`- ${counted(language, words.documentation, pages, {
+			version: label,
+			date: isoDate(newestUpdate(manifest)),
+		})}`,
 	);
-	lines.push(...licenceLine(options.licence));
+	lines.push(...licenceLine(options.licence, words));
 	for (const section of outline.sections) {
 		lines.push('', `## ${section.label}`, '', ...section.slugs.map(entry));
 	}
 
 	const extras: string[] = [
-		`- [Full text](${origin === undefined ? 'llms-full.txt' : machineUrl(origin, served, locale, 'llms-full.txt')}): Every page of this documentation in one file, in reading order.`,
+		`- [${words.fullTextName}](${origin === undefined ? 'llms-full.txt' : machineUrl(origin, served, locale, 'llms-full.txt')}): ${words.fullTextNote}`,
 	];
 	const agents = options.agents;
 	if (agents !== undefined) {
-		extras.push(
-			`- [MCP server](${endpointUrl(origin, agents.mcp)}): Search and read this documentation from an AI agent, over MCP Streamable HTTP, with no sign-in.`,
-		);
+		extras.push(`- [${words.mcpName}](${endpointUrl(origin, agents.mcp)}): ${words.mcpNote}`);
 		if (agents.search !== undefined) {
 			extras.push(
-				`- [Search](${endpointUrl(origin, agents.search)}?app=${served.site.project}&q=): The same search as JSON. Put the words to look for after q=.`,
+				`- [${words.searchName}](${endpointUrl(origin, agents.search)}?app=${served.site.project}${language === 'en' ? '' : `&lang=${language}`}&q=): ${words.searchNote}`,
 			);
 		}
 	}
 	if (options.licence !== undefined) {
-		extras.push(
-			`- [${options.licence.name}](${options.licence.url}): The licence this documentation is published under.`,
-		);
+		extras.push(`- [${options.licence.name}](${options.licence.url}): ${words.licenceNote}`);
 	}
 	lines.push('', '## Optional', '', ...outline.optional.map(entry), ...extras);
 	return `${lines.join('\n')}\n`;
@@ -506,23 +575,32 @@ export async function fullText(
 	}
 
 	const home = servedRecord(manifest, manifest.pages['index'] as PageRecord, locale).record;
+	const language = machineLocale(manifest, locale);
+	const words = machineStrings(language);
+	const product = productIn(language, productName);
 	const preamble: string[] = [
-		`# ${productName} documentation, full text`,
+		`# ${interpolate(words.fullTitle, { product })}`,
 		'',
 		quote(facts?.description ?? home.description),
 		'',
-		`Every page of the ${productName} documentation in one file, in reading order. Each page starts with a block between two lines of three hyphens giving its title, description, web address, Markdown address and the date it was last updated.`,
+		interpolate(words.fullIntro, { product }),
 		'',
-		...(facts === undefined ? [] : factLines(facts)),
-		`- Documentation: version ${label}, generated from commit ${manifest.commit.slice(0, 7)} of ${isoDate(manifest.commitTimestamp)}, ${manifest.llmsOrder.length} pages`,
-		`- Language: ${ordered.join(', ')}`,
-		...licenceLine(options.licence),
-		`- Index: ${machineUrl(origin, served, locale, 'llms.txt')}`,
+		...(facts === undefined ? [] : factLines(facts, language)),
+		`- ${counted(language, words.fullDocumentation, manifest.llmsOrder.length, {
+			version: label,
+			commit: manifest.commit.slice(0, 7),
+			date: isoDate(manifest.commitTimestamp),
+		})}`,
+		`- ${interpolate(words.fullLanguage, { languages: ordered.join(words.listSeparator) })}`,
+		...licenceLine(options.licence, words),
+		`- ${interpolate(words.fullIndex, { url: machineUrl(origin, served, locale, 'llms.txt') })}`,
 	];
 	return {
 		ok: true,
 		text: `${preamble.join('\n')}\n\n${bodies.join('\n\n')}\n`,
-		languages: ordered,
+		// The preamble's language as well as the pages': with every page falling back, the
+		// preamble is still written in the address's language when the bundle holds it.
+		languages: LOCALES.filter((one) => languages.has(one) || one === language),
 		lastModified,
 	};
 }

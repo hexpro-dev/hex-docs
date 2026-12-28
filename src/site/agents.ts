@@ -315,23 +315,30 @@ class Unavailable extends ToolError {}
  * never disappears from the interface because a registry fell behind. `describe` wins over the
  * catalogue entry for a documented app, because it is the more specific answer.
  */
-function catalogue(configs: readonly DocsSiteConfig[], host: DocsHostFacts | undefined): Entry[] {
+function catalogue(
+	configs: readonly DocsSiteConfig[],
+	host: DocsHostFacts | undefined,
+	locale: Locale = 'en',
+): Entry[] {
 	const byProject = new Map(configs.map((site) => [site.project, site]));
-	const describe = host?.describe;
+	// In English unless a tool says otherwise: list_apps and get_app take no language and link
+	// the English pages, and search_docs describes no app. get_page asks again in the language
+	// of the page it returns (`factsIn`).
+	const describe = (project: string): DocsAppFacts | undefined => host?.describe?.(project, locale);
 	const entries: Entry[] = [];
 	const claimed = new Set<string>();
-	for (const app of host?.apps?.() ?? []) {
+	for (const app of host?.apps?.(locale) ?? []) {
 		const site = app.project === undefined ? undefined : byProject.get(app.project);
 		if (site === undefined) {
 			entries.push({ id: app.id, facts: factsOnly(app) });
 			continue;
 		}
 		claimed.add(site.project);
-		entries.push({ id: app.id, facts: factsOnly(describe?.(site.project) ?? app), site });
+		entries.push({ id: app.id, facts: factsOnly(describe(site.project) ?? app), site });
 	}
 	for (const site of configs) {
 		if (claimed.has(site.project)) continue;
-		const described = describe?.(site.project);
+		const described = describe(site.project);
 		const facts = described === undefined ? undefined : factsOnly(described);
 		entries.push({ id: site.project, site, ...(facts === undefined ? {} : { facts }) });
 	}
@@ -515,6 +522,27 @@ const PAGE_ENTRY_SCHEMA = {
 	},
 } as const;
 
+/**
+ * An app's facts in the language of the page `get_page` returns, so its front matter names the
+ * product as the page's own address does (`/zh/sol/docs/guide/snooze.md` and `get_page` with
+ * `lang: zh` give the same header). The English entry when the page is English or the host has
+ * no answer in that language.
+ */
+function factsIn(
+	library: AgentLibrary,
+	host: DocsHostFacts | undefined,
+	entry: Entry,
+	served: Served,
+	slug: string,
+	lang: Locale,
+): DocsAppFacts | undefined {
+	const manifest = served.bundle.manifest;
+	const language = servedRecord(manifest, manifest.pages[slug] as PageRecord, lang).locale;
+	if (language === 'en') return entry.facts;
+	const own = catalogue(library.configs, host, language).find((one) => one.id === entry.id);
+	return own?.facts ?? entry.facts;
+}
+
 /** The served bundle for an entry, or the tool error a missing or broken one is. */
 function servedOf(library: AgentLibrary, entry: Entry): Served {
 	const site = entry.site;
@@ -559,7 +587,7 @@ function summaryText(app: AppSummary): string {
 	const known = app as AppSummary & Partial<DocsAppFacts> & { docs?: DocsSummary };
 	const lines = [`## ${app.name} (app: ${app.id})`, ''];
 	if (known.publisher !== undefined) {
-		lines.push((known as DocsAppFacts).description, '', ...factLines(known as DocsAppFacts));
+		lines.push((known as DocsAppFacts).description, '', ...factLines(known as DocsAppFacts, 'en'));
 	}
 	lines.push(
 		known.docs === undefined
@@ -713,7 +741,10 @@ interface Tool {
 	description: string;
 	inputSchema: Json;
 	outputSchema: Json;
-	run(args: unknown, context: { library: AgentLibrary; entries: Entry[] }): Promise<ToolResult>;
+	run(
+		args: unknown,
+		context: { library: AgentLibrary; entries: Entry[]; host: DocsHostFacts | undefined },
+	): Promise<ToolResult>;
 }
 
 const READ_ONLY = {
@@ -960,7 +991,7 @@ const TOOLS: readonly Tool[] = [
 				text: STRING,
 			},
 		},
-		async run(args, { library, entries }) {
+		async run(args, { library, entries, host }) {
 			const input = argumentsOf(args, ['app', 'slug', 'lang', 'offset']);
 			const entry = findApp(entries, stringArgument(input, 'app', 100, true));
 			const asked = stringArgument(input, 'slug', 200, true);
@@ -969,7 +1000,7 @@ const TOOLS: readonly Tool[] = [
 			const served = servedOf(library, entry);
 			const lang = library.serves(served.site, wanted) ? wanted : 'en';
 			const slug = slugOf(served, asked);
-			const facts = entry.facts;
+			const facts = factsIn(library, host, entry, served, slug, lang);
 			const page = await pageMarkdown(served, slug, lang, facts, library.options);
 			if (!page.ok) {
 				throw new Unavailable(
@@ -1141,7 +1172,11 @@ async function callTool(params: Json | undefined, context: Dispatch): Promise<Ca
 	}
 	try {
 		const entries = catalogue(context.library.configs, context.host);
-		const result = await tool.run(params?.['arguments'], { library: context.library, entries });
+		const result = await tool.run(params?.['arguments'], {
+			library: context.library,
+			entries,
+			host: context.host,
+		});
 		return {
 			ok: true,
 			result: {
