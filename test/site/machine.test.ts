@@ -23,15 +23,21 @@ import {
 	frontMatter,
 	fullText,
 	httpDate,
+	machineLocale,
 	machineResponse,
 	newestUpdate,
 	notModified,
 	outlineOf,
 	pageMarkdown,
+	productIn,
 	productNameOf,
 	yamlString,
 	type Served,
 } from '../../src/site/machine.js';
+import { LOCALES } from '../../src/contracts/locales.js';
+import { machineStrings } from '../../src/site/machine-strings/index.js';
+import { interpolate } from '../../src/ui/shell.js';
+import { pluralForm } from '../../src/ui/plural.js';
 import {
 	fixtureBundle,
 	fixtureSite,
@@ -128,7 +134,7 @@ describe('small pieces', () => {
 
 describe('the facts block', () => {
 	test('names the maker with the company behind it, every platform, the prices and the store', () => {
-		expect(factLines(FACTS)).toEqual([
+		expect(factLines(FACTS, 'en')).toEqual([
 			'- Maker: Example (Example Pty Ltd), https://example.com',
 			'- Platforms: iPhone (iOS 17 or later), Mac',
 			'- Price: Free with an optional subscription. A$2.99 a month, A$24.99 a year',
@@ -149,15 +155,176 @@ describe('the facts block', () => {
 			status: 'released',
 			productUrl: 'https://example.com/bare',
 		};
-		expect(factLines(bare)).toEqual([
+		expect(factLines(bare, 'en')).toEqual([
 			'- Maker: Example, https://example.com',
 			'- Price: Free',
 			'- Status: Released',
 			'- Product page: https://example.com/bare',
 		]);
 		expect(
-			factLines({ ...bare, status: 'in-development', pricing: { model: 'Free', prices: [] } }),
+			factLines(
+				{ ...bare, status: 'in-development', pricing: { model: 'Free', prices: [] } },
+				'en',
+			),
 		).toContain('- Status: In development, and not yet available');
+	});
+});
+
+describe('the machine text in each language', () => {
+	const OPTIONS = { origin: ORIGIN, licence: LICENCE, agents: AGENTS };
+
+	test('English is word for word what these lines were before they could be translated', async () => {
+		const text = composeLlms(served, 'en', FACTS, OPTIONS);
+		const lines = text.split('\n');
+		expect(lines.slice(0, lines.indexOf('## Fixture App documentation'))).toEqual([
+			'# Fixture App',
+			'',
+			'> Reads and rewrites NFC tags on an iPhone.',
+			'',
+			'- Maker: Example (Example Pty Ltd), https://example.com',
+			'- Platforms: iPhone (iOS 17 or later), Mac',
+			'- Price: Free with an optional subscription. A$2.99 a month, A$24.99 a year',
+			'- Status: Near release, and not yet available to download',
+			'- Product page: https://example.com/fixture-app',
+			'- Privacy policy: https://example.com/fixture-app/privacy',
+			'- App Store: https://apps.apple.com/app/id1',
+			'- Documentation: version 1.1.0, updated 2026-04-02, 9 pages',
+			'- Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/',
+			'',
+		]);
+		expect(lines.slice(-5)).toEqual([
+			'- [Full text](https://docs.example/fixture-app/docs/llms-full.txt): Every page of this documentation in one file, in reading order.',
+			'- [MCP server](https://docs.example/mcp): Search and read this documentation from an AI agent, over MCP Streamable HTTP, with no sign-in.',
+			'- [Search](https://docs.example/docs/search.json?app=fixture-app&q=): The same search as JSON. Put the words to look for after q=.',
+			'- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): The licence this documentation is published under.',
+			'',
+		]);
+		const full = await fullText(served, 'en', FACTS, 'Fixture App', OPTIONS);
+		if (!full.ok) throw new Error(full.missing);
+		const preamble = full.text.split('\n');
+		expect(preamble.slice(0, preamble.indexOf('---'))).toEqual([
+			'# Fixture App documentation, full text',
+			'',
+			'> Reads and rewrites NFC tags on an iPhone.',
+			'',
+			'Every page of the Fixture App documentation in one file, in reading order. Each page starts with a block between two lines of three hyphens giving its title, description, web address, Markdown address and the date it was last updated.',
+			'',
+			'- Maker: Example (Example Pty Ltd), https://example.com',
+			'- Platforms: iPhone (iOS 17 or later), Mac',
+			'- Price: Free with an optional subscription. A$2.99 a month, A$24.99 a year',
+			'- Status: Near release, and not yet available to download',
+			'- Product page: https://example.com/fixture-app',
+			'- Privacy policy: https://example.com/fixture-app/privacy',
+			'- App Store: https://apps.apple.com/app/id1',
+			'- Documentation: version 1.1.0, generated from commit 2ac28ff of 2026-04-02, 9 pages',
+			'- Language: en',
+			'- Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/',
+			'- Index: https://docs.example/fixture-app/docs/llms.txt',
+			'',
+		]);
+	});
+
+	test('another language writes every line from its own table, and keeps the Optional heading as llmstxt.org spells it', () => {
+		// A bundle that declares every language, so each table is the one written.
+		const everyLanguage: Served = {
+			...served,
+			bundle: { ...served.bundle, manifest: { ...bundle.manifest, locales: [...LOCALES] } },
+		};
+		for (const locale of LOCALES) {
+			const words = machineStrings(locale);
+			const text = composeLlms(everyLanguage, locale, FACTS, OPTIONS);
+			const lines = text.split('\n');
+			const sep = words.listSeparator;
+			const pages = Object.keys(bundle.manifest.pages).length;
+			expect(lines.slice(4, 13), locale).toEqual([
+				`- ${interpolate(words.maker, { maker: interpolate(words.makerLegalName, { name: 'Example', legalName: 'Example Pty Ltd' }), url: 'https://example.com' })}`,
+				`- ${interpolate(words.platforms, { platforms: [interpolate(words.platformMinimum, { platform: 'iPhone', os: 'iOS 17' }), 'Mac'].join(sep) })}`,
+				`- ${interpolate(words.priceList, { model: FACTS.pricing.model, prices: ['A$2.99 a month', 'A$24.99 a year'].join(sep) })}`,
+				`- ${interpolate(words.status, { status: words.statusNearRelease })}`,
+				`- ${interpolate(words.productPage, { url: FACTS.productUrl })}`,
+				`- ${interpolate(words.privacyPolicy, { url: FACTS.privacyUrl as string })}`,
+				`- ${interpolate(words.appStore, { url: FACTS.appStoreUrl as string })}`,
+				`- ${interpolate(pluralForm(locale, words.documentation, pages), { version: '1.1.0', date: '2026-04-02', count: String(pages) })}`,
+				`- ${interpolate(words.licence, LICENCE)}`,
+			]);
+			expect(lines, locale).toContain('## Optional');
+			expect(text, locale).toContain(`[${words.fullTextName}](`);
+			expect(text, locale).toContain(`): ${words.mcpNote}`);
+			const lang = locale === 'en' ? '' : `&lang=${locale}`;
+			expect(text, locale).toContain(
+				`[${words.searchName}](https://docs.example/docs/search.json?app=fixture-app${lang}&q=): ${words.searchNote}`,
+			);
+			expect(text, locale).toContain(`): ${words.licenceNote}`);
+			expect(text, locale).not.toMatch(/\{\w+\}/);
+		}
+	});
+
+	test('a language the bundle does not hold is written in the source language, labels and all', async () => {
+		expect(bundle.manifest.locales).not.toContain('de');
+		expect(machineLocale(bundle.manifest, 'de')).toBe('en');
+		expect(machineLocale(bundle.manifest, 'ja')).toBe('ja');
+		const german = composeLlms(served, 'de', FACTS, OPTIONS);
+		expect(german).toContain('- Maker: Example (Example Pty Ltd), https://example.com');
+		expect(german).toContain('?app=fixture-app&q=)');
+		const full = await fullText(served, 'de', FACTS, 'Fixture App', OPTIONS);
+		if (!full.ok) throw new Error(full.missing);
+		expect(full.text.startsWith('# Fixture App documentation, full text\n')).toBe(true);
+		expect(full.languages).toEqual(['en']);
+	});
+
+	test('one page is one page in English, where the literal said "1 pages"', () => {
+		const forms = machineStrings('en').documentation;
+		expect(
+			interpolate(pluralForm('en', forms, 1), { version: '1.0', date: '2026-01-01', count: '1' }),
+		).toBe('Documentation: version 1.0, updated 2026-01-01, 1 page');
+		expect(pluralForm('en', machineStrings('en').fullDocumentation, 1)).toMatch(/\{count\} page$/);
+	});
+
+	test('Chinese and Japanese put a space after a Latin name only', async () => {
+		expect(productIn('zh', 'Hex NFC')).toBe('Hex NFC ');
+		expect(productIn('zh', 'Sol 闹钟')).toBe('Sol 闹钟');
+		expect(productIn('ja', 'Sol アラーム')).toBe('Sol アラーム');
+		expect(productIn('zh-Hant', 'App 2')).toBe('App 2 ');
+		expect(productIn('ko', 'Hex NFC')).toBe('Hex NFC');
+		expect(productIn('en', 'Hex NFC')).toBe('Hex NFC');
+		for (const locale of ['zh', 'zh-Hant', 'ja'] as const) {
+			const words = machineStrings(locale);
+			expect(words.fullTitle, locale).toMatch(/\{product\}\S/);
+			expect(words.fullIntro, locale).toMatch(/\{product\}\S/);
+		}
+		const chinese = await fullText(
+			served,
+			'zh',
+			{ ...FACTS, name: 'Sol 闹钟' },
+			'Sol 闹钟',
+			OPTIONS,
+		);
+		const latin = await fullText(served, 'zh', FACTS, 'Hex NFC', OPTIONS);
+		if (!chinese.ok || !latin.ok) throw new Error('expected text');
+		expect(chinese.text.split('\n')[0]).toBe('# Sol 闹钟文档全文');
+		expect(latin.text.split('\n')[0]).toBe('# Hex NFC 文档全文');
+	});
+
+	test("llms-full.txt's preamble is in the address's language too", async () => {
+		for (const locale of ['ja', 'ar', 'fr'] as const) {
+			const words = machineStrings(locale);
+			const full = await fullText(served, locale, FACTS, 'Fixture App', OPTIONS);
+			if (!full.ok) throw new Error(full.missing);
+			const lines = full.text.split('\n');
+			expect(lines[0], locale).toBe(
+				`# ${interpolate(words.fullTitle, { product: productIn(locale, 'Fixture App') })}`,
+			);
+			expect(lines[4], locale).toBe(
+				interpolate(words.fullIntro, { product: productIn(locale, 'Fixture App') }),
+			);
+			expect(lines, locale).toContain(
+				`- ${interpolate(words.fullLanguage, { languages: full.languages.join(words.listSeparator) })}`,
+			);
+			expect(lines, locale).toContain(
+				`- ${interpolate(words.fullIndex, { url: `https://docs.example/${locale}/fixture-app/docs/llms.txt` })}`,
+			);
+			expect(full.text, locale).not.toMatch(/\{\w+\}/);
+		}
 	});
 });
 
@@ -244,10 +411,11 @@ describe('llms.txt', () => {
 
 	test('links relative to its own address without an origin, which is what the compiled file does', () => {
 		const text = composeLlms(served, 'ja', FACTS, {});
+		const ja = machineStrings('ja');
 		expect(text).toContain('](guide/first-tag.md): ');
-		expect(text).toContain('[Full text](llms-full.txt)');
-		expect(text).not.toContain('MCP server');
-		expect(text).not.toContain('Licence');
+		expect(text).toContain(`[${ja.fullTextName}](llms-full.txt)`);
+		expect(text).not.toContain(ja.mcpNote);
+		expect(text).not.toContain(LICENCE.url);
 		expect(text).not.toContain('https://docs.example');
 	});
 
@@ -359,18 +527,26 @@ describe('llms-full.txt', () => {
 		});
 		if (!full.ok) throw new Error('expected text');
 		const text = full.text;
+		const ja = machineStrings('ja');
 		expect(text.split('\n').slice(0, 3)).toEqual([
-			'# Fixture App documentation, full text',
+			`# ${interpolate(ja.fullTitle, { product: productIn('ja', 'Fixture App') })}`,
 			'',
 			`> ${FACTS.description}`,
 		]);
-		expect(text).toContain('- Maker: Example (Example Pty Ltd), https://example.com');
 		expect(text).toContain(
-			`- Documentation: version 1.1.0, generated from commit ${bundle.manifest.commit.slice(0, 7)} of 2026-04-02, 9 pages`,
+			`- ${interpolate(ja.maker, { maker: interpolate(ja.makerLegalName, { name: 'Example', legalName: 'Example Pty Ltd' }), url: 'https://example.com' })}`,
 		);
-		expect(text).toContain('- Language: en, ja');
-		expect(text).toContain(`- Licence: CC BY 4.0, ${LICENCE.url}`);
-		expect(text).toContain('- Index: https://docs.example/ja/fixture-app/docs/llms.txt');
+		expect(text).toContain(
+			`- ${interpolate(pluralForm('ja', ja.fullDocumentation, 9), { version: '1.1.0', commit: bundle.manifest.commit.slice(0, 7), date: '2026-04-02', count: '9' })}`,
+		);
+		// A Japanese address falls back to English for the pages not translated, so both are named.
+		expect(text).toContain(
+			`- ${interpolate(ja.fullLanguage, { languages: ['en', 'ja'].join(ja.listSeparator) })}`,
+		);
+		expect(text).toContain(`- ${interpolate(ja.licence, LICENCE)}`);
+		expect(text).toContain(
+			`- ${interpolate(ja.fullIndex, { url: 'https://docs.example/ja/fixture-app/docs/llms.txt' })}`,
+		);
 		// One delimiter per page, in `llmsOrder`, each naming the address of the words under it.
 		const delimiters = [...text.matchAll(/^---\ntitle: .*\n(?:.*\n)*?---\n/gm)].map(
 			(match) => match[0],

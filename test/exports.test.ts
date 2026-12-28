@@ -443,7 +443,7 @@ describe('the public surface', () => {
 		// A cutout's outline is a type a host reading a page body meets, so it is on the surface.
 		const outline: FigureOutline = { from: 0, bands: [[0, 1000]] };
 		expect(outline.bands).toHaveLength(1);
-		expect([host.apps?.().length, agents.mcp, options.licence?.name]).toEqual([
+		expect([host.apps?.('en').length, agents.mcp, options.licence?.name]).toEqual([
 			1,
 			'/mcp',
 			'CC BY 4.0',

@@ -1,0 +1,50 @@
+import type { MachineStrings } from '../types.js';
+
+/** Arabic. */
+export const ar: MachineStrings = {
+	locale: 'ar',
+	maker: 'المطور: {maker}، {url}',
+	makerLegalName: '{name} ({legalName})',
+	platforms: 'المنصات: {platforms}',
+	platformMinimum: '{platform} ({os} فأحدث)',
+	listSeparator: '، ',
+	price: 'السعر: {model}',
+	priceList: 'السعر: {model}. {prices}',
+	status: 'الحالة: {status}',
+	statusReleased: 'تم الإصدار',
+	statusNearRelease: 'على وشك الإصدار، وغير متاح للتنزيل بعد',
+	statusInDevelopment: 'قيد التطوير، وغير متاح بعد',
+	productPage: 'صفحة المنتج: {url}',
+	privacyPolicy: 'سياسة الخصوصية: {url}',
+	appStore: '\u200fApp Store: {url}',
+	licence: 'الترخيص: {name}، {url}',
+	documentation: {
+		zero: 'التوثيق: الإصدار {version}، آخر تحديث في {date}، {count} صفحة',
+		one: 'التوثيق: الإصدار {version}، آخر تحديث في {date}، عدد الصفحات {count}',
+		two: 'التوثيق: الإصدار {version}، آخر تحديث في {date}، عدد الصفحات {count}',
+		few: 'التوثيق: الإصدار {version}، آخر تحديث في {date}، {count} صفحات',
+		many: 'التوثيق: الإصدار {version}، آخر تحديث في {date}، {count} صفحة',
+		other: 'التوثيق: الإصدار {version}، آخر تحديث في {date}، {count} صفحة',
+	},
+	fullTextName: 'النص الكامل',
+	fullTextNote: 'جميع صفحات هذا التوثيق في ملف واحد، بترتيب القراءة.',
+	mcpName: 'خادم MCP',
+	mcpNote:
+		'يمكن لوكيل ذكاء اصطناعي البحث في هذا التوثيق وقراءته عبر MCP Streamable HTTP، دون تسجيل الدخول.',
+	searchName: 'بحث',
+	searchNote: 'البحث نفسه بصيغة JSON. ضع كلمات البحث بعد q=.',
+	licenceNote: 'الترخيص الذي يُنشر هذا التوثيق بموجبه.',
+	fullTitle: 'توثيق {product}، النص الكامل',
+	fullIntro:
+		'جميع صفحات توثيق {product} في ملف واحد، بترتيب القراءة. تبدأ كل صفحة بكتلة بين سطرين في كل منهما ثلاث شرطات، تضم عنوان الصفحة، ووصفها، ورابطها على الويب، ورابط نسختها بصيغة Markdown، وتاريخ آخر تحديث لها.',
+	fullDocumentation: {
+		zero: 'التوثيق: الإصدار {version}، أُنشئ من الإيداع {commit} بتاريخ {date}، {count} صفحة',
+		one: 'التوثيق: الإصدار {version}، أُنشئ من الإيداع {commit} بتاريخ {date}، عدد الصفحات {count}',
+		two: 'التوثيق: الإصدار {version}، أُنشئ من الإيداع {commit} بتاريخ {date}، عدد الصفحات {count}',
+		few: 'التوثيق: الإصدار {version}، أُنشئ من الإيداع {commit} بتاريخ {date}، {count} صفحات',
+		many: 'التوثيق: الإصدار {version}، أُنشئ من الإيداع {commit} بتاريخ {date}، {count} صفحة',
+		other: 'التوثيق: الإصدار {version}، أُنشئ من الإيداع {commit} بتاريخ {date}، {count} صفحة',
+	},
+	fullLanguage: 'اللغة: {languages}',
+	fullIndex: 'الفهرس: {url}',
+};

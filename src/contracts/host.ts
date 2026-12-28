@@ -20,9 +20,14 @@
  * - **The agent interface's identity** is also a constant, and is an option for the same reason
  *   as the origin.
  *
- * Every string the host passes is already display text in English. The machine surface this
- * feeds is English by decision, and a price formatted here would be a price formatted twice.
+ * Every string the host passes is already display text, in the language it was asked for, and
+ * a price formatted here would be a price formatted twice. The machine text is served at every
+ * language's address and its own lines are in that language (`site/machine-strings/`), so
+ * `describe` and `apps` are given that language. A host that ignores it still works, but its
+ * values then stand in one language under labels in another.
  */
+
+import type { Locale } from './locales.js';
 
 /** Where an app is in its life. The three a site's registry already distinguishes. */
 export const APP_STATUSES = ['released', 'near-release', 'in-development'] as const;
@@ -117,10 +122,18 @@ export interface DocsCatalogueApp extends DocsAppFacts {
  * calls neither. `describe` answers for one docs project and `apps` lists everything the site
  * sells. Either may be given alone: without `describe`, a project is described by its entry in
  * `apps`, and without `apps`, the catalogue is the documented projects.
+ *
+ * Both are given a language: the one the machine text is written in, which is the address's
+ * when the bundle holds it and the source's when it does not, for `llms.txt` and
+ * `llms-full.txt`; the language of the words served for a page's markdown, so a page that falls
+ * back to English is described in English; the same for `get_page`, which takes a `lang`; and
+ * `en` for `list_apps` and `get_app`, which take no language and link the English pages. The
+ * answer is that language's names, sentences and addresses: a product page or privacy policy
+ * the host publishes in it, its English one where it does not.
  */
 export interface DocsHostFacts {
-	describe?: (project: string) => DocsAppFacts | undefined;
-	apps?: () => readonly DocsCatalogueApp[];
+	describe?: (project: string, locale: Locale) => DocsAppFacts | undefined;
+	apps?: (locale: Locale) => readonly DocsCatalogueApp[];
 }
 
 /**

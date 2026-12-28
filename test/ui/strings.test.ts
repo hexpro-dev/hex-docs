@@ -21,6 +21,8 @@ import {
 	uiString,
 } from '../../src/ui/strings.js';
 
+import { categoriesUsedBy, formsOwedBy, MARKS } from '../support/language.js';
+
 const tokensIn = (text: string): string[] =>
 	[...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1] as string).sort();
 
@@ -79,21 +81,6 @@ describe('the key set', () => {
 	});
 });
 
-function categoriesUsedBy(locale: (typeof LOCALES)[number]): string[] {
-	const seen = new Set<string>();
-	for (let n = 0; n <= 200; n += 1) seen.add(pluralCategory(locale, n));
-	return [...seen];
-}
-
-/**
- * The forms a language has to write: what a whole number selects, and `other`, which the
- * type requires. Polish and Ukrainian are where the two differ, because every whole number
- * of theirs lands in one of the first three.
- */
-function formsOwedBy(locale: (typeof LOCALES)[number]): string[] {
-	return [...new Set([...categoriesUsedBy(locale), 'other'])].sort();
-}
-
 describe('interpolation parity', () => {
 	test('every translation carries exactly the tokens the English carries', () => {
 		// Both directions and by multiplicity, because the failures are different: a
@@ -126,52 +113,6 @@ describe('interpolation parity', () => {
 		expect(interpolate('{title} loaded', { title: '{next}' })).toBe('{next} loaded');
 	});
 });
-
-/**
- * How each language quotes a label inside a sentence, and its apostrophe. Korean has two pairs:
- * single marks for a label, double ones for words somebody typed.
- */
-const MARKS: Record<
-	Locale,
-	{ quotes: readonly (readonly [string, string])[]; apostrophe: string }
-> = {
-	en: { quotes: [['“', '”']], apostrophe: "'" },
-	zh: { quotes: [['“', '”']], apostrophe: '’' },
-	ar: { quotes: [['«', '»']], apostrophe: '’' },
-	es: { quotes: [['«', '»']], apostrophe: '’' },
-	ja: { quotes: [['「', '」']], apostrophe: '’' },
-	fr: { quotes: [['«', '»']], apostrophe: "'" },
-	'pt-BR': { quotes: [['“', '”']], apostrophe: '’' },
-	de: { quotes: [['„', '“']], apostrophe: '’' },
-	ko: {
-		quotes: [
-			['‘', '’'],
-			['“', '”'],
-		],
-		apostrophe: '’',
-	},
-	'zh-Hant': { quotes: [['「', '」']], apostrophe: '’' },
-	it: { quotes: [['“', '”']], apostrophe: '’' },
-	nl: { quotes: [['‘', '’']], apostrophe: '’' },
-	pl: { quotes: [['„', '”']], apostrophe: '’' },
-	tr: { quotes: [['“', '”']], apostrophe: "'" },
-	hi: { quotes: [['“', '”']], apostrophe: '’' },
-	id: { quotes: [['“', '”']], apostrophe: '’' },
-	vi: { quotes: [['“', '”']], apostrophe: '’' },
-	th: { quotes: [['“', '”']], apostrophe: '’' },
-	bn: { quotes: [['“', '”']], apostrophe: '’' },
-	ur: { quotes: [['”', '“']], apostrophe: '’' },
-	ms: { quotes: [['“', '”']], apostrophe: '’' },
-	sv: { quotes: [['”', '”']], apostrophe: '’' },
-	nb: { quotes: [['«', '»']], apostrophe: '’' },
-	da: { quotes: [['“', '”']], apostrophe: '’' },
-	fi: { quotes: [['”', '”']], apostrophe: '’' },
-	he: { quotes: [['״', '״']], apostrophe: '׳' },
-	cs: { quotes: [['„', '“']], apostrophe: '’' },
-	ro: { quotes: [['„', '”']], apostrophe: '’' },
-	el: { quotes: [['«', '»']], apostrophe: '’' },
-	uk: { quotes: [['«', '»']], apostrophe: '’' },
-};
 
 describe('shipped content obeys the house rules', () => {
 	test('no banned character appears in any string, in any language', () => {

@@ -2171,10 +2171,16 @@ the headers, the redirects and `lastmod`, which changed for everyone.
   tunnel `request.url` says `http://`. A value that is not an origin is a 500 naming it from every
   handler, never a throw at import.
 - **Facts about the apps come per request**, as functions in `DocsHostFacts`, from a route module,
-  which can import the site's registries and its price formatting: `describe(project)` for one
-  documented project, `apps()` for everything the site sells, documented or not. Either alone is
-  enough. The types are in `src/contracts/host.ts`. Prices and platforms are never written into
-  this package, because they would be a second copy of a registry the site keeps.
+  which can import the site's registries and its price formatting: `describe(project, locale)`
+  for one documented project, `apps(locale)` for everything the site sells, documented or not.
+  Either alone is enough. The types are in `src/contracts/host.ts`. Prices and platforms are never
+  written into this package, because they would be a second copy of a registry the site keeps.
+  The locale is the language the machine text is written in: the address's when the bundle holds
+  it and the source's when not (`machineLocale`), for `llms.txt` and `llms-full.txt`; the
+  language of the words served, for a page's markdown and for `get_page`, so a page that falls
+  back is described in its fallback's language; and `en` for `list_apps` and `get_app`, which
+  take no language and link the English pages. A host that ignores it still works, with its
+  values in one language under labels in another.
 - **`resource()` takes the `Request`**, not only its URL, so a conditional request can be answered
   with a 304. A URL alone still works and always gets the body.
 
@@ -2196,6 +2202,35 @@ section root's title), and `## Optional` last, holding the developer pages and t
 full text, the MCP endpoint, the JSON search and the licence. The licence is also a line in the facts
 block, where nothing marks it skippable. Without a description the compiled file is served, with its
 page links made absolute when there is an origin.
+
+### Every line of the machine text is in the address's language
+
+The page list of `llms.txt` was always in the reader's language, from the pages. The lines around
+it (the facts labels, the status, the documentation line, the `Optional` notes and the full text's
+preamble) were English literals until the owner found a Chinese `llms.txt` under an English header
+(28 December 2026). They are `src/site/machine-strings/`, one file per language, read only by
+`site/machine.ts`:
+
+- **Server only, and not `ShellStrings`.** The page shell's strings go to every reader's browser in
+  the page data, and none of these is for a browser. `test/site/machine-strings.test.ts` walks the
+  imports of `src/render` and `src/ui` and fails if any reaches the table.
+- **Whole lines with tokens**, never a label glued to a value: French puts a space before the
+  colon, Chinese and Japanese write full-width forms, and the list separator differs.
+- **`## Optional` and the leading `- ` are structure**, not words: llmstxt.org gives that heading,
+  spelled so, its meaning.
+- **English is the literal text it replaced**, byte for byte, and `test/site/machine.test.ts` pins
+  it line by line, in `llms.txt` and the `llms-full.txt` preamble both. The one difference is a
+  bundle of a single page, which now says `1 page` where the literal said `1 pages`.
+- **A language the bundle does not hold gets the source's lines**, not the address's labels over
+  pages that all fall back (`machineLocale`), so the file stays in one language and its
+  `Content-Language` stays true.
+- **Chinese and Japanese put nothing after `{product}`**, and `productIn` adds the half-width space
+  when the name ends in a Latin letter or a digit: `Hex NFC 文档全文`, `Sol 闹钟文档全文`.
+- **The `Optional` search link carries `&lang=`** outside English, so the note in the reader's
+  language leads to a search of that language's index.
+- The table is held to the page shell's rules: the same keys and tokens as English in every
+  language, the plural forms each language owes, its own quotation marks, Western digits, no banned
+  character, and not left in English.
 
 The front matter of a page served as a fallback names the source page as canonical, because those
 are the words in it, and not the reader's address, which is `noindex` and has no canonical. The

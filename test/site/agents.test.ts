@@ -708,6 +708,53 @@ describe('list_apps', () => {
 		});
 	});
 
+	test('list_apps asks the host in English, because it takes no language and links the English pages', async () => {
+		const asked: string[] = [];
+		const host: DocsHostFacts = {
+			apps: (locale) => {
+				asked.push(`apps ${locale}`);
+				return APPS;
+			},
+			describe: (project, locale) => {
+				asked.push(`describe ${project} ${locale}`);
+				return undefined;
+			},
+		};
+		await tool(server(), 'list_apps', {}, host);
+		expect(asked.length).toBeGreaterThan(1);
+		expect(asked.every((entry) => entry.endsWith(' en'))).toBe(true);
+	});
+
+	test('get_page asks the host in the language of the page it returns', async () => {
+		const asked: string[] = [];
+		const host: DocsHostFacts = {
+			apps: (locale) => {
+				asked.push(locale);
+				return APPS.map((app) =>
+					app.project === 'fixture-app' && locale === 'ja' ? { ...app, name: 'フィクスチャ' } : app,
+				);
+			},
+		};
+		const japanese = await tool(
+			server(),
+			'get_page',
+			{ app: 'fixture', slug: 'guide/first-tag', lang: 'ja' },
+			host,
+		);
+		expect(japanese.structuredContent?.['text']).toContain('product: "フィクスチャ"');
+		expect(asked).toContain('ja');
+		asked.length = 0;
+		// guide/troubleshooting has no Chinese, so it is served in English and described in English.
+		const fallback = await tool(
+			server(),
+			'get_page',
+			{ app: 'fixture', slug: 'guide/troubleshooting', lang: 'zh' },
+			host,
+		);
+		expect(fallback.structuredContent?.['language']).toBe('en');
+		expect(asked.every((locale) => locale === 'en')).toBe(true);
+	});
+
 	test('a documented project whose bundle cannot be served is a tool error naming hexdocs prefetch', async () => {
 		const sources = fixtureSources(bundle, site);
 		const broken = server({ manifests: {}, pages: sources.pages });

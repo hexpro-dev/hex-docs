@@ -52,6 +52,7 @@ import {
 	composeLlms,
 	fullText,
 	isoDate,
+	machineLocale,
 	machineResponse,
 	machineUrl,
 	MARKDOWN,
@@ -59,6 +60,7 @@ import {
 	PLAIN_TEXT,
 	productNameOf,
 	resolveLinks,
+	servedRecord,
 	type MachineOptions,
 	type Served,
 } from './machine.js';
@@ -298,10 +300,18 @@ function canonicalRedirect(url: URL, canonical: string): Response | undefined {
 // The server
 // ---------------------------------------------------------------------------
 
-/** The app's facts for one project: `describe` first, then the project's catalogue entry. */
-function factsFor(site: DocsSiteConfig, host: DocsHostFacts | undefined): DocsAppFacts | undefined {
+/**
+ * The app's facts for one project in one language: `describe` first, then the project's
+ * catalogue entry. The language is the address's, the same one the machine text's labels use.
+ */
+function factsFor(
+	site: DocsSiteConfig,
+	host: DocsHostFacts | undefined,
+	locale: Locale,
+): DocsAppFacts | undefined {
 	return (
-		host?.describe?.(site.project) ?? host?.apps?.().find((app) => app.project === site.project)
+		host?.describe?.(site.project, locale) ??
+		host?.apps?.(locale).find((app) => app.project === site.project)
 	);
 }
 
@@ -461,10 +471,9 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 					500,
 					`The ${site.project} docs bundle for version "${bundle.label}" has no readable ${stored(key)}. Run hexdocs prefetch for this site, then rebuild.`,
 				);
-			const facts = factsFor(site, host);
-
 			if (entry.kind === 'llms') {
-				const language = manifest.locales.includes(locale) ? locale : manifest.sourceLocale;
+				const language = machineLocale(manifest, locale);
+				const facts = factsFor(site, host, language);
 				let body: string;
 				if (facts !== undefined) {
 					body = composeLlms(served, locale, facts, machine);
@@ -493,6 +502,10 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 			if (entry.kind === 'raw') {
 				const record = manifest.pages[entry.slug];
 				if (record === undefined) return plain(404, 'Not Found');
+				// The facts in the language of the words served, so a page that falls back to
+				// English names the product as the English page and its canonical do.
+				const pageLanguage = servedRecord(manifest, record, locale).locale;
+				const facts = factsFor(site, host, pageLanguage);
 				const page = await pageMarkdown(served, entry.slug, locale, facts, machine);
 				if (!page.ok) return missingObject(page.missing);
 				// A canonical and no `noindex` once there is an origin to write one with: the
@@ -522,6 +535,7 @@ export function docsServer(options: DocsServerOptions): DocsServer {
 				);
 			}
 
+			const facts = factsFor(site, host, machineLocale(manifest, locale));
 			const name = facts?.name ?? (await productNameOf(served));
 			const full = await fullText(served, locale, facts, name, machine);
 			if (!full.ok) return missingObject(full.missing);

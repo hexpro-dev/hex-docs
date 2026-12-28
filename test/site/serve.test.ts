@@ -1018,6 +1018,54 @@ describe('what the host passes', () => {
 		expect((await unknown.text()).startsWith('# Fixture App\n\n> ')).toBe(true);
 	});
 
+	test("asks the host in the address's language, for llms.txt, llms-full.txt and a page's markdown", async () => {
+		const server = withOptions();
+		const asked: string[] = [];
+		const host = {
+			describe: (project: string, locale: string) => {
+				asked.push(`describe ${project} ${locale}`);
+				return locale === 'ja'
+					? { ...FACTS, name: 'フィクスチャ', productUrl: 'https://example.com/ja/fixture' }
+					: FACTS;
+			},
+		};
+		const japanese = await (
+			await server.resource(request('/ja/fixture-app/docs/llms.txt'), host)
+		).text();
+		expect(japanese.split('\n')[0]).toBe('# フィクスチャ');
+		expect(japanese).toContain('https://example.com/ja/fixture');
+		expect(japanese).toContain('\n## Optional\n');
+		await server.resource(request('/ja/fixture-app/docs/llms-full.txt'), host);
+		await server.resource(request('/ja/fixture-app/docs/guide/first-tag.md'), host);
+		await server.resource(request('/fixture-app/docs/llms.txt'), host);
+		// A page with no Chinese is served in English, and described in English.
+		await server.resource(request('/zh/fixture-app/docs/guide/troubleshooting.md'), host);
+		// A language the bundle does not hold is an English file, facts included.
+		await server.resource(request('/de/fixture-app/docs/llms.txt'), host);
+		expect(asked).toEqual([
+			'describe fixture-app ja',
+			'describe fixture-app ja',
+			'describe fixture-app ja',
+			'describe fixture-app en',
+			'describe fixture-app en',
+			'describe fixture-app en',
+		]);
+		const fallback = await (
+			await server.resource(request('/zh/fixture-app/docs/guide/troubleshooting.md'), host)
+		).text();
+		expect(fallback).toContain('product: "Fixture App"');
+		expect(fallback).toContain('language: "en"');
+		// The catalogue is asked the same way when there is no describe.
+		const listed: string[] = [];
+		await server.resource(request('/fr/fixture-app/docs/llms.txt'), {
+			apps: (locale) => {
+				listed.push(locale);
+				return [{ ...FACTS, id: 'fixture', project: 'fixture-app' }];
+			},
+		});
+		expect(listed).toEqual(['fr']);
+	});
+
 	test('serves the compiled llms.txt with absolute links once there is an origin', async () => {
 		const response = await withOptions().resource(url('/ja/fixture-app/docs/llms.txt'));
 		const text = await response.text();
