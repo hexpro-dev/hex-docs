@@ -286,14 +286,19 @@ export function machineLocale(manifest: BundleManifest, locale: Locale): Locale 
 
 /**
  * Languages that write no space between words, and a half-width space where their text meets
- * Latin letters or digits (`Hex NFC 文档`, `Sol 闹钟文档`). Their templates put nothing after
- * `{product}`, and `productIn` adds the space when the name ends in a Latin letter or a digit.
+ * Latin text (`Hex NFC 文档`, `Sol 闹钟文档`). Their templates put nothing after `{product}`, and
+ * `productIn` adds the space unless the name ends in Chinese or Japanese text, full-width
+ * punctuation, a closing quotation mark or a space: `Café 文档` and `App (Beta) 文档`, but
+ * `Sol（测试）文档` and `“Sol”文档`.
  */
 const SPACED_BESIDE_LATIN: readonly Locale[] = ['zh', 'zh-Hant', 'ja'];
 
 /** The product's name as a template in `locale` takes it, before the words that follow it. */
 export function productIn(locale: Locale, name: string): string {
-	return SPACED_BESIDE_LATIN.includes(locale) && /[A-Za-z0-9]$/.test(name) ? `${name} ` : name;
+	return SPACED_BESIDE_LATIN.includes(locale) &&
+		!/[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{Pf}\uff00-\uffef\s]$/u.test(name)
+		? `${name} `
+		: name;
 }
 
 function statusText(words: MachineStrings, status: DocsAppFacts['status']): string {
@@ -321,7 +326,7 @@ function counted(
  * One app's facts as plain lines, in the order an assistant needs them to recommend it, with
  * the labels of `locale`. The values are the host's, in whatever language it gave them: a host
  * that describes an app in one language only is shown in that language under these labels.
- * The agent interface has no language and passes `en`.
+ * `list_apps` and `get_app` take no language and pass `en`.
  */
 export function factLines(facts: DocsAppFacts, locale: Locale): string[] {
 	const words = machineStrings(locale);

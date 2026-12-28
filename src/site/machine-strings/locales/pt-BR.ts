@@ -26,7 +26,7 @@ export const ptBR: MachineStrings = {
 	fullTextNote: 'Todas as páginas desta documentação em um único arquivo, na ordem de leitura.',
 	mcpName: 'Servidor MCP',
 	mcpNote:
-		'Busca e leitura desta documentação a partir de um agente de IA, por MCP Streamable HTTP, sem login.',
+		'Busca nesta documentação e leitura das páginas dela a partir de um agente de IA, por MCP Streamable HTTP, sem login.',
 	searchName: 'Busca',
 	searchNote: 'A mesma busca, em JSON. Coloque as palavras que quer buscar depois de q=.',
 	licenceNote: 'A licença sob a qual esta documentação é publicada.',

@@ -755,6 +755,45 @@ describe('list_apps', () => {
 		expect(asked.every((locale) => locale === 'en')).toBe(true);
 	});
 
+	test('get_page asks describe in the language of the page, as it asks the catalogue', async () => {
+		const host: DocsHostFacts = {
+			describe: (_project, locale) =>
+				locale === 'ja'
+					? { ...(APPS[1] as DocsCatalogueApp), name: 'フィクスチャ' }
+					: (APPS[1] as DocsCatalogueApp),
+		};
+		const result = await tool(
+			server(),
+			'get_page',
+			{ app: 'fixture-app', slug: 'guide/first-tag', lang: 'ja' },
+			host,
+		);
+		expect(result.structuredContent?.['text']).toContain('product: "フィクスチャ"');
+	});
+
+	test("get_page keeps the English entry when the host has nothing in the page's language", async () => {
+		const result = await tool(
+			server(),
+			'get_page',
+			{ app: 'fixture', slug: 'guide/first-tag', lang: 'ja' },
+			{ apps: (locale) => (locale === 'en' ? APPS : []) },
+		);
+		expect(result.structuredContent?.['language']).toBe('ja');
+		expect(result.structuredContent?.['text']).toContain('product: "Fixture App"');
+	});
+
+	test('get_app and list_apps write the facts block with the English labels', async () => {
+		for (const [name, args] of [
+			['get_app', { app: 'fixture' }],
+			['list_apps', {}],
+		] as const) {
+			const result = await tool(server(), name, args, HOST);
+			const text = result.content[0]?.text ?? '';
+			expect(text, name).toContain('- Maker: Example (Example Pty Ltd), https://example.com');
+			expect(text, name).toContain('- Status: Released');
+		}
+	});
+
 	test('a documented project whose bundle cannot be served is a tool error naming hexdocs prefetch', async () => {
 		const sources = fixtureSources(bundle, site);
 		const broken = server({ manifests: {}, pages: sources.pages });

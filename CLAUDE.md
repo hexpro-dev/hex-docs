@@ -2203,17 +2203,18 @@ full text, the MCP endpoint, the JSON search and the licence. The licence is als
 block, where nothing marks it skippable. Without a description the compiled file is served, with its
 page links made absolute when there is an origin.
 
-### Every line of the machine text is in the address's language
+### The composed machine text is in the address's language
 
 The page list of `llms.txt` was always in the reader's language, from the pages. The lines around
 it (the facts labels, the status, the documentation line, the `Optional` notes and the full text's
 preamble) were English literals until the owner found a Chinese `llms.txt` under an English header
 (28 December 2026). They are `src/site/machine-strings/`, one file per language, read only by
-`site/machine.ts`:
+`site/machine.ts`. The compiled `llms.txt`, served when the host describes no app, is not part of
+this: its `## Documentation` heading is English in every language. What holds the table:
 
 - **Server only, and not `ShellStrings`.** The page shell's strings go to every reader's browser in
   the page data, and none of these is for a browser. `test/site/machine-strings.test.ts` walks the
-  imports of `src/render` and `src/ui` and fails if any reaches the table.
+  imports of `src/render`, `src/ui` and `src/site/seo.ts` and fails if any reaches the table.
 - **Whole lines with tokens**, never a label glued to a value: French puts a space before the
   colon, Chinese and Japanese write full-width forms, and the list separator differs.
 - **`## Optional` and the leading `- ` are structure**, not words: llmstxt.org gives that heading,
@@ -2225,7 +2226,10 @@ preamble) were English literals until the owner found a Chinese `llms.txt` under
   pages that all fall back (`machineLocale`), so the file stays in one language and its
   `Content-Language` stays true.
 - **Chinese and Japanese put nothing after `{product}`**, and `productIn` adds the half-width space
-  when the name ends in a Latin letter or a digit: `Hex NFC 文档全文`, `Sol 闹钟文档全文`.
+  unless the name ends in Chinese or Japanese text, full-width punctuation, a closing quotation
+  mark or a space: `Hex NFC 文档全文`, `Sol 闹钟文档全文`.
+- **A host with no answer in the language is asked in English** (`factsFor`), so the facts block
+  stays, in English, rather than leaving the file without one.
 - **The `Optional` search link carries `&lang=`** outside English, so the note in the reader's
   language leads to a search of that language's index.
 - The table is held to the page shell's rules: the same keys and tokens as English in every

@@ -172,6 +172,31 @@ describe('the facts block', () => {
 
 describe('the machine text in each language', () => {
 	const OPTIONS = { origin: ORIGIN, licence: LICENCE, agents: AGENTS };
+	/** The fixture bundle declaring every language, so each language's own table is the one written. */
+	const everyLanguageOf = (): Served => ({
+		...served,
+		bundle: { ...served.bundle, manifest: { ...bundle.manifest, locales: [...LOCALES] } },
+	});
+
+	test('every language writes each status and a price with no list from its own table', () => {
+		// What every live file shows: a released app with one pricing sentence and no list.
+		for (const locale of LOCALES) {
+			const words = machineStrings(locale);
+			for (const [status, word] of [
+				['released', words.statusReleased],
+				['near-release', words.statusNearRelease],
+				['in-development', words.statusInDevelopment],
+			] as const) {
+				const lines = factLines({ ...FACTS, status, pricing: { model: 'Free' } }, locale);
+				expect(lines, `${locale} ${status}`).toContain(
+					`- ${interpolate(words.status, { status: word })}`,
+				);
+				expect(lines, `${locale} ${status}`).toContain(
+					`- ${interpolate(words.price, { model: 'Free' })}`,
+				);
+			}
+		}
+	});
 
 	test('English is word for word what these lines were before they could be translated', async () => {
 		const text = composeLlms(served, 'en', FACTS, OPTIONS);
@@ -225,11 +250,7 @@ describe('the machine text in each language', () => {
 	});
 
 	test('another language writes every line from its own table, and keeps the Optional heading as llmstxt.org spells it', () => {
-		// A bundle that declares every language, so each table is the one written.
-		const everyLanguage: Served = {
-			...served,
-			bundle: { ...served.bundle, manifest: { ...bundle.manifest, locales: [...LOCALES] } },
-		};
+		const everyLanguage = everyLanguageOf();
 		for (const locale of LOCALES) {
 			const words = machineStrings(locale);
 			const text = composeLlms(everyLanguage, locale, FACTS, OPTIONS);
@@ -250,6 +271,8 @@ describe('the machine text in each language', () => {
 			expect(lines, locale).toContain('## Optional');
 			expect(text, locale).toContain(`[${words.fullTextName}](`);
 			expect(text, locale).toContain(`): ${words.mcpNote}`);
+			expect(text, locale).toContain(`): ${words.fullTextNote}\n`);
+			expect(text, locale).toContain(`[${words.mcpName}](https://docs.example/mcp): `);
 			const lang = locale === 'en' ? '' : `&lang=${locale}`;
 			expect(text, locale).toContain(
 				`[${words.searchName}](https://docs.example/docs/search.json?app=fixture-app${lang}&q=): ${words.searchNote}`,
@@ -280,13 +303,25 @@ describe('the machine text in each language', () => {
 		expect(pluralForm('en', machineStrings('en').fullDocumentation, 1)).toMatch(/\{count\} page$/);
 	});
 
-	test('Chinese and Japanese put a space after a Latin name only', async () => {
+	test('Chinese and Japanese put a space after a name unless it ends in their own script, full-width punctuation or a closing quote', async () => {
 		expect(productIn('zh', 'Hex NFC')).toBe('Hex NFC ');
 		expect(productIn('zh', 'Sol 闹钟')).toBe('Sol 闹钟');
 		expect(productIn('ja', 'Sol アラーム')).toBe('Sol アラーム');
 		expect(productIn('zh-Hant', 'App 2')).toBe('App 2 ');
 		expect(productIn('ko', 'Hex NFC')).toBe('Hex NFC');
 		expect(productIn('en', 'Hex NFC')).toBe('Hex NFC');
+		expect(productIn('zh', 'Sol Alarm')).toBe('Sol Alarm ');
+		expect(productIn('ja', 'Hex NFC')).toBe('Hex NFC ');
+		expect(productIn('zh', 'Café')).toBe('Café ');
+		expect(productIn('zh', 'App (Beta)')).toBe('App (Beta) ');
+		expect(productIn('zh', 'Sol（测试）')).toBe('Sol（测试）');
+		expect(productIn('zh', '“Sol”')).toBe('“Sol”');
+		expect(productIn('ja', 'タイマー')).toBe('タイマー');
+		expect(productIn('zh', 'Trailing ')).toBe('Trailing ');
+		// Traditional Chinese is not in the fixture bundle, so its full text is English throughout.
+		const traditional = await fullText(served, 'zh-Hant', FACTS, 'Fixture App', OPTIONS);
+		if (!traditional.ok) throw new Error(traditional.missing);
+		expect(traditional.text.split('\n')[0]).toBe('# Fixture App documentation, full text');
 		for (const locale of ['zh', 'zh-Hant', 'ja'] as const) {
 			const words = machineStrings(locale);
 			expect(words.fullTitle, locale).toMatch(/\{product\}\S/);
@@ -305,6 +340,16 @@ describe('the machine text in each language', () => {
 		expect(latin.text.split('\n')[0]).toBe('# Hex NFC 文档全文');
 	});
 
+	test("a full text whose pages all fall back names its own language as well as the pages'", async () => {
+		// German is declared, and no page has German, so every page is English under a German preamble.
+		const full = await fullText(everyLanguageOf(), 'de', FACTS, 'Fixture App', OPTIONS);
+		if (!full.ok) throw new Error(full.missing);
+		expect(full.languages).toEqual(['en', 'de']);
+		expect(full.text).toContain(
+			`- ${interpolate(machineStrings('de').fullLanguage, { languages: 'en' })}\n`,
+		);
+	});
+
 	test("llms-full.txt's preamble is in the address's language too", async () => {
 		for (const locale of ['ja', 'ar', 'fr'] as const) {
 			const words = machineStrings(locale);
@@ -319,6 +364,9 @@ describe('the machine text in each language', () => {
 			);
 			expect(lines, locale).toContain(
 				`- ${interpolate(words.fullLanguage, { languages: full.languages.join(words.listSeparator) })}`,
+			);
+			expect(lines, locale).toContain(
+				`- ${interpolate(pluralForm(locale, words.fullDocumentation, 9), { version: '1.1.0', commit: bundle.manifest.commit.slice(0, 7), date: '2026-04-02', count: '9' })}`,
 			);
 			expect(lines, locale).toContain(
 				`- ${interpolate(words.fullIndex, { url: `https://docs.example/${locale}/fixture-app/docs/llms.txt` })}`,

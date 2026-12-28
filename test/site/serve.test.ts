@@ -1042,10 +1042,12 @@ describe('what the host passes', () => {
 		await server.resource(request('/zh/fixture-app/docs/guide/troubleshooting.md'), host);
 		// A language the bundle does not hold is an English file, facts included.
 		await server.resource(request('/de/fixture-app/docs/llms.txt'), host);
+		await server.resource(request('/de/fixture-app/docs/llms-full.txt'), host);
 		expect(asked).toEqual([
 			'describe fixture-app ja',
 			'describe fixture-app ja',
 			'describe fixture-app ja',
+			'describe fixture-app en',
 			'describe fixture-app en',
 			'describe fixture-app en',
 			'describe fixture-app en',
@@ -1064,6 +1066,19 @@ describe('what the host passes', () => {
 			},
 		});
 		expect(listed).toEqual(['fr']);
+	});
+
+	test('a host with no answer in the language is asked in English, so the facts block stays', async () => {
+		const server = withOptions();
+		const englishOnly = {
+			describe: (project: string, locale: string) =>
+				project === 'fixture-app' && locale === 'en' ? FACTS : undefined,
+		};
+		const text = await (
+			await server.resource(request('/ja/fixture-app/docs/llms.txt'), englishOnly)
+		).text();
+		expect(text.split('\n').slice(0, 3)).toEqual(['# Fixture App', '', `> ${FACTS.description}`]);
+		expect(text).toContain('\n## Optional\n');
 	});
 
 	test('serves the compiled llms.txt with absolute links once there is an origin', async () => {
